@@ -149,6 +149,10 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #dlgbox .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 #dlgbox .go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:800;min-height:46px;padding:0 20px}
 #dlgbox .err{color:var(--bad);font-size:14px;margin-right:auto;align-self:center}
+#dlgbox .pwwrap{position:relative}
+#dlgbox .pwwrap input{padding-right:52px}
+#dlgbox .eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-height:40px;width:44px;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+#dlgbox .eye:hover,#dlgbox .eye[aria-pressed=true]{color:var(--ink)}
 #dlgbox .hint{font-size:13px;color:var(--mute);margin:14px 0 0}
 #dlgbox .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin:10px 0 6px}
 @media(max-width:600px){#dlgbox .row3{grid-template-columns:minmax(0,1fr)}}
@@ -628,7 +632,18 @@ function beginGame(needSetup){
 
 /* Dialoge */
 const dlg=$('#dlg'),dlgBox=$('#dlgbox');
-function showDlg(html,wide){dlgBox.innerHTML=html;dlgBox.classList.toggle('wide',!!wide);dlg.style.display='grid';const f=dlgBox.querySelector('input');f&&setTimeout(()=>f.focus(),50)}
+function showDlg(html,wide){dlgBox.innerHTML=html;dlgBox.classList.toggle('wide',!!wide);pwEyes();dlg.style.display='grid';const f=dlgBox.querySelector('input');f&&setTimeout(()=>f.focus(),50)}
+const EYE='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+const EYE_OFF='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function pwEyes(){
+  dlgBox.querySelectorAll('input[type=password]').forEach(i=>{
+    const w=document.createElement('div');w.className='pwwrap';i.replaceWith(w);w.append(i);
+    const b=document.createElement('button');b.type='button';b.className='eye';b.innerHTML=EYE;b.setAttribute('aria-label','Passwort anzeigen');b.setAttribute('aria-pressed','false');b.title='Passwort anzeigen';
+    b.addEventListener('click',()=>{const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?EYE_OFF:EYE;
+      b.setAttribute('aria-pressed',String(show));const t=show?'Passwort verbergen':'Passwort anzeigen';b.setAttribute('aria-label',t);b.title=t;i.focus()});
+    w.append(b);
+  });
+}
 function hideDlg(){dlg.style.display='none';dlgBox.innerHTML=''}
 function showLogin(msg){
   speed=0;syncSpeed();
