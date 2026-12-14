@@ -32,7 +32,14 @@ CREATE TABLE IF NOT EXISTS sessions(
 CREATE TABLE IF NOT EXISTS saves(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL,
   updated INTEGER NOT NULL, firm TEXT, city TEXT, day INTEGER, money REAL);
+CREATE TABLE IF NOT EXISTS slots(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL,
+  firm TEXT, city TEXT, day INTEGER, money REAL, UNIQUE(user_id, name));
 `);
+const MAX_SLOTS = 5;
+const slotName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const metaOf = k => [String((k || {}).firm || '').slice(0, 40), String((k || {}).city || '').slice(0, 30), (k || {}).day | 0, +(k || {}).money || 0];
 
 const now = () => Date.now();
 const genPassword = () => {
@@ -159,12 +166,43 @@ async function api(req, res, url) {
     return send(res, 200, { updated: t });
   }
 
+  // ---------- Eigene Spielstände (bis zu 5 je Zugang, dazu der Autosave oben) ----------
+  if (p === '/api/slots' && m === 'GET') {
+    const slots = db.prepare('SELECT id,name,created,updated,firm,city,day,money FROM slots WHERE user_id=? ORDER BY updated DESC').all(u.id);
+    const auto = db.prepare('SELECT updated,firm,city,day,money FROM saves WHERE user_id=?').get(u.id) || null;
+    return send(res, 200, { slots, auto, max: MAX_SLOTS });
+  }
+  if (p === '/api/slots' && m === 'POST') {
+    const b = await readBody(req), name = slotName(b.name);
+    if (!name) return send(res, 400, { error: 'Bitte einen Namen für den Spielstand angeben.' });
+    if (typeof b.data !== 'string' || !b.data.startsWith('{')) return send(res, 400, { error: 'Kein Spielstand' });
+    if (db.prepare('SELECT 1 FROM slots WHERE user_id=? AND name=?').get(u.id, name)) return send(res, 409, { error: `Es gibt schon einen Spielstand „${name}“.` });
+    if (db.prepare('SELECT COUNT(*) n FROM slots WHERE user_id=?').get(u.id).n >= MAX_SLOTS) return send(res, 400, { error: `Höchstens ${MAX_SLOTS} eigene Spielstände – bitte zuerst einen überschreiben oder löschen.` });
+    const t = now();
+    const r = db.prepare('INSERT INTO slots(user_id,name,data,created,updated,firm,city,day,money) VALUES(?,?,?,?,?,?,?,?,?)').run(u.id, name, b.data, t, t, ...metaOf(b.meta));
+    return send(res, 200, { id: Number(r.lastInsertRowid), name, updated: t });
+  }
+  const sm = p.match(/^\/api\/slots\/(\d+)$/);
+  if (sm) {
+    const sl = db.prepare('SELECT * FROM slots WHERE id=? AND user_id=?').get(+sm[1], u.id);
+    if (!sl) return send(res, 404, { error: 'Diesen Spielstand gibt es nicht (mehr).' });
+    if (m === 'GET') return send(res, 200, { id: sl.id, name: sl.name, data: sl.data, updated: sl.updated });
+    if (m === 'PUT') {
+      const b = await readBody(req);
+      if (typeof b.data !== 'string' || !b.data.startsWith('{')) return send(res, 400, { error: 'Kein Spielstand' });
+      const t = now();
+      db.prepare('UPDATE slots SET data=?,updated=?,firm=?,city=?,day=?,money=? WHERE id=?').run(b.data, t, ...metaOf(b.meta), sl.id);
+      return send(res, 200, { id: sl.id, updated: t });
+    }
+    if (m === 'DELETE') { db.prepare('DELETE FROM slots WHERE id=?').run(sl.id); return send(res, 200, { ok: true }); }
+  }
+
   // ---------- Verwaltung (nur Super-Admin) ----------
   if (p.startsWith('/api/admin/')) {
     if (!u.is_admin) return send(res, 403, { error: 'Nur für den Administrator.' });
     if (p === '/api/admin/users' && m === 'GET') {
       const users = db.prepare(`SELECT u.id,u.username,u.display,u.is_admin admin,u.disabled,u.must_change mustChange,u.created,u.last_login lastLogin,
-        s.firm,s.city,s.day,s.money,s.updated saveUpdated FROM users u LEFT JOIN saves s ON s.user_id=u.id ORDER BY u.is_admin DESC, u.username`).all();
+        s.firm,s.city,s.day,s.money,s.updated saveUpdated,(SELECT COUNT(*) FROM slots WHERE user_id=u.id) slots FROM users u LEFT JOIN saves s ON s.user_id=u.id ORDER BY u.is_admin DESC, u.username`).all();
       return send(res, 200, { users });
     }
     if (p === '/api/admin/users' && m === 'POST') {

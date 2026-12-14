@@ -31,7 +31,8 @@ Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 Aufgebaut wie bei „Die Erben 1980“: ein kleiner Node-Server (`site/_server/server.js`, keine Abhängigkeiten,
 SQLite im Volume `trueworld-data` unter `/data`). Eine Bestenliste gibt es noch nicht.
 
-- Jeder Zugang hat einen Spielstand am Server und spielt damit auf jedem Gerät weiter.
+- Jeder Zugang hat einen **Autosave** (das laufende Spiel) und bis zu **5 eigene Spielstände** mit Namen
+  (Menü → Spielstände oder Tab Bilanz). Damit spielt man auf jedem Gerät weiter.
   Wird auf zwei Geräten gleichzeitig gespielt, fragt das Spiel, welcher Stand gelten soll.
 - **Super-Admin:** `thomas`. Beim allerersten Start wird ein Erst-Passwort erzeugt:
   `ssh tonisteiner "docker exec true-world cat /data/admin-erstpasswort.txt"`

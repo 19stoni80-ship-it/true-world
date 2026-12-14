@@ -47,7 +47,7 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);min-he
     <button id="s60" data-s="60" title="1 Monat = 15 Sekunden">Test 60×</button>
   </div>
   <div class="acct"><span id="savest" aria-live="polite"></span><button id="acctbtn" hidden aria-haspopup="true"></button>
-    <div id="acctmenu" hidden><button id="mpw">Passwort ändern</button><button id="madmin" hidden>Verwaltung · Zugänge</button><button id="mout">Abmelden</button></div></div>
+    <div id="acctmenu" hidden><button id="mslots">Spielstände</button><button id="mpw">Passwort ändern</button><button id="madmin" hidden>Verwaltung · Zugänge</button><button id="mout">Abmelden</button></div></div>
 </header>
 <main>
 <style>
@@ -158,6 +158,11 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #dlgbox small{color:var(--mute)}
 #dlgbox .acts{display:flex;gap:4px;flex-wrap:wrap}
 #dlgbox .acts button{min-height:36px;font-size:13px;padding:0 8px}
+#dlgbox h3{font-size:17px;margin:18px 0 8px}#dlgbox h3 small{font-weight:500}
+#dlgbox .slot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+#dlgbox .slot.auto{background:var(--bg)}
+#dlgbox .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+#dlgbox .go:disabled{opacity:.45;cursor:not-allowed}
 #dlgbox .danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .pwbox{background:var(--bg);border-radius:10px;padding:12px;margin:10px 0;font-size:14px}
 .pwbox code{font-size:16px;font-weight:700;user-select:all}
@@ -465,7 +470,7 @@ function render(){
     <h2>Gewinn der letzten Monate</h2>${h.length?`<div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:${x.g<0?0:0}%;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}
     <h2 style="margin-top:18px">Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
-    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div><h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Startet eine neue Firma. Der aktuelle Spielstand geht dabei verloren.</p><button id="newgame">Neues Spiel</button></div>`;
+    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div><h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Autosave plus bis zu 5 eigene Spielstände. Ein neues Spiel ersetzt den Autosave, eigene Spielstände bleiben erhalten.</p><div class="btnrow"><button id="slotsbtn">Spielstände</button><button id="newgame">Neues Spiel</button></div></div>`;
   }else{
     p.innerHTML=`<h2>Nachrichten</h2>`+S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
@@ -487,6 +492,7 @@ $('#pane').addEventListener('click',e=>{
     news(`Bestellt: ${nf.format(q)} × ${G[selGood].n} aus ${REG[r][0]} für ${eur.format(o.cost)}. Ankunft in ${o.days} Tagen.`);
     hlSup=r;render();drawRoutes();drawMarks();hud();save(true);return}
   if(b.id==='newgame'){openSetup(true);return}
+  if(b.id==='slotsbtn'){showSlots();return}
   if(b.id==='loanUp'){S.loan+=20000;S.money+=20000;news('Kredit über 20.000 € aufgenommen.');render();hud();return}
   if(b.id==='loanDn'){S.loan-=10000;S.money-=10000;news('10.000 € Kredit getilgt.');render();hud();return}
 });
@@ -685,7 +691,7 @@ async function showAdmin(msg){
   <div class="scroll"><table class="stack"><thead><tr><th>Zugang</th><th>Firma</th><th>Spielstand</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody>${users.map(u=>`<tr>
   <td><b>${esc(u.display)}</b><br><small>${esc(u.username)}${u.admin?' · Admin':''}${u.disabled?' · <span class="neg">gesperrt</span>':''}${u.mustChange?' · Erst-Passwort':''}</small></td>
   <td>${u.firm?esc(u.firm)+'<br><small>'+esc(u.city||'')+'</small>':'–'}</td>
-  <td>${u.saveUpdated?esc(dstr(u.day||0))+'<br><small>'+esc(eur.format(u.money||0))+'</small>':'–'}</td>
+  <td>${u.saveUpdated?esc(dstr(u.day||0))+'<br><small>'+esc(eur.format(u.money||0))+'</small>':'–'}${u.slots?'<br><small>+ '+u.slots+' eigene</small>':''}</td>
   <td>${esc(dt(u.lastLogin))}</td>
   <td class="acts"><button data-a="reset" data-id="${u.id}">Neues Passwort</button>${u.admin?'':`<button data-a="toggle" data-id="${u.id}">${u.disabled?'Entsperren':'Sperren'}</button><button data-a="delete" data-id="${u.id}" data-n="${esc(u.username)}">Löschen</button>`}</td></tr>`).join('')}</tbody></table></div>
   <div class="act"><button class="go" id="aclose">Schließen</button></div>`,true);
@@ -706,12 +712,61 @@ function pwBox(t,pw){return`<div class="pwbox"><b>${esc(t)}</b> Erst-Passwort, n
 function acct(){const b=$('#acctbtn');if(!ONLINE||!ME){b.hidden=true;return}b.hidden=false;b.textContent=ME.display;$('#madmin').hidden=!ME.admin}
 $('#acctbtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#acctmenu');m.hidden=!m.hidden});
 document.addEventListener('click',e=>{if(!e.target.closest('#acctmenu'))$('#acctmenu').hidden=true});
+$('#mslots').addEventListener('click',()=>{$('#acctmenu').hidden=true;showSlots()});
 $('#mpw').addEventListener('click',()=>{$('#acctmenu').hidden=true;showPw(false)});
 $('#madmin').addEventListener('click',()=>{$('#acctmenu').hidden=true;speed=0;syncSpeed();showAdmin()});
 $('#mout').addEventListener('click',async()=>{$('#acctmenu').hidden=true;await flush(false,true);try{await api('logout',{m:'POST',b:{}})}catch(e){}location.reload()});
 addEventListener('pagehide',()=>flush(false,true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(false,true)});
 
+/* Spielstände: Autosave (laufendes Spiel) + bis zu 5 eigene */
+const MAXSL=5;
+const metaNow=()=>({firm:S.firm,city:CITY[S.city]?.n,day:Math.floor(S.day),money:Math.round(S.money)});
+const LS={get(){try{return JSON.parse(localStorage.getItem('trueworld-slots')||'[]')}catch(e){return[]}},set(a){try{localStorage.setItem('trueworld-slots',JSON.stringify(a))}catch(e){}}};
+const SL={
+  async list(){if(ONLINE){const{s,j}=await api('slots');if(s!==200)throw j.error||'Die Spielstände sind gerade nicht erreichbar.';return j}
+    return{slots:LS.get().map(({data,...r})=>r).sort((a,b)=>b.updated-a.updated),auto:S?{...metaNow(),updated:Date.now()}:null,max:MAXSL}},
+  async create(name){const data=JSON.stringify(S),meta=metaNow();name=String(name).replace(/\s+/g,' ').trim().slice(0,40);
+    if(ONLINE){const{s,j}=await api('slots',{m:'POST',b:{name,data,meta}});if(s!==200)throw j.error||'Speichern fehlgeschlagen.';return}
+    if(!name)throw'Bitte einen Namen für den Spielstand angeben.';const a=LS.get();if(a.some(x=>x.name===name))throw`Es gibt schon einen Spielstand „${name}“.`;
+    if(a.length>=MAXSL)throw`Höchstens ${MAXSL} eigene Spielstände – bitte zuerst einen überschreiben oder löschen.`;
+    a.push({id:Date.now(),name,data,updated:Date.now(),...meta});LS.set(a)},
+  async put(id){const data=JSON.stringify(S),meta=metaNow();
+    if(ONLINE){const{s,j}=await api('slots/'+id,{m:'PUT',b:{data,meta}});if(s!==200)throw j.error||'Speichern fehlgeschlagen.';return}
+    LS.set(LS.get().map(x=>x.id==id?{...x,data,updated:Date.now(),...meta}:x))},
+  async get(id){if(ONLINE){const{s,j}=await api('slots/'+id);if(s!==200)throw j.error||'Laden fehlgeschlagen.';return j.data}
+    const x=LS.get().find(x=>x.id==id);if(!x)throw'Diesen Spielstand gibt es nicht (mehr).';return x.data},
+  async del(id){if(ONLINE){const{s,j}=await api('slots/'+id,{m:'DELETE',b:{}});if(s!==200)throw j.error||'Löschen fehlgeschlagen.';return}
+    LS.set(LS.get().filter(x=>x.id!=id))}
+};
+async function showSlots(msg){
+  speed=0;syncSpeed();
+  let L;try{L=await SL.list()}catch(e){return note(String(e))}
+  const dt=t=>t?new Date(t).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'}):'';
+  const info=x=>`${esc(x.firm||'–')} · ${esc(x.city||'')}<br><small>${esc(dstr(x.day||0))} · ${esc(eur.format(x.money||0))}</small>`;
+  const full=L.slots.length>=L.max;
+  showDlg(`<h2>Spielstände</h2>${msg?`<div class="pwbox">${esc(msg)}</div>`:''}
+  <div class="slot auto"><div><b>Autosave</b> <span class="tag">läuft gerade</span><br>${S?info(metaNow()):'–'}</div><small>${ONLINE?'wird automatisch gespeichert':'im Browser gespeichert'}</small></div>
+  <h3>Eigene Spielstände <small>${L.slots.length} von ${L.max}</small></h3>
+  ${L.slots.length?L.slots.map(x=>`<div class="slot"><div><b>${esc(x.name)}</b><br>${info(x)}<br><small>gespeichert ${esc(dt(x.updated))}</small></div>
+    <div class="acts"><button data-a="load" data-id="${x.id}">Laden</button><button data-a="put" data-id="${x.id}">Überschreiben</button><button data-a="del" data-id="${x.id}">Löschen</button></div></div>`).join(''):'<p class="sub">Noch keine eigenen Spielstände. Speichere den aktuellen Stand unter einem Namen, um später dorthin zurückzukehren.</p>'}
+  <form id="slotf" class="row2" novalidate><div><label class="l" for="sn">Aktuellen Stand speichern als</label><input type="text" id="sn" maxlength="40" placeholder="${full?'Alle 5 Plätze belegt':'z. B. Vor der Expansion'}" ${full?'disabled':''}></div><button type="submit" class="go" ${full?'disabled':''}>Speichern</button></form>
+  ${full?'<p class="hint">Alle 5 Plätze sind belegt. Überschreibe oder lösche einen Spielstand.</p>':''}
+  <div class="act"><span class="err" id="serr"></span><button class="go" id="sclose">Schließen</button></div>`,true);
+  $('#sclose').addEventListener('click',hideDlg);
+  $('#slotf').addEventListener('submit',async e=>{e.preventDefault();if(full)return;
+    const n=$('#sn').value.trim();if(!n){$('#serr').textContent='Bitte einen Namen eingeben.';return}
+    try{await SL.create(n);showSlots(`Gespeichert als „${n}“.`)}catch(x){$('#serr').textContent=String(x)}});
+  dlgBox.querySelectorAll('.slot .acts').forEach(g=>g.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+    const ask={load:'Laden? Der Autosave wird ersetzt',put:'Wirklich überschreiben?',del:'Wirklich löschen?'};
+    if(!b.dataset.sure){g.querySelectorAll('button').forEach(x=>{delete x.dataset.sure;x.classList.remove('danger');x.textContent={load:'Laden',put:'Überschreiben',del:'Löschen'}[x.dataset.a]});
+      b.dataset.sure='1';b.textContent=ask[a];b.classList.add('danger');return}
+    try{
+      if(a==='put'){await SL.put(id);showSlots('Spielstand überschrieben.')}
+      if(a==='del'){await SL.del(id);showSlots('Spielstand gelöscht.')}
+      if(a==='load'){const d=await SL.get(id);S=migrate(JSON.parse(d));hideDlg();beginGame(!!S.over);save(true,true);note('Spielstand geladen. Er läuft jetzt als Autosave weiter.')}
+    }catch(x){$('#serr').textContent=String(x)}}));
+}
 function startOffline(data){
   ONLINE=false;acct();
   S=(data&&data.day!==undefined)?data:load();
