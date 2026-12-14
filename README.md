@@ -18,15 +18,27 @@ Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 | `site/spiel.html` | Das komplette Spiel (eine Datei) |
 | `site/map.json` | Weltkarte, nach den 20 Wirtschaftsregionen gruppiert |
 | `site/img/` | Bilder der Startseite (Bildschirmfotos aus dem Spiel) |
-| `Dockerfile`, `compose.yml` | Kleiner nginx-Container `true-world` im Docker-Netz `web`, ohne Port nach außen |
+| `site/_server/server.js` | Spielserver: Zugänge, Spielstände, Verwaltung (Node, keine Abhängigkeiten, SQLite) |
+| `Dockerfile`, `compose.yml` | Container `true-world` im Docker-Netz `web`, ohne Port nach außen, Daten im Volume `trueworld-data` |
 | `.github/workflows/deploy.yml` | Automatischer Deploy bei jedem Push auf `main` |
 | `deploy/server-deploy.sh` | Empfangsskript am Server (`/opt/apps/true-world/`) |
 | `deploy/caddy-add.sh` | Trägt `trueworld.tonisteiner.com` einmalig in `/opt/caddy/conf/Caddyfile` ein |
 | `setup-autodeploy.ps1` | Einmalige Einrichtung des Deploy-Schlüssels (Windows) |
 | `deploy.ps1` | Manueller Deploy vom eigenen Rechner, richtet beim ersten Mal auch Caddy ein |
 
-Der Spielstand liegt derzeit im Browser (localStorage). Ein Spielserver mit Konten wie bei
-„Die Erben 1980“ kann später ergänzt werden.
+## Zugänge und Spielstände
+
+Aufgebaut wie bei „Die Erben 1980“: ein kleiner Node-Server (`site/_server/server.js`, keine Abhängigkeiten,
+SQLite im Volume `trueworld-data` unter `/data`). Eine Bestenliste gibt es noch nicht.
+
+- Jeder Zugang hat einen Spielstand am Server und spielt damit auf jedem Gerät weiter.
+  Wird auf zwei Geräten gleichzeitig gespielt, fragt das Spiel, welcher Stand gelten soll.
+- **Super-Admin:** `thomas`. Beim allerersten Start wird ein Erst-Passwort erzeugt:
+  `ssh tonisteiner "docker exec true-world cat /data/admin-erstpasswort.txt"`
+  Beim ersten Login muss es geändert werden – danach wird die Datei automatisch gelöscht.
+- Neue Zugänge: im Spiel oben rechts auf den eigenen Namen → **Verwaltung · Zugänge**
+  (das Erst-Passwort wird einmalig angezeigt).
+- Lokal ohne Server (Datei direkt öffnen oder `spiel.html?offline`) läuft das Spiel mit Browser-Speicher.
 
 ## Einmalige Einrichtung
 

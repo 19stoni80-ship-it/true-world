@@ -46,6 +46,8 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);min-he
     <button id="s4" data-s="4">4×</button>
     <button id="s60" data-s="60" title="1 Monat = 15 Sekunden">Test 60×</button>
   </div>
+  <div class="acct"><span id="savest" aria-live="polite"></span><button id="acctbtn" hidden aria-haspopup="true"></button>
+    <div id="acctmenu" hidden><button id="mpw">Passwort ändern</button><button id="madmin" hidden>Verwaltung · Zugänge</button><button id="mout">Abmelden</button></div></div>
 </header>
 <main>
 <style>
@@ -130,6 +132,36 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
 #over div{background:var(--panel);border-radius:14px;padding:22px;max-width:420px}
 #over h2{margin:0 0 8px}
+.acct{position:relative;display:flex;align-items:center;gap:8px}
+#savest{font-size:13px;color:var(--mute)}
+#acctbtn{font-weight:700}
+#acctmenu{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:grid;gap:4px;z-index:8;min-width:220px}
+#acctmenu[hidden]{display:none}
+#acctmenu button{border:0;text-align:left;background:none}
+#acctmenu button:hover{background:var(--bg)}
+#dlg{position:fixed;inset:0;background:rgba(10,30,36,.78);display:none;place-items:center;padding:16px;z-index:11;overflow-y:auto}
+#dlgbox{background:var(--panel);border-radius:16px;padding:24px;max-width:440px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#dlgbox.wide{max-width:900px}
+#dlgbox h2{margin:0 0 6px;font-size:24px;font-weight:800}
+#dlgbox .sub{color:var(--mute);margin:0 0 16px}
+#dlgbox .l{display:block;font-weight:700;margin:10px 0 4px}
+#dlgbox input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+#dlgbox .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+#dlgbox .go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:800;min-height:46px;padding:0 20px}
+#dlgbox .err{color:var(--bad);font-size:14px;margin-right:auto;align-self:center}
+#dlgbox .hint{font-size:13px;color:var(--mute);margin:14px 0 0}
+#dlgbox .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin:10px 0 6px}
+@media(max-width:600px){#dlgbox .row3{grid-template-columns:minmax(0,1fr)}}
+#dlgbox .scroll{overflow-x:auto;margin-top:14px}
+#dlgbox table{width:100%;border-collapse:collapse;font-size:14px}
+#dlgbox th,#dlgbox td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+#dlgbox small{color:var(--mute)}
+#dlgbox .acts{display:flex;gap:4px;flex-wrap:wrap}
+#dlgbox .acts button{min-height:36px;font-size:13px;padding:0 8px}
+#dlgbox .danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.pwbox{background:var(--bg);border-radius:10px;padding:12px;margin:10px 0;font-size:14px}
+.pwbox code{font-size:16px;font-weight:700;user-select:all}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0!important;padding:2px 0!important}}
 #setup{position:fixed;inset:0;background:rgba(10,30,36,.78);display:none;place-items:center;padding:16px;z-index:10;overflow-y:auto}
 #setup form{background:var(--panel);border-radius:16px;padding:24px;max-width:720px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #setup h2{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.01em}
@@ -171,6 +203,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 <fieldset><legend>Zweig</legend><div class="opts" id="zweigopts"></div></fieldset>
 <div class="act"><span id="setuperr"></span><button type="button" id="setupcancel">Abbrechen</button><button type="submit" class="go">Firma gründen</button></div>
 </form></div>
+<div id="dlg" role="dialog" aria-modal="true"><div id="dlgbox"></div></div>
 <div id="over"><div><h2>Insolvenz</h2><p id="overtxt"></p><button id="restart">Neues Spiel starten</button></div></div>
 
 <script>
@@ -306,8 +339,6 @@ const fixCost=s=>s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
-function load(){try{const j=localStorage.getItem('trueworld-v1');if(j)return JSON.parse(j)}catch(e){}return null}
-function save(){try{localStorage.setItem('trueworld-v1',JSON.stringify(S))}catch(e){}}
 function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;$('#ticker').textContent=t}
 function dstr(d){const m=Math.floor(d/30);return`${Math.floor(d%30)+1}. ${MON[m%12]} ${2027+Math.floor(m/12)}`}
 
@@ -454,7 +485,7 @@ $('#pane').addEventListener('click',e=>{
   if(b.dataset.buy){const r=b.dataset.buy,q=Math.floor(+document.getElementById('q-'+r).value||0);if(q<1)return;
     const o=mkOrder(S,selGood,r,q);if(o.cost>S.money)return;S.money-=o.cost;S.orders.push(o);S.mon.buy+=o.cost;
     news(`Bestellt: ${nf.format(q)} × ${G[selGood].n} aus ${REG[r][0]} für ${eur.format(o.cost)}. Ankunft in ${o.days} Tagen.`);
-    hlSup=r;render();drawRoutes();drawMarks();hud();save();return}
+    hlSup=r;render();drawRoutes();drawMarks();hud();save(true);return}
   if(b.id==='newgame'){openSetup(true);return}
   if(b.id==='loanUp'){S.loan+=20000;S.money+=20000;news('Kredit über 20.000 € aufgenommen.');render();hud();return}
   if(b.id==='loanDn'){S.loan-=10000;S.money-=10000;news('10.000 € Kredit getilgt.');render();hud();return}
@@ -496,7 +527,7 @@ function monthEnd(d){
     if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t)}}
   if(S.money<-20000){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
-  save();
+  save(true);
 }
 let toastT=0;
 function showToast(m,r){
@@ -526,7 +557,7 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
   S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#ticker').textContent=S.news[0].t;
-  $('#vehicles').replaceChildren();speed=1;syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();save()});
+  $('#vehicles').replaceChildren();speed=1;syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;
 function frame(now){
@@ -554,19 +585,158 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-function start(data){
-  S=(data&&data.day!==undefined)?data:load();
-  let needSetup=!S||S.over;
-  if(needSetup)S=fresh();
-  else if(!S.city){S.city='wien';S.player=S.player||'Spieler';S.firm=S.firm||'Mein Handel';S.zweig='handel'}
+/* Konto und Spielstand am Server (wie bei Die Erben 1980). Ohne Server (Datei, ?offline, Vorschau): Browser-Speicher. */
+let ONLINE=false,ME=null,BASE=null,dirty=false,saving=false,blocked=false,started=false;
+async function api(p,o={}){
+  const r=await fetch('api/'+p,{method:o.m||'GET',headers:o.b?{'Content-Type':'application/json'}:{},body:o.b?JSON.stringify(o.b):undefined,cache:'no-store',credentials:'same-origin',keepalive:!!o.k});
+  let j={};try{j=await r.json()}catch(e){}
+  return{s:r.status,j};
+}
+function load(){try{const j=localStorage.getItem('trueworld-v1');if(j)return JSON.parse(j)}catch(e){}return null}
+function save(now,force){
+  if(!S)return;
+  if(!ONLINE){try{localStorage.setItem('trueworld-v1',JSON.stringify(S))}catch(e){}return}
+  dirty=true;if(now)flush(force);
+}
+function setSt(t){$('#savest').textContent=t}
+async function flush(force,keep){
+  if(!ONLINE||!S||saving||blocked)return;
+  if(!dirty&&!force)return;
+  saving=true;dirty=false;setSt('Speichert …');
+  try{
+    const{s,j}=await api('save',{m:'PUT',k:keep,b:{data:JSON.stringify(S),base:BASE,force:!!force,meta:{firm:S.firm,city:CITY[S.city]?.n,day:Math.floor(S.day),money:Math.round(S.money)}}});
+    if(s===200){BASE=j.updated;setSt('Gespeichert '+new Date().toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}))}
+    else if(s===409){blocked=true;dirty=true;setSt('Nicht gespeichert');showConflict(j)}
+    else if(s===401){blocked=true;dirty=true;setSt('Nicht angemeldet');showLogin('Deine Anmeldung ist abgelaufen. Melde dich neu an, danach wird dein Spiel gespeichert.')}
+    else{dirty=true;setSt('Nicht gespeichert')}
+  }catch(e){dirty=true;setSt('Keine Verbindung – wird wiederholt')}
+  saving=false;
+}
+function migrate(s){if(!s.city){s.city='wien';s.player=s.player||'Spieler';s.firm=s.firm||'Mein Handel';s.zweig='handel'}return s}
+function beginGame(needSetup){
   $('#ticker').textContent=S.news[0]?.t||'';
-  drawGrat();drawLand();setView('europa');vb=[...vbT];syncSpeed();setTab('laden');hud();drawRoutes();
-  requestAnimationFrame(t=>{last=t;frame(t)});
+  $('#vehicles').replaceChildren();syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();
+  if(!started){started=true;requestAnimationFrame(t=>{last=t;frame(t)})}
   if(needSetup)openSetup(false);
 }
-window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
-setInterval(()=>S&&save(),15000);
+
+/* Dialoge */
+const dlg=$('#dlg'),dlgBox=$('#dlgbox');
+function showDlg(html,wide){dlgBox.innerHTML=html;dlgBox.classList.toggle('wide',!!wide);dlg.style.display='grid';const f=dlgBox.querySelector('input');f&&setTimeout(()=>f.focus(),50)}
+function hideDlg(){dlg.style.display='none';dlgBox.innerHTML=''}
+function showLogin(msg){
+  speed=0;syncSpeed();
+  showDlg(`<form id="loginf" novalidate><h2>Anmelden</h2><p class="sub">${esc(msg||'Melde dich mit deinem True-World-Zugang an. Dein Spielstand liegt am Server, so spielst du auf jedem Gerät weiter.')}</p>
+  <label class="l" for="lu">Benutzername</label><input type="text" id="lu" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label class="l" for="lp">Passwort</label><input type="password" id="lp" autocomplete="current-password">
+  <div class="act"><span class="err" id="lerr"></span><button type="submit" class="go">Anmelden</button></div>
+  <p class="hint">Noch keinen Zugang? Den bekommst du vom Administrator.</p></form>`);
+  $('#loginf').addEventListener('submit',async e=>{e.preventDefault();const err=$('#lerr');err.textContent='';
+    try{const{s,j}=await api('login',{m:'POST',b:{username:$('#lu').value.trim(),password:$('#lp').value}});
+      if(s!==200){err.textContent=j.error||'Anmeldung fehlgeschlagen.';return}
+      ME=j.user;acct();hideDlg();
+      if(ME.mustChange)return showPw(true);
+      afterLogin();
+    }catch(x){err.textContent='Keine Verbindung zum Server.'}});
+}
+function afterLogin(){if(started){blocked=false;dirty=true;flush()}else loadServerGame()}
+function showPw(must){
+  speed=0;syncSpeed();
+  showDlg(`<form id="pwf" novalidate><h2>${must?'Eigenes Passwort festlegen':'Passwort ändern'}</h2><p class="sub">${must?'Du meldest dich zum ersten Mal an. Bitte lege jetzt ein eigenes Passwort fest.':'Mindestens 8 Zeichen.'}</p>
+  <label class="l" for="po">${must?'Erst-Passwort':'Bisheriges Passwort'}</label><input type="password" id="po" autocomplete="current-password">
+  <label class="l" for="pn">Neues Passwort (mindestens 8 Zeichen)</label><input type="password" id="pn" autocomplete="new-password">
+  <label class="l" for="pn2">Neues Passwort wiederholen</label><input type="password" id="pn2" autocomplete="new-password">
+  <div class="act"><span class="err" id="perr"></span>${must?'':'<button type="button" id="pcancel">Abbrechen</button>'}<button type="submit" class="go">Speichern</button></div></form>`);
+  $('#pcancel')?.addEventListener('click',hideDlg);
+  $('#pwf').addEventListener('submit',async e=>{e.preventDefault();const err=$('#perr');err.textContent='';
+    if($('#pn').value!==$('#pn2').value){err.textContent='Die beiden neuen Passwörter sind nicht gleich.';return}
+    try{const{s,j}=await api('password',{m:'POST',b:{old:$('#po').value,new:$('#pn').value}});
+      if(s!==200){err.textContent=j.error||'Das hat nicht geklappt.';return}
+      ME.mustChange=false;hideDlg();
+      if(must)afterLogin();else note('Dein Passwort wurde geändert.');
+    }catch(x){err.textContent='Keine Verbindung zum Server.'}});
+}
+function note(t){showDlg(`<h2>Erledigt</h2><p class="sub">${esc(t)}</p><div class="act"><button class="go" id="nok">OK</button></div>`);$('#nok').addEventListener('click',hideDlg)}
+async function loadServerGame(){
+  setSt('Lädt …');
+  try{
+    const{s,j}=await api('save');
+    if(s===401)return showLogin();
+    if(s===403&&j.mustChange)return showPw(true);
+    if(s!==200)throw 0;
+    if(j.data){S=migrate(JSON.parse(j.data));BASE=j.updated;setSt('Spielstand geladen');beginGame(!!S.over)}
+    else{S=fresh();BASE=null;setSt('');beginGame(true)}
+  }catch(e){showDlg(`<h2>Keine Verbindung</h2><p class="sub">Der Spielserver ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.</p><div class="act"><button class="go" id="rl">Neu laden</button></div>`);$('#rl').addEventListener('click',()=>location.reload())}
+}
+function showConflict(j){
+  speed=0;syncSpeed();
+  const when=j.updated?new Date(j.updated).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'}):'';
+  showDlg(`<h2>Auf einem anderen Gerät weitergespielt</h2><p class="sub">Dein Spielstand wurde inzwischen auf einem anderen Gerät gespeichert${when?' (am '+esc(when)+')':''}${j.day!=null?', dort ist Spieltag '+esc(dstr(j.day)):''}. Welchen Stand möchtest du behalten?</p>
+  <div class="act"><button id="cserver">Stand vom anderen Gerät laden</button><button class="go" id="cmine">Diesen Stand behalten</button></div>`);
+  $('#cserver').addEventListener('click',async()=>{const{s,j:r}=await api('save');if(s===200&&r.data){S=migrate(JSON.parse(r.data));BASE=r.updated;blocked=false;dirty=false;hideDlg();beginGame(false);setSt('Spielstand geladen')}});
+  $('#cmine').addEventListener('click',()=>{blocked=false;hideDlg();flush(true)});
+}
+async function showAdmin(msg){
+  let users=[];try{const{s,j}=await api('admin/users');if(s!==200)throw j.error;users=j.users}catch(e){return note(typeof e==='string'?e:'Die Verwaltung ist gerade nicht erreichbar.')}
+  const dt=t=>t?new Date(t).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'}):'–';
+  showDlg(`<h2>Verwaltung · Zugänge</h2>${msg||''}
+  <form id="newu" class="row3" novalidate><div><label class="l" for="nu">Benutzername</label><input type="text" id="nu" placeholder="z. B. maria" autocapitalize="none" spellcheck="false"></div>
+  <div><label class="l" for="nd">Anzeigename</label><input type="text" id="nd" placeholder="z. B. Maria"></div><button type="submit" class="go">Zugang anlegen</button></form><span class="err" id="aerr"></span>
+  <div class="scroll"><table class="stack"><thead><tr><th>Zugang</th><th>Firma</th><th>Spielstand</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody>${users.map(u=>`<tr>
+  <td><b>${esc(u.display)}</b><br><small>${esc(u.username)}${u.admin?' · Admin':''}${u.disabled?' · <span class="neg">gesperrt</span>':''}${u.mustChange?' · Erst-Passwort':''}</small></td>
+  <td>${u.firm?esc(u.firm)+'<br><small>'+esc(u.city||'')+'</small>':'–'}</td>
+  <td>${u.saveUpdated?esc(dstr(u.day||0))+'<br><small>'+esc(eur.format(u.money||0))+'</small>':'–'}</td>
+  <td>${esc(dt(u.lastLogin))}</td>
+  <td class="acts"><button data-a="reset" data-id="${u.id}">Neues Passwort</button>${u.admin?'':`<button data-a="toggle" data-id="${u.id}">${u.disabled?'Entsperren':'Sperren'}</button><button data-a="delete" data-id="${u.id}" data-n="${esc(u.username)}">Löschen</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <div class="act"><button class="go" id="aclose">Schließen</button></div>`,true);
+  $('#aclose').addEventListener('click',hideDlg);
+  $('#newu').addEventListener('submit',async e=>{e.preventDefault();
+    const{s,j}=await api('admin/users',{m:'POST',b:{username:$('#nu').value.trim(),display:$('#nd').value.trim()}});
+    if(s!==200){$('#aerr').textContent=j.error||'Das hat nicht geklappt.';return}
+    showAdmin(pwBox(`Zugang „${j.username}“ angelegt.`,j.password));
+  });
+  dlgBox.querySelector('tbody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+    if(a==='delete'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich löschen?';b.classList.add('danger');return}
+    const{s,j}=await api(`admin/users/${id}/${a}`,{m:'POST',b:{}});
+    if(s!==200){$('#aerr').textContent=j.error||'Das hat nicht geklappt.';return}
+    showAdmin(a==='reset'?pwBox(`Neues Passwort für „${j.username}“.`,j.password):'');
+  });
+}
+function pwBox(t,pw){return`<div class="pwbox"><b>${esc(t)}</b> Erst-Passwort, nur jetzt sichtbar: <code>${esc(pw)}</code> <button type="button" onclick="navigator.clipboard?.writeText(this.previousElementSibling.textContent).then(()=>this.textContent='Kopiert').catch(()=>{})">Kopieren</button><br><small>Beim ersten Anmelden muss ein eigenes Passwort festgelegt werden.</small></div>`}
+function acct(){const b=$('#acctbtn');if(!ONLINE||!ME){b.hidden=true;return}b.hidden=false;b.textContent=ME.display;$('#madmin').hidden=!ME.admin}
+$('#acctbtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#acctmenu');m.hidden=!m.hidden});
+document.addEventListener('click',e=>{if(!e.target.closest('#acctmenu'))$('#acctmenu').hidden=true});
+$('#mpw').addEventListener('click',()=>{$('#acctmenu').hidden=true;showPw(false)});
+$('#madmin').addEventListener('click',()=>{$('#acctmenu').hidden=true;speed=0;syncSpeed();showAdmin()});
+$('#mout').addEventListener('click',async()=>{$('#acctmenu').hidden=true;await flush(false,true);try{await api('logout',{m:'POST',b:{}})}catch(e){}location.reload()});
+addEventListener('pagehide',()=>flush(false,true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(false,true)});
+
+function startOffline(data){
+  ONLINE=false;acct();
+  S=(data&&data.day!==undefined)?data:load();
+  const needSetup=!S||S.over;
+  if(needSetup)S=fresh();else migrate(S);
+  beginGame(needSetup);
+}
+async function boot(){
+  drawGrat();drawLand();setView('europa');vb=[...vbT];
+  const off=location.protocol==='file:'||new URLSearchParams(location.search).has('offline');
+  if(!off){
+    let r=null;try{r=await fetch('api/me',{cache:'no-store',credentials:'same-origin'})}catch(e){}
+    if(r&&(r.headers.get('content-type')||'').includes('application/json')&&(r.status===200||r.status===401)){
+      ONLINE=true;
+      if(r.status===401){acct();return showLogin()}
+      ME=(await r.json()).user;acct();
+      if(ME.mustChange)return showPw(true);
+      return loadServerGame();
+    }
+  }
+  window.claude?.hot?.snapshot?.(()=>S);
+  window.claude?.hot?.ready?window.claude.hot.ready(startOffline):startOffline(window.claude?.hot?.data??null);
+}
+boot();
+setInterval(()=>{if(!S)return;if(ONLINE)flush();else save()},20000);
 }
 </script>
 </body>

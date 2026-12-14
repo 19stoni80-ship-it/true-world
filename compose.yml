@@ -3,9 +3,14 @@ services:
     build: .
     container_name: true-world
     restart: unless-stopped
+    volumes:
+      - trueworld-data:/data    # Datenbank: Zugänge und Spielstände – nie ohne Rückfrage löschen
     networks:
       - web
     # Keine ports: – der Zugriff läuft ausschließlich über den Caddy-Container (Netzwerk "web").
+
+volumes:
+  trueworld-data:
 
 networks:
   web:
