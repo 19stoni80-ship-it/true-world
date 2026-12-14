@@ -14,8 +14,10 @@ Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
 | Pfad | Zweck |
 |---|---|
-| `site/index.html` | Das komplette Spiel (eine Datei) |
+| `site/index.html` | Startseite mit Spielvorstellung, Bildern und Knopf „Spielen“ |
+| `site/spiel.html` | Das komplette Spiel (eine Datei) |
 | `site/map.json` | Weltkarte, nach den 20 Wirtschaftsregionen gruppiert |
+| `site/img/` | Bilder der Startseite (Bildschirmfotos aus dem Spiel) |
 | `Dockerfile`, `compose.yml` | Kleiner nginx-Container `true-world` im Docker-Netz `web`, ohne Port nach außen |
 | `.github/workflows/deploy.yml` | Automatischer Deploy bei jedem Push auf `main` |
 | `deploy/server-deploy.sh` | Empfangsskript am Server (`/opt/apps/true-world/`) |
@@ -43,7 +45,7 @@ Der Spielstand liegt derzeit im Browser (localStorage). Ein Spielserver mit Kont
 
 ## Wie ein Update online geht
 
-1. Neue Version von `site/` wird auf `main` gepusht – erst nachdem Thomas zugestimmt hat.
+1. Neue Version von `site/spiel.html` (oder der Startseite) wird auf `main` gepusht – erst nachdem Thomas zugestimmt hat.
 2. GitHub Actions packt `site/`, `Dockerfile` und `compose.yml` und schickt sie per SSH an den Server.
 3. `server-deploy.sh` ersetzt die Dateien in `/opt/apps/true-world/` und startet `docker compose up -d --build`.
 4. Ergebnis: im Repository unter **Actions** (grüner Haken = online).

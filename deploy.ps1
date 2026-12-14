@@ -40,7 +40,7 @@ if ($LASTEXITCODE -ne 0) {
 Step 'Schritt 2: Dateien auf den Server kopieren'
 ssh $HostAlias "mkdir -p $Remote/site"
 scp "$Here\Dockerfile" "$Here\compose.yml" "$Here\deploy\caddy-add.sh" "${HostAlias}:$Remote/"
-scp "$Here\site\index.html" "$Here\site\map.json" "${HostAlias}:$Remote/site/"
+scp -r "$Here\site\*" "${HostAlias}:$Remote/site/"
 
 # ---------- Schritt 3: Container bauen und starten ----------
 Step 'Schritt 3: Container bauen und starten'
