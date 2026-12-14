@@ -1,0 +1,55 @@
+# True World
+
+Wirtschaftssimulation im Browser. Man gründet ein Unternehmen in einer Welt nach heutigem Vorbild
+und wählt einen von sieben Zweigen: Industrie, Produktion, Handel, Forschung & Entwicklung,
+Logistik, Finanzen/Bank oder Dienstleistungen.
+
+Aktueller Stand: **spielbarer Prototyp für den Zweig Handel** (Laden in Wien, Einkauf aus
+20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und
+Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse).
+
+Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
+
+## Aufbau
+
+| Pfad | Zweck |
+|---|---|
+| `site/index.html` | Das komplette Spiel (eine Datei) |
+| `site/map.json` | Weltkarte, nach den 20 Wirtschaftsregionen gruppiert |
+| `Dockerfile`, `compose.yml` | Kleiner nginx-Container `true-world` im Docker-Netz `web`, ohne Port nach außen |
+| `.github/workflows/deploy.yml` | Automatischer Deploy bei jedem Push auf `main` |
+| `deploy/server-deploy.sh` | Empfangsskript am Server (`/opt/apps/true-world/`) |
+| `deploy/caddy-add.sh` | Trägt `trueworld.tonisteiner.com` einmalig in `/opt/caddy/conf/Caddyfile` ein |
+| `setup-autodeploy.ps1` | Einmalige Einrichtung des Deploy-Schlüssels (Windows) |
+| `deploy.ps1` | Manueller Deploy vom eigenen Rechner, richtet beim ersten Mal auch Caddy ein |
+
+Der Spielstand liegt derzeit im Browser (localStorage). Ein Spielserver mit Konten wie bei
+„Die Erben 1980“ kann später ergänzt werden.
+
+## Einmalige Einrichtung
+
+1. **DNS:** A-Eintrag `trueworld.tonisteiner.com` → `194.164.203.140`.
+2. **Erster Upload und Caddy:** `deploy.ps1` ausführen (PowerShell im Repo-Ordner):
+   `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
+   Das legt `/opt/apps/true-world` an, startet den Container und trägt die Domain in Caddy ein.
+3. **Automatischer Deploy:** `setup-autodeploy.ps1` ausführen:
+   `powershell -ExecutionPolicy Bypass -File .\setup-autodeploy.ps1`
+   Es erstellt einen eigenen Schlüssel `%USERPROFILE%\.ssh\true-world-deploy`, der am Server
+   **nur** `server-deploy.sh` ausführen darf.
+4. Die beiden Werte, die das Skript in die Zwischenablage legt, im Repository unter
+   **Settings → Secrets and variables → Actions → New repository secret** speichern:
+   - `DEPLOY_KEY` – privater Deploy-Schlüssel
+   - `KNOWN_HOSTS` – Fingerabdruck des Servers
+
+## Wie ein Update online geht
+
+1. Neue Version von `site/` wird auf `main` gepusht – erst nachdem Thomas zugestimmt hat.
+2. GitHub Actions packt `site/`, `Dockerfile` und `compose.yml` und schickt sie per SSH an den Server.
+3. `server-deploy.sh` ersetzt die Dateien in `/opt/apps/true-world/` und startet `docker compose up -d --build`.
+4. Ergebnis: im Repository unter **Actions** (grüner Haken = online).
+
+## Geheimnisse
+
+Keine Schlüssel oder Passwörter ins Repository. Der Deploy-Schlüssel liegt nur auf dem Rechner
+und als GitHub-Secret. Sperren: am Server in `~/.ssh/authorized_keys` die Zeile mit
+`true-world-deploy` löschen.

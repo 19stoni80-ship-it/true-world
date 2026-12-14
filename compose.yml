@@ -1,0 +1,12 @@
+services:
+  true-world:
+    build: .
+    container_name: true-world
+    restart: unless-stopped
+    networks:
+      - web
+    # Keine ports: – der Zugriff läuft ausschließlich über den Caddy-Container (Netzwerk "web").
+
+networks:
+  web:
+    external: true

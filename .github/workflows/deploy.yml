@@ -1,0 +1,45 @@
+name: Deploy True World auf tonisteiner.com
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "Dockerfile"
+      - "compose.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-true-world
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v5
+
+      - name: SSH-Zugang vorbereiten
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Auf den Server übertragen und neu starten
+        run: |
+          tar -czf - site Dockerfile compose.yml \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                thomas@194.164.203.140
+
+      - name: Seite prüfen
+        continue-on-error: true
+        run: |
+          sleep 5
+          curl -fsSI https://trueworld.tonisteiner.com | head -n 5
