@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>True World</title>
-<meta name="claude:search" content="True World ist eine Wirtschaftssimulation im Browser. Man führt einen Laden in Wien, kauft Kleidung, Smartphones, Möbel und Lebensmittel bei Lieferanten aus 20 Weltregionen ein und verfolgt Schiffe und Lkw live auf einer Weltkarte. Echtzeit mit Pause und Geschwindigkeitsstufen, Monatsabrechnung, Kredite und Wirtschaftsereignisse, ähnlich wie ein Handels-Tycoon.">
+<meta name="claude:search" content="True World ist eine Wirtschaftssimulation im Browser. Man gründet eine Firma, wählt Firmensitz und Zweig, führt einen Laden in einer europäischen Stadt, kauft Kleidung, Smartphones, Möbel und Lebensmittel bei Lieferanten aus 20 Weltregionen ein und verfolgt Schiffe und Lkw live auf einer Weltkarte. Echtzeit mit Pause und Geschwindigkeitsstufen, Monatsabrechnung, Kredite und Wirtschaftsereignisse, ähnlich wie ein Handels-Tycoon.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);min-he
 </style>
 <div id="app">
 <header>
-  <h1><a href="./" style="color:inherit;text-decoration:none" title="Zur Startseite">True World</a><small>Prototyp · Zweig Handel · Laden in Wien</small></h1>
+  <h1><a href="./" style="color:inherit;text-decoration:none" title="Zur Startseite">True World</a><small id="firmline">Prototyp · Zweig Handel</small></h1>
   <div><div id="date" class="num"></div><div id="money" class="num"></div></div>
   <div class="spd" role="group" aria-label="Geschwindigkeit">
     <button id="s0" data-s="0">Pause</button>
@@ -130,6 +130,26 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
 #over div{background:var(--panel);border-radius:14px;padding:22px;max-width:420px}
 #over h2{margin:0 0 8px}
+#setup{position:fixed;inset:0;background:rgba(10,30,36,.78);display:none;place-items:center;padding:16px;z-index:10;overflow-y:auto}
+#setup form{background:var(--panel);border-radius:16px;padding:24px;max-width:720px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#setup h2{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.01em}
+#setup .sub{color:var(--mute);margin:0 0 18px}
+#setup fieldset{border:0;padding:0;margin:0 0 18px}
+#setup legend,#setup label.l{font-weight:700;margin-bottom:6px;display:block;padding:0}
+#setup .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:18px}
+#setup input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0}
+.opt span{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--mute);height:100%}
+.opt span b{display:block;font-size:15px;color:var(--ink)}
+.opt input:checked+span{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);background:var(--panel)}
+.opt input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.opt input:disabled+span{opacity:.5;cursor:not-allowed}
+#cityinfo{font-size:14px;color:var(--mute);margin-top:8px}
+#setup .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#setup .go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:800;min-height:48px;padding:0 24px;font-size:16px}
+#setuperr{color:var(--bad);font-size:14px;margin-right:auto;align-self:center}
 </style>
 <aside>
   <div class="tabs" role="tablist">
@@ -143,6 +163,14 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 </aside>
 </main>
 </div>
+<div id="setup" role="dialog" aria-modal="true" aria-labelledby="setuph"><form id="setupform" novalidate>
+<h2 id="setuph">Neues Unternehmen gründen</h2><p class="sub">Wer bist du, wie heißt deine Firma, und wo fängst du an?</p>
+<div class="two"><div><label class="l" for="fPlayer">Spielername</label><input type="text" id="fPlayer" maxlength="30" autocomplete="nickname" placeholder="z. B. Thomas"></div>
+<div><label class="l" for="fFirm">Firmenname</label><input type="text" id="fFirm" maxlength="40" autocomplete="organization" placeholder="z. B. Steiner Handels GmbH"></div></div>
+<fieldset><legend>Firmensitz</legend><div class="opts" id="cityopts"></div><div id="cityinfo"></div></fieldset>
+<fieldset><legend>Zweig</legend><div class="opts" id="zweigopts"></div></fieldset>
+<div class="act"><span id="setuperr"></span><button type="button" id="setupcancel">Abbrechen</button><button type="submit" class="go">Firma gründen</button></div>
+</form></div>
 <div id="over"><div><h2>Insolvenz</h2><p id="overtxt"></p><button id="restart">Neues Spiel starten</button></div></div>
 
 <script>
@@ -186,25 +214,35 @@ moebel:{n:'Möbel',u:'Stück',ek:180,vk:350,dem:20,w:1.2,s:.05},
 essen:{n:'Lebensmittel',u:'Palette',ek:400,vk:650,dem:15,w:2.5,s:.05}};
 const GK=Object.keys(G);
 
-/* Orte und Routen (Länge, Breite) */
-const WIEN=[16.37,48.21],TRIEST=[13.77,45.65];
-const LAND=[TRIEST,[14.5,46.6],[15.4,47.1],WIEN];
-const SUEZ=[[45,12.5],[43.3,12.7],[38,20],[32.6,29.9],[32.3,31.3],[26,33.8],[19,38],[17.5,40.5],TRIEST];
-const IND=[[98,5.5],[80,6],[60,13],...SUEZ];
-const ATL=[[-5.6,36],[3,38],[11,37.5],[16,38],[18.5,40],TRIEST];
-const SEA={
+/* Firmensitze, Häfen und Routen (Länge, Breite) */
+const CITY={
+wien:{n:'Wien',c:[16.37,48.21],land:'Österreich',port:'triest',miete:3000,lohn:1,dem:1,tax:.23},
+berlin:{n:'Berlin',c:[13.40,52.52],land:'Deutschland',port:'hamburg',miete:3400,lohn:1.05,dem:1.05,tax:.30},
+hamburg:{n:'Hamburg',c:[9.99,53.55],land:'Deutschland',port:'hamburg',miete:3300,lohn:1.05,dem:1,tax:.30},
+muenchen:{n:'München',c:[11.58,48.14],land:'Deutschland',port:'triest',miete:3800,lohn:1.1,dem:1.1,tax:.30},
+zuerich:{n:'Zürich',c:[8.54,47.37],land:'Schweiz',port:'genua',miete:5200,lohn:1.6,dem:1.35,tax:.20},
+mailand:{n:'Mailand',c:[9.19,45.46],land:'Italien',port:'genua',miete:3600,lohn:.95,dem:1,tax:.24},
+paris:{n:'Paris',c:[2.35,48.86],land:'Frankreich',port:'rotterdam',miete:4800,lohn:1.1,dem:1.2,tax:.25},
+warschau:{n:'Warschau',c:[21.01,52.23],land:'Polen',port:'hamburg',miete:1900,lohn:.5,dem:.75,tax:.19}};
+const CK=Object.keys(CITY);
+const PORT={triest:[13.77,45.65],genua:[8.93,44.41],rotterdam:[4.1,51.95],hamburg:[9.99,53.55]};
+const NORTH=[[-5.5,48.3],[-1,50],[1.6,50.9],[3.6,51.7]];
+const NTAIL={rotterdam:[PORT.rotterdam],hamburg:[[4,52.8],[6.5,53.8],[8.2,54],PORT.hamburg]};
+const MED_FROM_SUEZ={triest:[[19,38],[17.5,40.5],PORT.triest],genua:[[19,36],[15,36.6],[12.3,37.6],[11,39.5],[9.8,42.8],PORT.genua]};
+const SUEZ_N=[[19,35.5],[12,37.2],[3,37.6],[-5.6,36],[-9.8,37.2],[-9.8,43.6],...NORTH];
+const MED_FROM_GIB={triest:[[3,37.8],[12,36.8],[16.5,37.4],[18.8,39.8],PORT.triest],genua:[[3,38],[7.5,41],PORT.genua]};
+const SUEZ_IN=[[45,12.5],[43.3,12.7],[38,20],[32.6,29.9],[32.3,31.3],[26,33.8]];
+const IND=[[98,5.5],[80,6],[60,13],...SUEZ_IN];
+const ASIA={
 suedostasien:[[106.7,10.8],[104.5,1.5],...IND],
-suedasien:[[72.8,18.9],[60,14],...SUEZ],
+suedasien:[[72.8,18.9],[60,14],...SUEZ_IN],
 china:[[121.5,31.2],[122,25],[116,20],[109,12],[104.5,1.5],...IND],
-ostasien:[[129,35.1],[125,30],[122,25],[116,20],[109,12],[104.5,1.5],...IND],
-brasilien:[[-46.3,-24],[-34,-8],[-20,15],[-12,33],...ATL],
-usa:[[-74,40.6],[-45,40],[-15,37],...ATL]};
-const ROAD={
-nahost:[[29,41],[26.5,42.5],[23.3,42.7],[20.5,44.8],[18,46.5],WIEN],
-suedeuropa:[[9.19,45.46],[11.3,46.5],[13.4,47],WIEN],
-osteuropa:[[19.94,50.06],[18.3,49.8],[16.6,49.2],WIEN],
-westeuropa:[[11.58,48.14],[13.05,47.8],[14.3,48.3],WIEN],
-nordeuropa:[[14.16,57.78],[12.6,55.7],[13.4,52.5],[14.4,50.1],WIEN]};
+ostasien:[[129,35.1],[125,30],[122,25],[116,20],[109,12],[104.5,1.5],...IND]};
+const AMER={
+usa:{med:[[-74,40.6],[-45,40],[-15,37],[-5.6,36]],nord:[[-74,40.6],[-45,43],[-15,48],...NORTH]},
+brasilien:{med:[[-46.3,-24],[-34,-8],[-20,15],[-12,33],[-5.6,36]],nord:[[-46.3,-24],[-34,-8],[-20,15],[-15,40],[-9.8,43.6],...NORTH]}};
+const SEA={...ASIA,...AMER};
+const ROAD={nahost:[29,41],suedeuropa:[9.19,45.46],osteuropa:[19.94,50.06],westeuropa:[11.58,48.14],nordeuropa:[14.16,57.78]};
 const ZOLL={kleidung:{suedostasien:.12,suedasien:.12,china:.12},phone:{},moebel:{suedostasien:.05,china:.05},essen:{brasilien:.1,usa:.1}};
 const SUP={
 kleidung:[['suedostasien',.92],['suedasien',.88],['china',.95],['nahost',1.08],['suedeuropa',1.3]],
@@ -216,32 +254,43 @@ const K=1000/360,TOP=84;
 const P=p=>[(p[0]+180)*K,(TOP-p[1])*K];
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const plen=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=hav(pts[i-1],pts[i]);return s};
-function legsFor(reg){
-  if(SEA[reg])return[{m:'ship',pts:SEA[reg]},{m:'truck',pts:LAND}];
-  return[{m:'truck',pts:ROAD[reg]}];
+function seaPts(reg,port){
+  if(ASIA[reg])return port==='triest'||port==='genua'?[...ASIA[reg],...MED_FROM_SUEZ[port]]:[...ASIA[reg],...SUEZ_N,...NTAIL[port]];
+  const a=AMER[reg];return port==='triest'||port==='genua'?[...a.med,...MED_FROM_GIB[port]]:[...a.nord,...NTAIL[port]];
 }
+function legsFor(reg,ck){
+  const c=CITY[ck]||CITY.wien;
+  if(SEA[reg]){const pp=PORT[c.port],legs=[{m:'ship',pts:seaPts(reg,c.port)}];if(hav(pp,c.c)>30)legs.push({m:'truck',pts:[pp,c.c]});return legs}
+  return[{m:'truck',pts:[ROAD[reg],c.c]}];
+}
+const hubOf=r=>ASIA[r]?ASIA[r][0]:AMER[r]?AMER[r].med[0]:ROAD[r];
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
 
+/* Zweige */
+const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €'],['logistik','Logistik','180.000 €'],['produktion','Produktion','300.000 €'],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
+
 /* Zustand */
-const START=60000-24000;
-function fresh(){
-  const s={day:0,money:START,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
-    mon:{ums:0,cogs:0,buy:0,sold:{}},hist:[],news:[],fluct:{},ev:[],miete:3000,unread:0,over:false};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function fresh(cfg){
+  cfg=cfg||{player:'Spieler',firm:'Mein Handel',city:'wien',zweig:'handel'};
+  const c=CITY[cfg.city];
+  const s={...cfg,day:0,money:60000-15000-3*c.miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
+    mon:{ums:0,cogs:0,buy:0,sold:{}},hist:[],news:[],fluct:{},ev:[],miete:c.miete,unread:0,over:false};
   for(const g of GK){s.stock[g]=0;s.avg[g]=0;s.price[g]=G[g].vk;s.acc[g]=0;s.mon.sold[g]=0;
     for(const[r]of SUP[g])s.fluct[g+':'+r]=1;}
-  s.stock.kleidung=10;s.avg.kleidung=519;
   const o=mkOrder(s,'kleidung','suedostasien',40);o.el=9;s.orders.push(o);s.money-=o.cost;
-  s.news.unshift({d:0,t:'Willkommen in Wien! Dein Laden ist eröffnet. 40 Kartons Kleidung sind bereits per Schiff aus Südostasien unterwegs.'});
+  s.stock.kleidung=10;s.avg.kleidung=o.unit;
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat in ${c.n} eröffnet. Nach Ladeneinrichtung (15.000 €) und Kaution (drei Monatsmieten) sind 40 Kartons Kleidung bereits per Schiff aus Südostasien unterwegs.`});
   return s;
 }
 function evOn(s,id){return s.ev.some(e=>e.id===id)}
 function fuel(s){return evOn(s,'oil')?1.4:1}
 function energy(s){return evOn(s,'energy')?2:1}
-function demMult(s,g){let m=1;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
+function demMult(s,g){let m=CITY[s.city].dem;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
 function quote(s,g,reg,f){
-  const legs=legsFor(reg);let tc=0,days=0;
+  const legs=legsFor(reg,s.city);let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
-  if(SEA[reg]&&reg!=='brasilien'&&reg!=='usa'&&evOn(s,'suez')){days+=14;tc*=1.3}
+  if(ASIA[reg]&&evOn(s,'suez')){days+=14;tc*=1.3}
   tc*=fuel(s);
   const ek=G[g].ek*f*s.fluct[g+':'+reg];
   let z=(ZOLL[g][reg]||0);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
@@ -252,7 +301,8 @@ function mkOrder(s,g,reg,q){
   const f=SUP[g].find(x=>x[0]===reg)[1],qt=quote(s,g,reg,f);
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs};
 }
-const fixCost=s=>s.miete+7000+500*energy(s);
+const personal=s=>Math.round(7000*CITY[s.city].lohn);
+const fixCost=s=>s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -292,22 +342,22 @@ function drawMarks(){
   const g=$('#marks');g.replaceChildren();const sc=scl();
   const sup=tab==='einkauf'?SUP[selGood].map(x=>x[0]):[];
   for(const r of sup){
-    const pts=SEA[r]?SEA[r][0]:ROAD[r][0];const[x,y]=P(pts);
+    const[x,y]=P(hubOf(r));
     const on=hlSup===r;
     g.append(el('circle',{cx:x,cy:y,r:(on?5:3.6)*sc*1.6,fill:on?'var(--acc)':'#fff',stroke:'#17201f','stroke-width':.8*sc}));
   }
   if(evOn(S,'suez')){const[x,y]=P([32.5,30.5]);g.append(el('circle',{cx:x,cy:y,r:7*sc*1.6,fill:'none',stroke:'var(--acc)','stroke-width':2*sc}));
     const t=el('text',{x:x+9*sc*1.6,y:y+3*sc,fill:'#fff','font-size':11*sc*1.6,'font-weight':700});t.textContent='Suez blockiert';g.append(t)}
-  const[wx,wy]=P(WIEN);
+  const[wx,wy]=P(CITY[S.city].c);
   g.append(el('circle',{cx:wx,cy:wy,r:6*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));
-  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent='Dein Laden · Wien';g.append(t);
+  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent='Dein Laden · '+CITY[S.city].n;g.append(t);
 }
 function drawRoutes(){
   const g=$('#routes');g.replaceChildren();
   const set=new Map();
   for(const o of S.orders)set.set(o.reg,false);
   if(tab==='einkauf'&&hlSup)set.set(hlSup,true);
-  for(const[r,h]of set){for(const l of legsFor(r))g.append(el('path',{d:polyPath(l.pts),class:'route'+(h?' hl':'')}))}
+  for(const[r,h]of set){for(const l of legsFor(r,S.city))g.append(el('path',{d:polyPath(l.pts),class:'route'+(h?' hl':'')}))}
 }
 /* Fahrzeuge */
 function along(pts,f){
@@ -358,25 +408,25 @@ for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('cli
 function render(){
   const p=$('#pane');
   if(tab==='laden'){
-    p.innerHTML=`<h2>Dein Laden in Wien</h2><p class="m">Lege die Verkaufspreise fest. Höhere Preise bringen mehr Marge, aber weniger Kunden.</p>`+GK.map(g=>{
+    p.innerHTML=`<h2>${esc(S.firm)} in ${esc(CITY[S.city].n)}</h2><p class="m">Lege die Verkaufspreise fest. Höhere Preise bringen mehr Marge, aber weniger Kunden.</p>`+GK.map(g=>{
       const d=demand(S,g),st=S.stock[g];
       return`<div class="card"><div class="gh"><b>${G[g].n}</b><span class="num">${nf.format(st)} auf Lager</span></div>
       <div class="kv" style="margin-top:6px"><span>Einheit</span><span>${G[g].u}</span><span>Ø Einstandspreis</span><span>${st?eur2.format(S.avg[g]):'–'}</span>
       <span>Nachfrage pro Monat</span><span>${nf.format(d)}</span><span>Verkauft diesen Monat</span><span>${nf.format(S.mon.sold[g])}</span>
       <span>Reicht noch</span><span>${st?(d>0?Math.round(st/d*30)+' Tage':'–'):'<b class="neg">ausverkauft</b>'}</span></div>
       <div class="price"><button data-p="${g}" data-d="-10" aria-label="Preis senken">−</button><input id="pr-${g}" data-g="${g}" type="number" min="1" step="10" value="${Math.round(S.price[g])}" aria-label="Verkaufspreis ${G[g].n}"><button data-p="${g}" data-d="10" aria-label="Preis erhöhen">+</button><span class="tag">Richtpreis ${eur.format(G[g].vk)}</span></div></div>`}).join('')+
-      `<div class="card"><div class="kv"><span>Miete</span><span>${eur.format(S.miete)}</span><span>Personal (2 Verkäufer)</span><span>${eur.format(7000)}</span><span>Strom & Nebenkosten</span><span>${eur.format(500*energy(S))}</span><span class="t">Fixkosten pro Monat</span><span class="t">${eur.format(fixCost(S))}</span></div></div>`;
+      `<div class="card"><div class="kv"><span>Miete</span><span>${eur.format(S.miete)}</span><span>Personal (2 Verkäufer)</span><span>${eur.format(personal(S))}</span><span>Strom & Nebenkosten</span><span>${eur.format(500*energy(S))}</span><span class="t">Fixkosten pro Monat</span><span class="t">${eur.format(fixCost(S))}</span></div></div>`;
   }else if(tab==='einkauf'){
     const list=SUP[selGood].map(([r,f])=>({r,q:quote(S,selGood,r,f)})).sort((a,b)=>a.q.unit-b.q.unit);
     p.innerHTML=`<h2>Ware einkaufen</h2><div class="goods">${GK.map(g=>`<button data-g="${g}" aria-pressed="${g===selGood}">${G[g].n}</button>`).join('')}</div>
-    <p class="m">Preise je ${G[selGood].u}, frei Laden Wien. Bezahlt wird bei Bestellung.</p>`+list.map(({r,q})=>`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
+    <p class="m">Preise je ${G[selGood].u}, frei Laden ${esc(CITY[S.city].n)}. Bezahlt wird bei Bestellung.</p>`+list.map(({r,q})=>`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
       <div class="gh"><b>${REG[r][0]}</b><span class="tag">${q.mode==='ship'?'Schiff + Lkw':'Lkw'} · ${q.days} Tage</span></div>
       <div class="kv" style="margin-top:6px"><span>Einkauf</span><span>${eur2.format(q.ek)}</span><span>Zoll</span><span>${eur2.format(q.zoll)}</span><span>Transport</span><span>${eur2.format(q.tc)}</span><span class="t">Gesamt je Einheit</span><span class="t">${eur2.format(q.unit)}</span></div>
       <div class="order"><input id="q-${r}" type="number" min="1" step="1" value="${QTY[selGood+r]||(selGood==='phone'?20:10)}" aria-label="Menge"><button class="go" data-buy="${r}">Bestellen</button><span class="num" id="sum-${r}"></span></div></div>`).join('');
     for(const {r} of list)updSum(r);
   }else if(tab==='lief'){
     p.innerHTML=`<h2>Lieferungen unterwegs</h2>`+(S.orders.length?S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${G[o.g].n}</b><span class="tag">aus ${REG[o.reg][0]}</span></div>
-      <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv" style="margin-top:6px"><span>Ankunft in Wien</span><span>${dstr(Math.floor(o.el<o.days?S.day+(o.days-o.el):S.day))}</span><span>Bezahlt</span><span>${eur.format(o.cost)}</span></div></div>`}).join(''):'<p class="m">Gerade ist nichts unterwegs. Bestelle neue Ware unter Einkauf.</p>');
+      <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv" style="margin-top:6px"><span>Ankunft in ${esc(CITY[S.city].n)}</span><span>${dstr(Math.floor(o.el<o.days?S.day+(o.days-o.el):S.day))}</span><span>Bezahlt</span><span>${eur.format(o.cost)}</span></div></div>`}).join(''):'<p class="m">Gerade ist nichts unterwegs. Bestelle neue Ware unter Einkauf.</p>');
   }else if(tab==='bilanz'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
@@ -384,9 +434,9 @@ function render(){
     <h2>Gewinn der letzten Monate</h2>${h.length?`<div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:${x.g<0?0:0}%;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}
     <h2 style="margin-top:18px">Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
-    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div>`;
+    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div><h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Startet eine neue Firma. Der aktuelle Spielstand geht dabei verloren.</p><button id="newgame">Neues Spiel</button></div>`;
   }else{
-    p.innerHTML=`<h2>Nachrichten</h2>`+S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${n.t}</div>`).join('');
+    p.innerHTML=`<h2>Nachrichten</h2>`+S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
   const nb=document.querySelector('#tNews');nb.innerHTML='Nachrichten'+(S.unread&&tab!=='news'?`<span class="badge">${S.unread}</span>`:'');
   const lb=document.querySelector('#tLief');lb.innerHTML='Lieferungen'+(S.orders.length?`<span class="badge">${S.orders.length}</span>`:'');
@@ -405,6 +455,7 @@ $('#pane').addEventListener('click',e=>{
     const o=mkOrder(S,selGood,r,q);if(o.cost>S.money)return;S.money-=o.cost;S.orders.push(o);S.mon.buy+=o.cost;
     news(`Bestellt: ${nf.format(q)} × ${G[selGood].n} aus ${REG[r][0]} für ${eur.format(o.cost)}. Ankunft in ${o.days} Tagen.`);
     hlSup=r;render();drawRoutes();drawMarks();hud();save();return}
+  if(b.id==='newgame'){openSetup(true);return}
   if(b.id==='loanUp'){S.loan+=20000;S.money+=20000;news('Kredit über 20.000 € aufgenommen.');render();hud();return}
   if(b.id==='loanDn'){S.loan-=10000;S.money-=10000;news('10.000 € Kredit getilgt.');render();hud();return}
 });
@@ -434,7 +485,7 @@ function dayTick(){
 }
 function monthEnd(d){
   const m=d/30-1,fc=fixCost(S),int=intr(S);
-  const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*.23,g=pre-tax;
+  const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*CITY[S.city].tax,g=pre-tax;
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
@@ -454,11 +505,28 @@ function showToast(m,r){
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
   t.style.display='block';toastT=performance.now();
 }
-function hud(){$('#date').textContent=dstr(S.day);const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+function hud(){$('#date').textContent=dstr(S.day);$('#firmline').textContent=`${S.firm} · ${S.player} · ${CITY[S.city].n} · Zweig Handel`;const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
-$('#restart').addEventListener('click',()=>{S=fresh();$('#over').style.display='none';speed=1;syncSpeed();setTab('laden');hud();save()});
+$('#restart').addEventListener('click',()=>{$('#over').style.display='none';openSetup(false)});
+const cityRadios=CK.map(k=>{const c=CITY[k];return`<label class="opt"><input type="radio" name="city" value="${k}"${k==='wien'?' checked':''}><span><b>${c.n}</b>${c.land}</span></label>`}).join('');
+$('#cityopts').innerHTML=cityRadios;
+$('#zweigopts').innerHTML=ZWEIG.map(([k,n,cap,on])=>`<label class="opt"><input type="radio" name="zweig" value="${k}"${on?' checked':' disabled'}><span><b>${n}</b>${on?'Start mit '+cap:'In Entwicklung'}</span></label>`).join('');
+function cityInfo(){const k=document.querySelector('input[name=city]:checked').value,c=CITY[k];
+  $('#cityinfo').textContent=`${c.n}: Miete ${eur.format(c.miete)} im Monat, Personal ${eur.format(Math.round(7000*c.lohn))}, Kaufkraft ${Math.round(c.dem*100)} %, Gewinnsteuer ${Math.round(c.tax*100)} %. Ware aus Übersee kommt über den Hafen ${({triest:'Triest',genua:'Genua',rotterdam:'Rotterdam',hamburg:'Hamburg'})[c.port]}.`}
+$('#cityopts').addEventListener('change',cityInfo);
+let prevSpeed=1;
+function openSetup(canCancel){prevSpeed=speed;speed=0;syncSpeed();$('#setupcancel').style.display=canCancel?'':'none';$('#setuperr').textContent='';
+  $('#fPlayer').value=S&&!canCancel?'':(S?.player||'');$('#fFirm').value=S&&!canCancel?'':(S?.firm||'');cityInfo();$('#setup').style.display='grid';setTimeout(()=>$('#fPlayer').focus(),50)}
+$('#setupcancel').addEventListener('click',()=>{$('#setup').style.display='none';speed=prevSpeed;syncSpeed()});
+$('#setupform').addEventListener('submit',e=>{e.preventDefault();
+  const player=$('#fPlayer').value.trim(),firm=$('#fFirm').value.trim();
+  if(!player){$('#setuperr').textContent='Bitte einen Spielernamen eingeben.';$('#fPlayer').focus();return}
+  if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
+  const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
+  S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#ticker').textContent=S.news[0].t;
+  $('#vehicles').replaceChildren();speed=1;syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();save()});
 
 let last=performance.now(),uiT=0;
 function frame(now){
@@ -473,7 +541,7 @@ function frame(now){
     for(const o of S.orders)o.el+=add;
     const arr=S.orders.filter(o=>o.el>=o.days);
     if(arr.length){for(const o of arr){const g=o.g;S.avg[g]=(S.avg[g]*S.stock[g]+o.unit*o.q)/(S.stock[g]+o.q);S.stock[g]+=o.q;
-      news(`Angekommen: ${nf.format(o.q)} × ${G[g].n} aus ${REG[o.reg][0]} sind in Wien eingetroffen.`)}
+      news(`Angekommen: ${nf.format(o.q)} × ${G[g].n} aus ${REG[o.reg][0]} sind in `+CITY[S.city].n+` eingetroffen.`)}
       S.orders=S.orders.filter(o=>o.el<o.days);drawRoutes()}
   }
   for(let i=0;i<4;i++)vb[i]+=(vbT[i]-vb[i])*Math.min(1,dt*6);
@@ -487,11 +555,14 @@ function frame(now){
 }
 
 function start(data){
-  S=(data&&data.day!==undefined)?data:(load()||fresh());
-  if(S.over){S=fresh()}
+  S=(data&&data.day!==undefined)?data:load();
+  let needSetup=!S||S.over;
+  if(needSetup)S=fresh();
+  else if(!S.city){S.city='wien';S.player=S.player||'Spieler';S.firm=S.firm||'Mein Handel';S.zweig='handel'}
   $('#ticker').textContent=S.news[0]?.t||'';
   drawGrat();drawLand();setView('europa');vb=[...vbT];syncSpeed();setTab('laden');hud();drawRoutes();
   requestAnimationFrame(t=>{last=t;frame(t)});
+  if(needSetup)openSetup(false);
 }
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
