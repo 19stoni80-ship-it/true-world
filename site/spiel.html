@@ -22,58 +22,90 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-rows:auto 1fr;height:100%}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(16px,2vw);background:var(--panel);border-bottom:1px solid var(--line)}
-header h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.05}
-header h1 small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
-#date{font-weight:600}
-#money{font-size:26px;font-weight:800;letter-spacing:-.02em}
+#app{display:grid;grid-template-columns:236px minmax(0,1fr);height:100%}
+#side{background:#123540;color:#fff;display:flex;flex-direction:column;gap:4px;padding:18px 12px;overflow-y:auto}
+#side .logo{display:flex;align-items:center;gap:10px;padding:0 8px 16px;font-weight:900;font-size:21px;color:#fff;text-decoration:none;letter-spacing:-.02em}
+#side .navg{display:flex;flex-direction:column;gap:3px}
+#side .navg button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.84);font-weight:600;font-size:15px;text-align:left;width:100%}
+#side .navg button:hover{background:rgba(255,255,255,.08);color:#fff}
+#side .navg button[aria-current=page]{background:var(--acc);color:#fff}
+#side .navg button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#side svg{flex:none}
+#side .badge{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 6px}
+#side .badge:empty{display:none}
+#side button[aria-current=page] .badge{background:#fff;color:var(--acc)}
+#side .sep{height:1px;background:rgba(255,255,255,.14);margin:12px 8px;flex:none}
+#side .firm{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.07)}
+#side .av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:900;font-size:17px}
+#side .firm b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+#side .firm small{display:block;font-size:13px;color:rgba(255,255,255,.72)}
+#mainc{display:flex;flex-direction:column;min-height:0;height:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.hud{margin-left:auto;display:flex;align-items:center;gap:16px;text-align:right}
+#savest{font-size:13px;color:var(--mute)}
+#date{font-size:13px;color:var(--mute)}
+#money{font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
 #money.neg{color:var(--bad)}
-.spd{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-.spd button{min-width:44px;font-weight:600}
-.spd button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);min-height:0}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#app{height:auto}}
+.spd{display:flex;gap:3px;background:var(--bg);border-radius:12px;padding:4px;flex-wrap:wrap}
+.spd button{min-width:44px;min-height:42px;border:0;background:none;font-weight:700;border-radius:9px}
+.spd button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#newsbar{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:var(--bg);min-height:36px;padding:0 24px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pane{flex:1;overflow-y:auto;padding:22px 24px 40px}
+#acctmenu{position:fixed;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;display:grid;gap:4px;z-index:12;min-width:220px}
+#acctmenu[hidden]{display:none}
+#acctmenu b{padding:6px 10px 2px;font-size:14px}
+#acctmenu button{border:0;text-align:left;background:none}
+#acctmenu button:hover{background:var(--bg)}
+@media(max-width:900px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;height:auto;min-height:100%}
+#side{flex-direction:row;align-items:center;overflow-x:auto;padding:8px;gap:4px;position:sticky;top:0;z-index:6}
+#side .logo{padding:0 6px}#side .logo span{display:none}
+#side .navg{flex-direction:row}
+#side .navg,#side .logo,#side .navg button{flex:none}
+#side .navg button{width:auto;min-height:44px;padding:0 10px;white-space:nowrap}
+#side .sep{width:1px;height:28px;margin:0 4px}
+#side .firm{display:none}
+#mainc{height:auto}#pane{overflow:visible;padding:16px}
+header{padding:12px 16px}.hud{margin-left:0;text-align:left}
+}
 </style>
 <div id="app">
+<nav id="side" aria-label="Hauptmenü">
+  <a class="logo" href="./" title="Zur Startseite"><svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#2b6c7d" stroke="#fff" stroke-width="2"/><path d="M5 12c4 1 6-2 9-1s3 4 6 3 4-3 6-2M6 20c3-1 5 1 8 0s5-3 9-1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="9" r="2.6" fill="#ff5a36"/></svg><span>True World</span></a>
+  <div class="navg">
+    <button data-t="karte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Weltkarte</button>
+    <button data-t="laden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/></svg>Laden</button>
+    <button data-t="einkauf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Einkauf</button>
+    <button data-t="lief"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/></svg>Lieferungen<span class=badge id=blief></span></button>
+    <button data-t="bilanz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Bilanz</button>
+    <button data-t="news"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>Nachrichten<span class=badge id=bnews></span></button>
+  </div>
+  <div class="sep"></div>
+  <div class="navg">
+    <button id="nSlots"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="5" rx="1"/></svg>Spielstände</button>
+    <button id="nKonto" aria-haspopup="true" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Konto</button>
+  </div>
+  <div class="firm"><div class="av" id="avatar" aria-hidden="true"></div><div><b id="firmname"></b><small id="firmline"></small></div></div>
+</nav>
+<div id="mainc">
 <header>
-  <h1><a href="./" style="color:inherit;text-decoration:none" title="Zur Startseite">True World</a><small id="firmline">Prototyp · Zweig Handel</small></h1>
-  <div><div id="date" class="num"></div><div id="money" class="num"></div></div>
+  <h1 id="ptitle"></h1>
+  <div class="hud"><span id="savest" aria-live="polite"></span><div><div id="date" class="num"></div><div id="money" class="num"></div></div></div>
   <div class="spd" role="group" aria-label="Geschwindigkeit">
-    <button id="s0" data-s="0">Pause</button>
+    <button id="s0" data-s="0" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><rect x="4" y="3" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="10.5" y="3" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
     <button id="s1" data-s="1">1×</button>
     <button id="s2" data-s="2">2×</button>
     <button id="s4" data-s="4">4×</button>
     <button id="s60" data-s="60" title="1 Monat = 15 Sekunden">Test 60×</button>
   </div>
-  <div class="acct"><span id="savest" aria-live="polite"></span><button id="acctbtn" hidden aria-haspopup="true"></button>
-    <div id="acctmenu" hidden><button id="mslots">Spielstände</button><button id="mpw">Passwort ändern</button><button id="madmin" hidden>Verwaltung · Zugänge</button><button id="mout">Abmelden</button></div></div>
 </header>
-<main>
-<style>
-#mapbox{position:relative;background:var(--sea);overflow:hidden;min-height:340px}
-#map{display:block;width:100%;height:100%}
-#map .land path{stroke:var(--sea);stroke-width:.6;vector-effect:non-scaling-stroke;transition:filter .15s}
-#grat line{vector-effect:non-scaling-stroke}
-#map .land path:hover{filter:brightness(1.12);cursor:pointer}
-#map .land path.sel{stroke:#fff;stroke-width:1.2}
-.route{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
-.route.hl{stroke:var(--acc);stroke-opacity:1;stroke-width:2}
-.mapbtns{position:absolute;left:12px;top:12px;display:flex;gap:4px}
-.mapbtns button{background:rgba(255,255,255,.92);color:#17201f;border:0;font-weight:600;min-height:36px}
-.mapbtns button[aria-pressed=true]{background:var(--acc);color:#fff}
-#tip{position:absolute;pointer-events:none;background:#fff;color:#17201f;padding:4px 8px;border-radius:6px;font-size:13px;font-weight:600;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#regcard{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:var(--panel);border-radius:12px;padding:14px 16px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
-#regcard h3{margin:0 0 4px;font-size:18px}
-#regcard p{margin:4px 0;color:var(--mute);font-size:14px}
-#regcard ul{margin:8px 0 0;padding-left:18px;font-size:14px}
-#regcard .x{position:absolute;right:8px;top:8px;min-height:32px;padding:0 10px}
-#toast{position:absolute;left:12px;bottom:42px;right:12px;max-width:460px;background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;border-left:6px solid var(--acc)}
-#toast h3{margin:0 0 6px;font-size:16px}
-#toast .row{display:flex;justify-content:space-between;font-size:14px}
-#ticker{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sample{position:absolute;right:12px;bottom:34px;color:rgba(255,255,255,.7);font-size:12px}
-</style>
+<button id="newsbar" title="Alle Nachrichten"></button>
+<div id="pane"></div>
+</div>
+</div>
+<div id="acctmenu" hidden><b id="mname"></b><button id="mpw">Passwort ändern</button><button id="madmin" hidden>Verwaltung · Zugänge</button><button id="mout">Abmelden</button></div>
+<div id="mapholder" hidden>
 <section id="mapbox">
   <svg id="map" viewBox="0 0 1000 394" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltkarte mit 20 Wirtschaftsregionen">
     <rect width="1000" height="394" fill="var(--sea)"/>
@@ -90,16 +122,61 @@ main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);min-he
   </div>
   <div id="tip"></div>
   <div id="regcard"><button class="x" id="regx" aria-label="Schließen">✕</button><div id="regbody"></div></div>
-  <div id="toast"></div>
   <div class="sample">Prototyp · Spielwerte aus dem Zahlenmodell</div>
-  <div id="ticker"></div>
 </section>
+</div>
+<div id="toast"></div>
+
+<style>
+#mapbox{position:relative;background:var(--sea);overflow:hidden;height:100%}
+.mapslot{position:relative;border-radius:16px;overflow:hidden;background:var(--sea);height:300px}
+.mapslot.full{height:max(420px,calc(100vh - 170px))}
+.mapslot.tall{height:340px;margin-bottom:22px}
+.top2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-bottom:22px}
+.month{background:#123540;color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.month small{color:rgba(255,255,255,.72);font-size:14px}
+.month .big.neg{color:#ff9a85}
+.month .big{font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
+.month .kv{margin-top:auto;padding-top:12px}
+.month .kv .t{border-color:rgba(255,255,255,.2)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:24px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.gcard .st{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.gcard .st small{font-size:14px;font-weight:600;color:var(--mute)}
+.gcard .m2{font-size:14px;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.sgrid .card{margin:0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.split .mapslot{position:sticky;top:0;height:min(440px,calc(100vh - 170px))}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.h2row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px}
+.h2row h2{margin:0!important}
+.linkbtn{border:0;background:none;color:var(--acc);font-weight:700;min-height:36px;padding:0}
+@media(max-width:900px){.top2,.split{grid-template-columns:minmax(0,1fr)}.split .mapslot{position:relative;height:300px}.mapslot.full{height:60vh}}
+#map{display:block;width:100%;height:100%}
+#map .land path{stroke:var(--sea);stroke-width:.6;vector-effect:non-scaling-stroke;transition:filter .15s}
+#grat line{vector-effect:non-scaling-stroke}
+#map .land path:hover{filter:brightness(1.12);cursor:pointer}
+#map .land path.sel{stroke:#fff;stroke-width:1.2}
+.route{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.route.hl{stroke:var(--acc);stroke-opacity:1;stroke-width:2}
+.mapbtns{position:absolute;left:12px;top:12px;display:flex;gap:4px}
+.mapbtns button{background:rgba(255,255,255,.92);color:#17201f;border:0;font-weight:600;min-height:36px}
+.mapbtns button[aria-pressed=true]{background:var(--acc);color:#fff}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#17201f;padding:4px 8px;border-radius:6px;font-size:13px;font-weight:600;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#regcard{position:absolute;right:12px;top:12px;width:min(300px,calc(100% - 24px));background:var(--panel);border-radius:12px;padding:14px 16px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#regcard h3{margin:0 0 4px;font-size:18px}
+#regcard p{margin:4px 0;color:var(--mute);font-size:14px}
+#regcard ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+#regcard .x{position:absolute;right:8px;top:8px;min-height:32px;padding:0 10px}
+#toast{position:fixed;right:20px;bottom:20px;width:min(380px,calc(100% - 40px));z-index:7;background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;border-left:6px solid var(--acc)}
+#toast h3{margin:0 0 6px;font-size:16px}
+#toast .row{display:flex;justify-content:space-between;font-size:14px}
+.sample{position:absolute;right:12px;bottom:10px;color:rgba(255,255,255,.7);font-size:12px}
+</style>
+
 <style>
 aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.tabs{display:flex;gap:2px;padding:8px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto}
-.tabs button{border:0;border-radius:8px 8px 0 0;background:none;font-weight:600;color:var(--mute);flex:none;position:relative}
-.tabs button[aria-selected=true]{color:var(--ink);background:var(--bg)}
-.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:12px;margin-left:4px}
 #pane{padding:14px 16px 20px;overflow-y:auto;flex:1}
 #pane h2{font-size:17px;margin:4px 0 10px}
 #pane p.m{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -132,13 +209,6 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
 #over div{background:var(--panel);border-radius:14px;padding:22px;max-width:420px}
 #over h2{margin:0 0 8px}
-.acct{position:relative;display:flex;align-items:center;gap:8px}
-#savest{font-size:13px;color:var(--mute)}
-#acctbtn{font-weight:700}
-#acctmenu{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:grid;gap:4px;z-index:8;min-width:220px}
-#acctmenu[hidden]{display:none}
-#acctmenu button{border:0;text-align:left;background:none}
-#acctmenu button:hover{background:var(--bg)}
 #dlg{position:fixed;inset:0;background:rgba(10,30,36,.78);display:none;place-items:center;padding:16px;z-index:11;overflow-y:auto}
 #dlgbox{background:var(--panel);border-radius:16px;padding:24px;max-width:440px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #dlgbox.wide{max-width:900px}
@@ -192,18 +262,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #setup .go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:800;min-height:48px;padding:0 24px;font-size:16px}
 #setuperr{color:var(--bad);font-size:14px;margin-right:auto;align-self:center}
 </style>
-<aside>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tLaden" data-t="laden">Laden</button>
-    <button role="tab" id="tEinkauf" data-t="einkauf">Einkauf</button>
-    <button role="tab" id="tLief" data-t="lief">Lieferungen</button>
-    <button role="tab" id="tBilanz" data-t="bilanz">Bilanz</button>
-    <button role="tab" id="tNews" data-t="news">Nachrichten</button>
-  </div>
-  <div id="pane"></div>
-</aside>
-</main>
-</div>
+
 <div id="setup" role="dialog" aria-modal="true" aria-labelledby="setuph"><form id="setupform" novalidate>
 <h2 id="setuph">Neues Unternehmen gründen</h2><p class="sub">Wer bist du, wie heißt deine Firma, und wo fängst du an?</p>
 <div class="two"><div><label class="l" for="fPlayer">Spielername</label><input type="text" id="fPlayer" maxlength="30" autocomplete="nickname" placeholder="z. B. Thomas"></div>
@@ -348,11 +407,11 @@ const fixCost=s=>s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
-function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;$('#ticker').textContent=t}
+function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;$('#newsbar').textContent=t}
 function dstr(d){const m=Math.floor(d/30);return`${Math.floor(d%30)+1}. ${MON[m%12]} ${2027+Math.floor(m/12)}`}
 
 /* Karte */
-const svg=$('#map');const NS='http://www.w3.org/2000/svg';
+const MAPBOX=$('#mapbox');const svg=$('#map');const NS='http://www.w3.org/2000/svg';
 function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e}
 function landColor(i){const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';return`hsl(${HUE[i]} ${dark?28:32}% ${dark?34:74}%)`}
 function drawGrat(){const g=$('#grat');for(let lon=-150;lon<=180;lon+=30){const[x]=P([lon,0]);g.append(el('line',{x1:x,x2:x,y1:0,y2:394,stroke:'var(--sea2)','stroke-width':1}))}
@@ -430,7 +489,7 @@ function drawVehicles(){
 /* Karten-Interaktion */
 const tip=$('#tip');
 $('#land').addEventListener('mousemove',e=>{const r=e.target.dataset?.r;if(!r||!REG[r]){tip.style.display='none';return}
-  const b=$('#mapbox').getBoundingClientRect();tip.textContent=REG[r][0];tip.style.display='block';tip.style.left=(e.clientX-b.left+12)+'px';tip.style.top=(e.clientY-b.top+12)+'px'});
+  const b=MAPBOX.getBoundingClientRect();tip.textContent=REG[r][0];tip.style.display='block';tip.style.left=(e.clientX-b.left+12)+'px';tip.style.top=(e.clientY-b.top+12)+'px'});
 $('#land').addEventListener('mouseleave',()=>tip.style.display='none');
 $('#land').addEventListener('click',e=>{const r=e.target.dataset?.r;if(r&&REG[r])showReg(r)});
 function showReg(r){
@@ -443,43 +502,62 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);render();drawRoutes();drawMarks()}
-for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.t));
+const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',bilanz:'Bilanz',news:'Nachrichten'};
+function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  lastSig='';render();drawRoutes();drawMarks();$('#pane').scrollTop=0}
+for(const b of document.querySelectorAll('#side [data-t]'))b.addEventListener('click',()=>setTab(b.dataset.t));
+function shipCards(){
+  return S.orders.length?`<div class="sgrid">${S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${G[o.g].n}</b><span class="tag">${o.legs[0].m==='ship'?'Schiff':'Lkw'}</span></div>
+    <div class="m2" style="font-size:13px;color:var(--mute)">aus ${REG[o.reg][0]}</div>
+    <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv" style="margin-top:6px"><span>Ankunft</span><span>${dstr(Math.floor(o.el<o.days?S.day+(o.days-o.el):S.day))}</span><span>Bezahlt</span><span>${eur.format(o.cost)}</span></div></div>`}).join('')}</div>`
+    :'<p class="m">Gerade ist nichts unterwegs. Neue Ware bestellst du unter Einkauf.</p>';
+}
 function render(){
-  const p=$('#pane');
-  if(tab==='laden'){
-    p.innerHTML=`<h2>${esc(S.firm)} in ${esc(CITY[S.city].n)}</h2><p class="m">Lege die Verkaufspreise fest. Höhere Preise bringen mehr Marge, aber weniger Kunden.</p>`+GK.map(g=>{
-      const d=demand(S,g),st=S.stock[g];
-      return`<div class="card"><div class="gh"><b>${G[g].n}</b><span class="num">${nf.format(st)} auf Lager</span></div>
-      <div class="kv" style="margin-top:6px"><span>Einheit</span><span>${G[g].u}</span><span>Ø Einstandspreis</span><span>${st?eur2.format(S.avg[g]):'–'}</span>
-      <span>Nachfrage pro Monat</span><span>${nf.format(d)}</span><span>Verkauft diesen Monat</span><span>${nf.format(S.mon.sold[g])}</span>
-      <span>Reicht noch</span><span>${st?(d>0?Math.round(st/d*30)+' Tage':'–'):'<b class="neg">ausverkauft</b>'}</span></div>
-      <div class="price"><button data-p="${g}" data-d="-10" aria-label="Preis senken">−</button><input id="pr-${g}" data-g="${g}" type="number" min="1" step="10" value="${Math.round(S.price[g])}" aria-label="Verkaufspreis ${G[g].n}"><button data-p="${g}" data-d="10" aria-label="Preis erhöhen">+</button><span class="tag">Richtpreis ${eur.format(G[g].vk)}</span></div></div>`}).join('')+
-      `<div class="card"><div class="kv"><span>Miete</span><span>${eur.format(S.miete)}</span><span>Personal (2 Verkäufer)</span><span>${eur.format(personal(S))}</span><span>Strom & Nebenkosten</span><span>${eur.format(500*energy(S))}</span><span class="t">Fixkosten pro Monat</span><span class="t">${eur.format(fixCost(S))}</span></div></div>`;
+  const p=$('#pane'),city=esc(CITY[S.city].n);
+  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:TITLES[tab];
+  if(tab==='karte'){
+    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.</p>`;
+  }else if(tab==='laden'){
+    const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
+    p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
+    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+      <div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Wareneinsatz</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
+      <small style="font-size:12px;margin-top:6px">Fixkosten: Miete ${eur.format(S.miete)}, Personal ${eur.format(personal(S))}, Strom ${eur.format(500*energy(S))}</small></div></div>
+    <div class="h2row"><h2>Waren im Laden</h2><span class="m2" style="font-size:14px;color:var(--mute)">Höhere Preise bringen mehr Marge, aber weniger Kunden.</span></div>
+    <div class="ggrid">${GK.map(g=>{const d=demand(S,g),st=S.stock[g];
+      return`<div class="gcard"><div class="gh"><b>${G[g].n}</b><span class="tag">${G[g].u}</span></div>
+      <div class="st num">${nf.format(st)} <small>auf Lager</small></div>
+      <div class="m2">Nachfrage ${nf.format(d)} pro Monat · reicht ${st?(d>0?Math.round(st/d*30)+' Tage':'–'):'<b class="neg">ausverkauft</b>'}</div>
+      <div class="m2">Verkauft im Monat: ${nf.format(S.mon.sold[g])}${st?' · Einstand '+eur2.format(S.avg[g]):''}</div>
+      <div class="price"><button data-p="${g}" data-d="-10" aria-label="Preis senken">−</button><input id="pr-${g}" data-g="${g}" type="number" min="1" step="10" value="${Math.round(S.price[g])}" aria-label="Verkaufspreis ${G[g].n}"><button data-p="${g}" data-d="10" aria-label="Preis erhöhen">+</button></div>
+      <span class="m2" style="font-size:12px">Richtpreis ${eur.format(G[g].vk)}</span></div>`}).join('')}</div>
+    <div class="h2row"><h2>Unterwegs zu deinem Laden</h2><button class="linkbtn" data-go="lief">Alle Lieferungen</button></div>${shipCards()}`;
   }else if(tab==='einkauf'){
     const list=SUP[selGood].map(([r,f])=>({r,q:quote(S,selGood,r,f)})).sort((a,b)=>a.q.unit-b.q.unit);
-    p.innerHTML=`<h2>Ware einkaufen</h2><div class="goods">${GK.map(g=>`<button data-g="${g}" aria-pressed="${g===selGood}">${G[g].n}</button>`).join('')}</div>
-    <p class="m">Preise je ${G[selGood].u}, frei Laden ${esc(CITY[S.city].n)}. Bezahlt wird bei Bestellung.</p>`+list.map(({r,q})=>`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
+    p.innerHTML=`<div class="split"><div><div class="goods">${GK.map(g=>`<button data-g="${g}" aria-pressed="${g===selGood}">${G[g].n}</button>`).join('')}</div>
+    <p class="m">Preise je ${G[selGood].u}, frei Laden ${city}. Bezahlt wird bei Bestellung. Klicke einen Lieferanten, um seine Route auf der Karte zu sehen.</p>`+list.map(({r,q})=>`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
       <div class="gh"><b>${REG[r][0]}</b><span class="tag">${q.mode==='ship'?'Schiff + Lkw':'Lkw'} · ${q.days} Tage</span></div>
       <div class="kv" style="margin-top:6px"><span>Einkauf</span><span>${eur2.format(q.ek)}</span><span>Zoll</span><span>${eur2.format(q.zoll)}</span><span>Transport</span><span>${eur2.format(q.tc)}</span><span class="t">Gesamt je Einheit</span><span class="t">${eur2.format(q.unit)}</span></div>
-      <div class="order"><input id="q-${r}" type="number" min="1" step="1" value="${QTY[selGood+r]||(selGood==='phone'?20:10)}" aria-label="Menge"><button class="go" data-buy="${r}">Bestellen</button><span class="num" id="sum-${r}"></span></div></div>`).join('');
+      <div class="order"><input id="q-${r}" type="number" min="1" step="1" value="${QTY[selGood+r]||(selGood==='phone'?20:10)}" aria-label="Menge"><button class="go" data-buy="${r}">Bestellen</button><span class="num" id="sum-${r}"></span></div></div>`).join('')+
+    `</div><div class="mapslot" id="mslot"></div></div>`;
     for(const {r} of list)updSum(r);
   }else if(tab==='lief'){
-    p.innerHTML=`<h2>Lieferungen unterwegs</h2>`+(S.orders.length?S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${G[o.g].n}</b><span class="tag">aus ${REG[o.reg][0]}</span></div>
-      <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv" style="margin-top:6px"><span>Ankunft in ${esc(CITY[S.city].n)}</span><span>${dstr(Math.floor(o.el<o.days?S.day+(o.days-o.el):S.day))}</span><span>Bezahlt</span><span>${eur.format(o.cost)}</span></div></div>`}).join(''):'<p class="m">Gerade ist nichts unterwegs. Bestelle neue Ware unter Einkauf.</p>');
+    p.innerHTML=`<div class="mapslot tall" id="mslot"></div><div class="h2row"><h2>${S.orders.length} ${S.orders.length===1?'Lieferung':'Lieferungen'} unterwegs</h2></div>${shipCards()}`;
   }else if(tab==='bilanz'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
-    p.innerHTML=`<h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Wareneinsatz (verkaufte Ware)</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
-    <h2>Gewinn der letzten Monate</h2>${h.length?`<div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:${x.g<0?0:0}%;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
-    <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}
-    <h2 style="margin-top:18px">Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
-    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div><h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Autosave plus bis zu 5 eigene Spielstände. Ein neues Spiel ersetzt den Autosave, eigene Spielstände bleiben erhalten.</p><div class="btnrow"><button id="slotsbtn">Spielstände</button><button id="newgame">Neues Spiel</button></div></div>`;
+    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Wareneinsatz (verkaufte Ware)</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
+    <h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
+    <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div></div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}</div>
+    <div><h2>Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
+    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div>
+    <h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Autosave plus bis zu 5 eigene Spielstände. Ein neues Spiel ersetzt den Autosave, eigene Spielstände bleiben erhalten.</p><div class="btnrow"><button id="slotsbtn">Spielstände</button><button id="newgame">Neues Spiel</button></div></div></div></div>`;
   }else{
-    p.innerHTML=`<h2>Nachrichten</h2>`+S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
+    p.innerHTML=S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
-  const nb=document.querySelector('#tNews');nb.innerHTML='Nachrichten'+(S.unread&&tab!=='news'?`<span class="badge">${S.unread}</span>`:'');
-  const lb=document.querySelector('#tLief');lb.innerHTML='Lieferungen'+(S.orders.length?`<span class="badge">${S.orders.length}</span>`:'');
+  (document.getElementById('mslot')||$('#mapholder')).append(MAPBOX);
+  $('#blief').textContent=S.orders.length||'';
+  $('#bnews').textContent=S.unread&&tab!=='news'?S.unread:'';
 }
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f).unit*q;
@@ -489,6 +567,7 @@ $('#pane').addEventListener('click',e=>{
   const b=e.target.closest('button');const card=e.target.closest('[data-sup]');
   if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();if(SEA[hlSup]&&view==='europa')setView('welt');return}
   if(!b)return;
+  if(b.dataset.go){setTab(b.dataset.go);return}
   if(b.dataset.g&&tab==='einkauf'){selGood=b.dataset.g;hlSup=null;render();drawRoutes();drawMarks();return}
   if(b.dataset.p){const g=b.dataset.p;S.price[g]=Math.max(1,S.price[g]+ +b.dataset.d);render();return}
   if(b.dataset.buy){const r=b.dataset.buy,q=Math.floor(+document.getElementById('q-'+r).value||0);if(q<1)return;
@@ -546,7 +625,7 @@ function showToast(m,r){
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
   t.style.display='block';toastT=performance.now();
 }
-function hud(){$('#date').textContent=dstr(S.day);$('#firmline').textContent=`${S.firm} · ${S.player} · ${CITY[S.city].n} · Zweig Handel`;const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
@@ -566,7 +645,7 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!player){$('#setuperr').textContent='Bitte einen Spielernamen eingeben.';$('#fPlayer').focus();return}
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
-  S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#ticker').textContent=S.news[0].t;
+  S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
   $('#vehicles').replaceChildren();speed=1;syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;
@@ -624,7 +703,7 @@ async function flush(force,keep){
 }
 function migrate(s){if(!s.city){s.city='wien';s.player=s.player||'Spieler';s.firm=s.firm||'Mein Handel';s.zweig='handel'}return s}
 function beginGame(needSetup){
-  $('#ticker').textContent=S.news[0]?.t||'';
+  $('#newsbar').textContent=S.news[0]?.t||'';
   $('#vehicles').replaceChildren();syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();
   if(!started){started=true;requestAnimationFrame(t=>{last=t;frame(t)})}
   if(needSetup)openSetup(false);
@@ -724,10 +803,13 @@ async function showAdmin(msg){
   });
 }
 function pwBox(t,pw){return`<div class="pwbox"><b>${esc(t)}</b> Erst-Passwort, nur jetzt sichtbar: <code>${esc(pw)}</code> <button type="button" onclick="navigator.clipboard?.writeText(this.previousElementSibling.textContent).then(()=>this.textContent='Kopiert').catch(()=>{})">Kopieren</button><br><small>Beim ersten Anmelden muss ein eigenes Passwort festgelegt werden.</small></div>`}
-function acct(){const b=$('#acctbtn');if(!ONLINE||!ME){b.hidden=true;return}b.hidden=false;b.textContent=ME.display;$('#madmin').hidden=!ME.admin}
-$('#acctbtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#acctmenu');m.hidden=!m.hidden});
+function acct(){const b=$('#nKonto');if(!ONLINE||!ME){b.hidden=true;return}b.hidden=false;$('#mname').textContent='Angemeldet als '+ME.display;$('#madmin').hidden=!ME.admin}
+$('#nKonto').addEventListener('click',e=>{e.stopPropagation();const m=$('#acctmenu');if(!m.hidden){m.hidden=true;return}const r=e.currentTarget.getBoundingClientRect();m.hidden=false;
+  const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.min(innerWidth-w-8,innerWidth>900?r.right+8:r.left)+'px';m.style.top=Math.min(innerHeight-h-8,innerWidth>900?r.top:r.bottom+6)+'px'});
+$('#nSlots').addEventListener('click',()=>showSlots());
+$('#newsbar').addEventListener('click',()=>setTab('news'));
 document.addEventListener('click',e=>{if(!e.target.closest('#acctmenu'))$('#acctmenu').hidden=true});
-$('#mslots').addEventListener('click',()=>{$('#acctmenu').hidden=true;showSlots()});
+addEventListener('resize',()=>{$('#acctmenu').hidden=true});
 $('#mpw').addEventListener('click',()=>{$('#acctmenu').hidden=true;showPw(false)});
 $('#madmin').addEventListener('click',()=>{$('#acctmenu').hidden=true;speed=0;syncSpeed();showAdmin()});
 $('#mout').addEventListener('click',async()=>{$('#acctmenu').hidden=true;await flush(false,true);try{await api('logout',{m:'POST',b:{}})}catch(e){}location.reload()});
