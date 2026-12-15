@@ -73,7 +73,7 @@ header{padding:12px 16px}.hud{margin-left:0;text-align:left}
 <div id="app">
 <nav id="side" aria-label="Hauptmenü">
   <a class="logo" href="./" title="Zur Startseite"><svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#2b6c7d" stroke="#fff" stroke-width="2"/><path d="M5 12c4 1 6-2 9-1s3 4 6 3 4-3 6-2M6 20c3-1 5 1 8 0s5-3 9-1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="9" r="2.6" fill="#ff5a36"/></svg><span>True World</span></a>
-  <div class="navg">
+  <div class="navg" id="navmain">
     <button data-t="karte"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Weltkarte</button>
     <button data-t="laden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/></svg>Laden</button>
     <button data-t="einkauf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Einkauf</button>
@@ -368,11 +368,12 @@ const hubOf=r=>ASIA[r]?ASIA[r][0]:AMER[r]?AMER[r].med[0]:ROAD[r];
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
 
 /* Zweige */
-const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €'],['logistik','Logistik','180.000 €'],['produktion','Produktion','300.000 €'],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
+const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €'],['produktion','Produktion','300.000 €'],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
 
 /* Zustand */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function fresh(cfg){
+  if(cfg&&cfg.zweig==='dienst')return freshDienst(cfg);
   cfg=cfg||{player:'Spieler',firm:'Mein Handel',city:'wien',zweig:'handel'};
   const c=CITY[cfg.city];
   const s={...cfg,day:0,money:60000-15000-3*c.miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
@@ -403,7 +404,7 @@ function mkOrder(s,g,reg,q){
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs};
 }
 const personal=s=>Math.round(7000*CITY[s.city].lohn);
-const fixCost=s=>s.miete+personal(s)+500*energy(s);
+const fixCost=s=>s.zweig==='dienst'?dFix(s):s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -439,6 +440,9 @@ function scl(){return vb[2]/1000}
 function polyPath(pts){return'M'+pts.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join('L')}
 function drawMarks(){
   const g=$('#marks');g.replaceChildren();const sc=scl();
+  if(isD()){const act=new Set(S.projects.map(p=>p.cl)),off=new Set(S.offers.map(o=>o.cl));
+    for(const c of S.clients){const[x,y]=P(c.c),a=act.has(c.id),o=off.has(c.id),h=hlCl===c.id;
+      g.append(el('circle',{cx:x,cy:y,r:(h?5.2:c.stamm||a||o?3.8:2.4)*sc*1.6,fill:c.stamm?'var(--acc)':a?'#fff':o?'#ffd2c6':'rgba(255,255,255,.45)',stroke:h?'#fff':'#17201f','stroke-width':(h?1.6:.6)*sc}))}}
   const sup=tab==='einkauf'?SUP[selGood].map(x=>x[0]):[];
   for(const r of sup){
     const[x,y]=P(hubOf(r));
@@ -449,11 +453,12 @@ function drawMarks(){
     const t=el('text',{x:x+9*sc*1.6,y:y+3*sc,fill:'#fff','font-size':11*sc*1.6,'font-weight':700});t.textContent='Suez blockiert';g.append(t)}
   const[wx,wy]=P(CITY[S.city].c);
   g.append(el('circle',{cx:wx,cy:wy,r:6*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));
-  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent='Dein Laden · '+CITY[S.city].n;g.append(t);
+  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent=(isD()?'Dein Büro · ':'Dein Laden · ')+CITY[S.city].n;g.append(t);
 }
 function drawRoutes(){
   const g=$('#routes');g.replaceChildren();
   const set=new Map();
+  if(isD()){for(const p of S.projects){const c=dCl(p.cl);if(c)g.append(el('path',{d:polyPath([c.c,CITY[S.city].c]),class:'route'+(hlCl===c.id?' hl':'')}))}return}
   for(const o of S.orders)set.set(o.reg,false);
   if(tab==='einkauf'&&hlSup)set.set(hlSup,true);
   for(const[r,h]of set){for(const l of legsFor(r,S.city))g.append(el('path',{d:polyPath(l.pts),class:'route'+(h?' hl':'')}))}
@@ -494,6 +499,9 @@ $('#land').addEventListener('mouseleave',()=>tip.style.display='none');
 $('#land').addEventListener('click',e=>{const r=e.target.dataset?.r;if(r&&REG[r])showReg(r)});
 function showReg(r){
   selReg=r;for(const p of document.querySelectorAll('#land path'))p.classList.toggle('sel',p.dataset.r===r);
+  if(isD()){const cs=S.clients.filter(c=>c.reg===r);
+    $('#regbody').innerHTML=`<h3>${REG[r][0]}</h3><p>${REG[r][1]}</p>${cs.length?`<p><b>Kunden in dieser Region</b></p><ul>${cs.map(c=>`<li>${esc(c.n)} · ${esc(c.city)}${c.stamm?' · Stammkunde':''}</li>`).join('')}</ul>`:'<p>Hier hast du noch keine Kunden.</p>'}`;
+    $('#regcard').style.display='block';return}
   const sups=GK.flatMap(g=>SUP[g].filter(x=>x[0]===r).map(x=>{const q=quote(S,g,r,x[1]);return`<li>${G[g].n}: ${eur.format(q.unit)} je ${G[g].u}, ${q.days} Tage</li>`}));
   $('#regbody').innerHTML=`<h3>${REG[r][0]}</h3><p>${REG[r][1]}</p>${sups.length?`<p><b>Lieferanten für deinen Laden</b></p><ul>${sups.join('')}</ul>`:'<p>Hier gibt es noch keine Lieferanten für deinen Laden.</p>'}`;
   $('#regcard').style.display='block';
@@ -502,10 +510,21 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',bilanz:'Bilanz',news:'Nachrichten'};
+const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+const NICON={karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
+bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
+auftraege:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/>',
+team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>'};
+const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['bilanz','Bilanz'],['news','Nachrichten']],
+dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
+const homeTab=()=>isD()?'buero':'laden';
+function buildNav(){$('#navmain').innerHTML=(NAV[S.zweig]||NAV.handel).map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   lastSig='';render();drawRoutes();drawMarks();$('#pane').scrollTop=0}
-for(const b of document.querySelectorAll('#side [data-t]'))b.addEventListener('click',()=>setTab(b.dataset.t));
+$('#navmain').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
 function shipCards(){
   return S.orders.length?`<div class="sgrid">${S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${G[o.g].n}</b><span class="tag">${o.legs[0].m==='ship'?'Schiff':'Lkw'}</span></div>
     <div class="m2" style="font-size:13px;color:var(--mute)">aus ${REG[o.reg][0]}</div>
@@ -514,7 +533,8 @@ function shipCards(){
 }
 function render(){
   const p=$('#pane'),city=esc(CITY[S.city].n);
-  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:TITLES[tab];
+  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:TITLES[tab];
+  if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='karte'){
     p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.</p>`;
   }else if(tab==='laden'){
@@ -546,7 +566,7 @@ function render(){
   }else if(tab==='bilanz'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
-    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Wareneinsatz (verkaufte Ware)</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
+    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
     <h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div></div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}</div>
     <div><h2>Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
@@ -556,8 +576,7 @@ function render(){
     p.innerHTML=S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
   (document.getElementById('mslot')||$('#mapholder')).append(MAPBOX);
-  $('#blief').textContent=S.orders.length||'';
-  $('#bnews').textContent=S.unread&&tab!=='news'?S.unread:'';
+  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
 }
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f).unit*q;
@@ -566,7 +585,10 @@ const intr=s=>s.loan*.06/12+Math.max(0,-s.money)*.12/12;
 $('#pane').addEventListener('click',e=>{
   const b=e.target.closest('button');const card=e.target.closest('[data-sup]');
   if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();if(SEA[hlSup]&&view==='europa')setView('welt');return}
+  const cc=e.target.closest('[data-cl]');
+  if(isD()&&cc&&!b&&!e.target.closest('label,input')){hlCl=+cc.dataset.cl;lastSig='';render();drawRoutes();drawMarks();return}
   if(!b)return;
+  if(isD()&&dClick(b))return;
   if(b.dataset.go){setTab(b.dataset.go);return}
   if(b.dataset.g&&tab==='einkauf'){selGood=b.dataset.g;hlSup=null;render();drawRoutes();drawMarks();return}
   if(b.dataset.p){const g=b.dataset.p;S.price[g]=Math.max(1,S.price[g]+ +b.dataset.d);render();return}
@@ -593,8 +615,12 @@ const EVENTS=[
  {id:'launch',n:2,t:'Neues Smartphone-Modell erschienen: Die Nachfrage steigt um 50 %.'},
  {id:'recession',n:3,t:'Konjunktur schwächelt: Kunden kaufen 20 % weniger.'},
  {id:'zoll',n:4,t:'Neue Zölle: Waren aus China kosten 10 % mehr Zoll.'},
- {id:'rent',n:0,t:'Der Vermieter erhöht die Miete um 300 € pro Monat.'}];
+ {id:'rent',n:0,t:'Der Vermieter erhöht die Miete um 300 € pro Monat.'},
+ {id:'digital',n:3,t:'Digitalisierungswelle: Firmen fragen 60 % mehr IT-Service an.'},
+ {id:'fachkraft',n:3,t:'Fachkräftemangel: Kaum Bewerbungen, neue Leute wollen 10 % mehr Gehalt.'}];
+const EV_H=['suez','oil','eco','launch','zoll'],EV_D=['digital','fachkraft'];
 function dayTick(){
+  if(isD()){dDay();return}
   for(const g of GK){
     S.acc[g]+=demand(S,g)/30;
     const n=Math.min(S.stock[g],Math.floor(S.acc[g]));
@@ -609,10 +635,11 @@ function monthEnd(d){
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
-  S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0]))};
+  S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0])),work:0,cap:0};
+  if(isD())dMonth();
   for(const k in S.fluct){const g=k.split(':')[0],sd=G[g].s*1.5;S.fluct[k]=Math.min(1+sd,Math.max(1-sd,S.fluct[k]*(1+(Math.random()-.5)*sd)))}
   S.ev=S.ev.map(e=>({...e,left:e.left-1})).filter(e=>{if(e.left<=0){news('Vorbei: '+EVENTS.find(x=>x.id===e.id).t.split(':')[0]+'.');return false}return true});
-  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id));const e=pool[Math.floor(Math.random()*pool.length)];
+  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isD()?!EV_H.includes(e.id):!EV_D.includes(e.id)));const e=pool[Math.floor(Math.random()*pool.length)];
     if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t)}}
   if(S.money<-20000){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
@@ -621,18 +648,168 @@ function monthEnd(d){
 let toastT=0;
 function showToast(m,r){
   const t=$('#toast');t.innerHTML=`<h3>Monatsabschluss ${MON[m%12]} ${2027+Math.floor(m/12)}</h3>`+
-  [['Umsatz',r.ums],['Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
+  [['Umsatz',r.ums],[isD()?'Reisekosten':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
   t.style.display='block';toastT=performance.now();
 }
-function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+/* ===== Zweig Dienstleistungen ===== */
+const ART={marketing:{n:'Marketing',ref:70},it:{n:'IT-Service',ref:85},beratung:{n:'Beratung',ref:95}};
+const AK=Object.keys(ART);
+const SKF={1:.82,2:1,3:1.3},SKN={1:'Junior',2:'Fachkraft',3:'Senior'},PROD={1:.8,2:1,3:1.25};
+const HPD=160/30;
+const CL_CITIES=[['Wien',[16.37,48.21],'westeuropa',1],['Graz',[15.44,47.07],'westeuropa',1],['Linz',[14.29,48.31],'westeuropa',1],['Salzburg',[13.04,47.81],'westeuropa',1],['München',[11.58,48.14],'westeuropa',1],['Berlin',[13.4,52.52],'westeuropa',1],['Hamburg',[9.99,53.55],'westeuropa',1],['Frankfurt',[8.68,50.11],'westeuropa',1],['Zürich',[8.54,47.37],'westeuropa',1],['Mailand',[9.19,45.46],'suedeuropa',0],['Paris',[2.35,48.86],'westeuropa',0],['Prag',[14.42,50.08],'osteuropa',0],['Budapest',[19.04,47.5],'osteuropa',0],['Warschau',[21.01,52.23],'osteuropa',0],['Ljubljana',[14.5,46.05],'osteuropa',0],['Barcelona',[2.17,41.39],'suedeuropa',0],['London',[-0.13,51.51],'uk',0],['Stockholm',[18.07,59.33],'nordeuropa',0],['Istanbul',[28.98,41.01],'nahost',0],['Dubai',[55.27,25.2],'nahost',0],['New York',[-74,40.71],'usa',0],['Singapur',[103.82,1.35],'suedostasien',0],['Bangalore',[77.59,12.97],'suedasien',0]];
+const CL_PRE=['Alpenblick','Nordwind','Kranich','Donau','Sonnberg','Atlas','Blaufeld','Eichenhof','Polaris','Silberstein','Vierkant','Rotfuchs','Weitblick','Grünwerk','Lindenhof','Meridian','Sternquell','Bergkristall','Hafenlicht','Ostwind','Falkenau','Seeblick','Morgenrot','Steinbrück'];
+const CL_SUF=[['Hotels','Hotellerie'],['Logistik','Logistik'],['Möbelwerk','Möbel'],['Software','Software'],['Bau','Bauwesen'],['Foods','Lebensmittel'],['Textil','Mode'],['Privatbank','Finanzen'],['Kliniken','Gesundheit'],['Autohaus','Autohandel'],['Energie','Energie'],['Versand','Onlinehandel']];
+const FN=['Anna','Lukas','Sophie','David','Lena','Jonas','Marie','Felix','Laura','Tobias','Sarah','Paul','Julia','Elias','Nina','Simon','Clara','Matteo','Hannah','Leon','Eva','Moritz','Lea','Jakob'];
+const LN=['Huber','Gruber','Bauer','Wagner','Müller','Pichler','Steiner','Moser','Mayer','Hofer','Leitner','Berger','Fuchs','Eder','Fischer','Schmid','Winkler','Weber','Schwarz','Maier','Reiter','Brunner','Lang','Baumgartner'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const isD=()=>S&&S.zweig==='dienst';
+const dSal=(s,skill)=>Math.round(4500*SKF[skill]*CITY[s.city].lohn/50)*50;
+function dEmp(s,art,skill){return{id:s.nextId++,name:pick(FN)+' '+pick(LN),art,skill,sal:dSal(s,skill)}}
+function dApplicants(s){const n=evOn(s,'fachkraft')?1:3;s.apps=[];for(let i=0;i<n;i++){const r=Math.random(),sk=r<.35?1:r<.85?2:3;const e=dEmp(s,pick(AK),sk);if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;s.apps.push(e)}}
+function freshDienst(cfg){
+  const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
+  const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
+    mon:{ums:0,cogs:0,buy:0,sold:{},work:0,cap:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
+    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false};
+  s.team.push(dEmp(s,'marketing',2),dEmp(s,'it',2));
+  const used=new Set(),hq=c.c;
+  const cand=CL_CITIES.map(x=>({x,w:(x[3]?2:1)/(1+hav(hq,x[1])/500)}));
+  while(s.clients.length<18){
+    let t=Math.random()*cand.reduce((a,b)=>a+b.w,0),k=cand[0];for(const q of cand){t-=q.w;if(t<=0){k=q;break}}
+    const [pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)],nm=pre+' '+suf;if(used.has(nm))continue;used.add(nm);
+    const j=()=>(Math.random()-.5)*.6,dach=['westeuropa'].includes(k.x[2]);
+    s.clients.push({id:s.nextId++,n:nm+(dach?(Math.random()<.5?' GmbH':' AG'):''),ind,city:k.x[0],reg:k.x[2],c:[k.x[1][0]+j(),k.x[1][1]+j()],ok:0,stamm:false});
+  }
+  dApplicants(s);
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat ihr Büro in ${c.n} eröffnet. Zwei Fachkräfte sind an Bord, die ersten Kundenanfragen kommen in den nächsten Tagen.`});
+  for(let i=0;i<2;i++)dOffer(s);
+  return s;
+}
+const dCl=id=>S.clients.find(c=>c.id===id);
+const dKm=cl=>hav(CITY[S.city].c,cl.c);
+function dTravel(s,cl,art){if(art==='it')return 0;const km=hav(CITY[s.city].c,cl.c);return km<60?0:Math.min(2400,Math.round(km*.35/10)*10)}
+function dOffer(s,cl){
+  if(s.offers.length>=8)return;
+  if(!cl){const w=s.clients.map(c=>1+c.ok*2+(c.stamm?3:0));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
+  const ws=AK.map(a=>{let w=Math.pow(ART[a].ref/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
+  let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AK[0];for(let i=0;i<AK.length;i++){t-=ws[i];if(t<=0){art=AK[i];break}}
+  const sizes=s.ruf>60?[40,60,80,120,160,200]:s.ruf>35?[24,40,60,80,120]:[24,40,60,80];
+  const hours=pick(sizes),need=Math.ceil(hours/HPD);
+  const rate=s.rates[art]*(cl.stamm?1.05:1);
+  s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate),frist:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+6,reise:dTravel(s,cl,art)});
+}
+function dDay(){
+  const s=S,d=Math.floor(s.day);
+  let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
+  const rf=AK.reduce((a,k)=>a+Math.pow(ART[k].ref/s.rates[k],2.5),0)/AK.length;
+  if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
+  for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
+  s.offers=s.offers.filter(o=>o.exp>=d);
+  for(const e of s.team){
+    s.mon.cap+=HPD;
+    const ps=s.projects.filter(p=>p.team.includes(e.id));if(!ps.length)continue;
+    s.mon.work+=HPD;
+    for(const p of ps)p.done+=HPD*PROD[e.skill]*(e.art===p.art?1:.5)/ps.length;
+  }
+  for(const p of [...s.projects]){
+    const cl=dCl(p.cl);
+    if(p.done>=p.hours){
+      const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
+      s.recv.push({amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
+      const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
+      s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:3+(senior?1:0))));
+      s.projects=s.projects.filter(x=>x!==p);
+      if(late)news(`${cl.n}: ${ART[p.art].n}-Auftrag verspätet abgeschlossen. 20 % Abzug, der Ruf leidet.`);
+      else{cl.ok++;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${eur.format(amt)} werden in 14 Tagen bezahlt.`);
+        if(cl.ok>=2&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und schickt öfter Aufträge.`);
+          if(!s.goal5&&s.clients.filter(c=>c.stamm).length>=5){s.goal5=true;news('Ziel erreicht: 5 Stammkunden! Deine Agentur hat sich einen Namen gemacht.')}}}
+    }else if(d>p.due+Math.max(10,Math.ceil(p.hours/HPD))){
+      s.ruf=Math.max(0,s.ruf-6);s.projects=s.projects.filter(x=>x!==p);
+      news(`${cl.n} hat den ${ART[p.art].n}-Auftrag entzogen, weil er viel zu spät dran war. Kein Honorar, der Ruf sinkt deutlich.`);
+    }
+  }
+  const due=s.recv.filter(r=>r.due<=d);if(due.length){for(const r of due)s.money+=r.amt;s.recv=s.recv.filter(r=>r.due>d)}
+}
+function dMonth(){if(Math.random()<.5||!S.apps.length)dApplicants(S)}
+const dFix=s=>s.miete*(s.big?2.2:1)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
+function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===o.art?1:.5)/(dLoad(e)+1),0);return c?Math.ceil(o.hours/c):null}
+function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
+let dAcc=null;const dSel=new Set();let hlCl=null;
+function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===p.art?1:.5)/Math.max(1,dLoad(e)),0);return per?Math.ceil((p.hours-p.done)/per):null}
+function dProjCards(){
+  if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
+  return`<div class="sgrid">${S.projects.map(p=>{const cl=dCl(p.cl),f=Math.min(1,p.done/p.hours),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
+    return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${ART[p.art].n}</span></div>
+    <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.hours} Stunden · ${eur.format(p.honorar)}</div>
+    <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
+    <div class="kv" style="margin-top:6px"><span>Frist</span><span class="${left<0?'neg':''}">${dstr(p.due)}</span><span>Fertig in</span><span class="${risk?'neg':''}">${eta==null?'kein Team':eta+' Tagen'}</span>
+    <span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div></div>`}).join('')}</div>`;
+}
+function renderDienst(p){
+  const city=esc(CITY[S.city].n),stamm=S.clients.filter(c=>c.stamm).length,open=S.recv.reduce((a,r)=>a+r.amt,0);
+  if(tab==='buero'){
+    const m=S.mon,fc=dFix(S),int=intr(S),pr=m.ums-m.cogs-fc-int,util=m.cap?Math.round(m.work/m.cap*100):0;
+    p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
+    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+      <div class="kv"><span>Abgeschlossene Aufträge</span><span>${eur.format(m.ums)}</span><span>Reisekosten</span><span>−${eur.format(m.cogs)}</span><span>Gehälter, Büro, Strom</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
+      <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen)</small></div></div>
+    <div class="ggrid">
+      <div class="gcard"><b>Ruf</b><div class="st num">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Pünktliche Arbeit hebt den Ruf, Verspätungen senken ihn. Mehr Ruf bringt mehr und größere Aufträge.</div></div>
+      <div class="gcard"><b>Stammkunden</b><div class="st num">${stamm} <small>von 5 (Ziel)</small></div><div class="m2">Ein Kunde wird Stammkunde nach zwei pünktlichen Aufträgen. Stammkunden fragen öfter an und zahlen 5 % mehr.</div></div>
+      <div class="gcard"><b>Auslastung</b><div class="st num">${util} <small>%</small></div><div class="bar"><i style="width:${util}%"></i></div><div class="m2">${S.team.length} Leute im Team, ${S.projects.length} laufende Aufträge.</div></div>
+      <div class="gcard"><b>Neue Anfragen</b><div class="st num">${S.offers.length}</div><div class="m2">Anfragen laufen nach 6 Tagen ab.</div><button class="go" data-go="auftraege" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700;margin-top:auto">Anfragen ansehen</button></div>
+    </div>
+    <div class="h2row"><h2>Laufende Aufträge</h2><button class="linkbtn" data-go="auftraege">Alle Aufträge</button></div>${dProjCards()}`;
+  }else if(tab==='auftraege'){
+    p.innerHTML=`<div class="split"><div><h2>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
+    (S.offers.length?S.offers.map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id;
+      return`<div class="card${hlCl===cl.id||acc?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
+      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}</div>
+      <div class="kv" style="margin-top:6px"><span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span></div>
+      ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer arbeitet daran?</div>${S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==o.art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}</label>`).join('')}
+        ${(()=>{const n=dEst(o);return n==null?'':`<p style="margin:6px 0 0;font-size:14px;font-weight:600" class="${n>o.frist?'neg':'pos'}">Voraussichtlich fertig in ${n} Tagen · Frist ${o.frist} Tage${n>o.frist?' – das wird knapp, nimm mehr Leute dazu':''}</p>`})()}
+        <div class="btnrow"><button class="go" data-confirm="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${dSel.size?'':'disabled'}>Auftrag annehmen</button><button data-cancel="1">Abbrechen</button></div>`
+      :`<div class="btnrow"><button class="go" data-acc="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Annehmen …</button><button data-decline="${o.id}">Ablehnen</button></div>`}</div>`}).join(''):'<p class="m">Gerade gibt es keine offenen Anfragen. Ein besserer Ruf und faire Stundensätze bringen mehr Kunden.</p>')+
+    `<h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
+  }else if(tab==='team'){
+    p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${S.cap} Plätzen</small></h2>${S.team.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div>
+      <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span><span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span></div>
+      <div class="btnrow"><button data-fire="${e.id}">Kündigen …</button></div></div>`).join('')}
+      <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div></div>
+      <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${AK.map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(ART[a].ref)}</span></div><div class="price"><button data-rate="${a}" data-d="-5" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="5" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">€ pro Stunde</span></div>`).join('')}</div>
+      <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Neue Bewerbungen kommen mit dem Monatswechsel.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span></div>
+      <div class="btnrow"><button class="go" data-hire="${e.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${S.team.length>=S.cap||S.money<1500?'disabled':''}>Einstellen</button></div></div>`).join(''):'<p class="m">Gerade keine Bewerbungen. Fachkräfte sind knapp.</p>'}</div></div>`;
+  }
+}
+function dClick(b){
+  if(b.dataset.acc){dAcc=+b.dataset.acc;dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
+  if(b.dataset.cancel){dAcc=null;dSel.clear();lastSig='';render();return true}
+  if(b.dataset.decline){S.offers=S.offers.filter(o=>o.id!==+b.dataset.decline);lastSig='';render();drawMarks();return true}
+  if(b.dataset.confirm){const o=S.offers.find(x=>x.id===+b.dataset.confirm);if(!o||!dSel.size)return true;
+    S.offers=S.offers.filter(x=>x!==o);S.money-=o.reise;S.mon.cogs+=o.reise;
+    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel]});
+    news(`Auftrag angenommen: ${ART[o.art].n} für ${dCl(o.cl).n}, ${o.hours} Stunden, Frist ${dstr(Math.floor(S.day)+o.frist)}.`);
+    dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true}
+  if(b.dataset.rate){const a=b.dataset.rate;S.rates[a]=Math.max(20,S.rates[a]+ +b.dataset.d);lastSig='';render();return true}
+  if(b.dataset.hire){const e=S.apps.find(x=>x.id===+b.dataset.hire);if(!e||S.team.length>=S.cap||S.money<1500)return true;
+    S.money-=1500;S.mon.cogs+=0;S.apps=S.apps.filter(x=>x!==e);S.team.push(e);news(`${e.name} (${ART[e.art].n}, ${SKN[e.skill]}) verstärkt jetzt dein Team.`);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.fire){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich kündigen? Abfindung 1 Monatsgehalt';b.style.background='var(--bad)';b.style.color='#fff';return true}
+    const e=S.team.find(x=>x.id===+b.dataset.fire);if(!e)return true;S.money-=e.sal;S.team=S.team.filter(x=>x!==e);for(const p of S.projects)p.team=p.team.filter(id=>id!==e.id);
+    news(`${e.name} hat das Team verlassen. Abfindung: ${eur.format(e.sal)}.`);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.office){if(S.money<12000)return true;S.money-=12000;S.big=true;S.cap=8;news('Umzug in ein größeres Büro: Platz für 8 Leute.');lastSig='';render();hud();save(true);return true}
+  return false;
+}
+$('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset.pick){const id=+t.dataset.pick;if(t.checked)dSel.add(id);else dSel.delete(id);lastSig='';render()}
+  if(t.id?.startsWith('rt-')){const v=+t.value;if(v>=20)S.rates[t.dataset.a]=v;render()}});
+function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?'Dienstleistungen':'Handel'}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
 $('#restart').addEventListener('click',()=>{$('#over').style.display='none';openSetup(false)});
 const cityRadios=CK.map(k=>{const c=CITY[k];return`<label class="opt"><input type="radio" name="city" value="${k}"${k==='wien'?' checked':''}><span><b>${c.n}</b>${c.land}</span></label>`}).join('');
 $('#cityopts').innerHTML=cityRadios;
-$('#zweigopts').innerHTML=ZWEIG.map(([k,n,cap,on])=>`<label class="opt"><input type="radio" name="zweig" value="${k}"${on?' checked':' disabled'}><span><b>${n}</b>${on?'Start mit '+cap:'In Entwicklung'}</span></label>`).join('');
+$('#zweigopts').innerHTML=ZWEIG.map(([k,n,cap,on])=>`<label class="opt"><input type="radio" name="zweig" value="${k}"${k==='handel'?' checked':''}${on?'':' disabled'}><span><b>${n}</b>${on?'Start mit '+cap:'In Entwicklung'}</span></label>`).join('');
 function cityInfo(){const k=document.querySelector('input[name=city]:checked').value,c=CITY[k];
   $('#cityinfo').textContent=`${c.n}: Miete ${eur.format(c.miete)} im Monat, Personal ${eur.format(Math.round(7000*c.lohn))}, Kaufkraft ${Math.round(c.dem*100)} %, Gewinnsteuer ${Math.round(c.tax*100)} %. Ware aus Übersee kommt über den Hafen ${({triest:'Triest',genua:'Genua',rotterdam:'Rotterdam',hamburg:'Hamburg'})[c.port]}.`}
 $('#cityopts').addEventListener('change',cityInfo);
@@ -646,7 +823,7 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
   S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
-  $('#vehicles').replaceChildren();speed=1;syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
+  $('#vehicles').replaceChildren();speed=1;syncSpeed();buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;
 function frame(now){
@@ -668,7 +845,7 @@ function frame(now){
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
   drawVehicles();
   if(now-uiT>500){uiT=now;hud();drawMarks();
-    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length;
+    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length;
     if(sig!==lastSig&&!pdown&&!(a&&a.tagName==='INPUT'&&$('#pane').contains(a))){lastSig=sig;render()}
     if(toastT&&now-toastT>9000){$('#toast').style.display='none';toastT=0}}
   requestAnimationFrame(frame);
@@ -704,7 +881,7 @@ async function flush(force,keep){
 function migrate(s){if(!s.city){s.city='wien';s.player=s.player||'Spieler';s.firm=s.firm||'Mein Handel';s.zweig='handel'}return s}
 function beginGame(needSetup){
   $('#newsbar').textContent=S.news[0]?.t||'';
-  $('#vehicles').replaceChildren();syncSpeed();setTab('laden');hud();drawRoutes();drawMarks();
+  $('#vehicles').replaceChildren();syncSpeed();buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();
   if(!started){started=true;requestAnimationFrame(t=>{last=t;frame(t)})}
   if(needSetup)openSetup(false);
 }
