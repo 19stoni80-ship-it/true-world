@@ -114,6 +114,7 @@ header{padding:12px 16px}.hud{margin-left:0;text-align:left}
     <g id="routes"></g>
     <g id="marks"></g>
     <g id="vehicles"></g>
+    <g id="travel"></g>
   </svg>
   <div class="mapbtns" role="group" aria-label="Kartenausschnitt">
     <button id="vWelt" data-v="welt">Welt</button>
@@ -158,6 +159,7 @@ header{padding:12px 16px}.hud{margin-left:0;text-align:left}
 #grat line{vector-effect:non-scaling-stroke}
 #map .land path:hover{filter:brightness(1.12);cursor:pointer}
 #map .land path.sel{stroke:#fff;stroke-width:1.2}
+#map .land path.trend{stroke:#ff5a36;stroke-width:2;vector-effect:non-scaling-stroke;filter:brightness(1.12)}
 .route{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .route.hl{stroke:var(--acc);stroke-opacity:1;stroke-width:2}
 .mapbtns{position:absolute;left:12px;top:12px;display:flex;gap:4px}
@@ -440,6 +442,12 @@ function scl(){return vb[2]/1000}
 function polyPath(pts){return'M'+pts.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join('L')}
 function drawMarks(){
   const g=$('#marks');g.replaceChildren();const sc=scl();
+  if(isD()){
+    for(const p of document.querySelectorAll('#land path'))p.classList.toggle('trend',!!(S.trend&&p.dataset.r===S.trend.reg));
+    if(S.trend){const cs=S.clients.filter(c=>c.reg===S.trend.reg);if(cs.length){const[x,y]=P(cs[0].c);const t=el('text',{x:x+7*sc*1.6,y:y+12*sc*1.6,fill:'#ffd2c6','font-size':11*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.55)','stroke-width':2*sc});t.textContent='Trend: '+S.trend.n;g.append(t)}}
+    for(const r of S.rivals||[]){const[x,y]=P(r.c),k=4*sc*1.6;g.append(el('path',{d:`M${x},${y-k}L${x+k},${y}L${x},${y+k}L${x-k},${y}Z`,fill:'#2d3a3c',stroke:'#fff','stroke-width':.8*sc}));
+      const t=el('text',{x:x+6*sc*1.6,y:y+3*sc*1.6,fill:'rgba(255,255,255,.8)','font-size':8*sc*1.6,'font-weight':600,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':1.6*sc});t.textContent=r.n;g.append(t)}
+  }else for(const p of document.querySelectorAll('#land path.trend'))p.classList.remove('trend');
   if(isD()){const act=new Set(S.projects.map(p=>p.cl)),off=new Set(S.offers.map(o=>o.cl));
     for(const c of S.clients){const[x,y]=P(c.c),a=act.has(c.id),o=off.has(c.id),h=hlCl===c.id;
       g.append(el('circle',{cx:x,cy:y,r:(h?5.2:c.stamm||a||o?3.8:2.4)*sc*1.6,fill:c.stamm?'var(--acc)':a?'#fff':o?'#ffd2c6':'rgba(255,255,255,.45)',stroke:h?'#fff':'#17201f','stroke-width':(h?1.6:.6)*sc}))}}
@@ -475,6 +483,28 @@ function vehPos(o){
   for(let i=0;i<o.legs.length;i++){if(e<=ds[i]||i===o.legs.length-1){return[...along(o.legs[i].pts,Math.min(1,e/ds[i])),o.legs[i].m]}e-=ds[i]}
 }
 const SHIP='M-7,-2.4L5,-2.4L8,0L5,2.4L-7,2.4Z';
+const PLANE='M8,0L5,-1.2L1,-1.2L-2,-6L-4,-6L-2,-1.2L-6,-1.2L-7.5,-3.5L-9,-3.5L-8,0L-9,3.5L-7.5,3.5L-6,1.2L-2,1.2L-4,6L-2,6L1,1.2L5,1.2Z';
+function drawTravel(){
+  const g=$('#travel');
+  if(!isD()){if(g.firstChild)g.replaceChildren();return}
+  const sc=scl()*1.6,home=CITY[S.city].c,items=[];
+  for(const p of S.projects){if(!p.onsite||p.start==null)continue;const c=dCl(p.cl);if(!c)continue;const km=hav(home,c.c),f=(S.day-p.start)/tripDur(km);
+    items.push({id:'tp'+p.id,a:home,b:c.c,f:Math.min(1,f),km,park:f>=1})}
+  for(const t of S.trips||[])items.push({id:'tr'+t.id,a:t.a,b:t.b,f:Math.min(1,(S.day-t.start)/t.dur),km:t.km,park:false});
+  const want=new Set(items.map(i=>i.id));for(const c of [...g.children])if(!want.has(c.id))c.remove();
+  for(const it of items){
+    const A=P(it.a),B=P(it.b),x=A[0]+(B[0]-A[0])*it.f,y=A[1]+(B[1]-A[1])*it.f,ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
+    const kind=it.park?'park':it.km>600?'plane':'car';
+    let v=document.getElementById(it.id);
+    if(!v||v.dataset.k!==kind){v&&v.remove();v=el('g',{id:it.id,'data-k':kind});
+      if(kind==='plane')v.append(el('path',{d:PLANE,fill:'#fff',stroke:'#17201f','stroke-width':.5}));
+      else if(kind==='car'){v.append(el('rect',{x:-5,y:-2.4,width:10,height:4.8,rx:2,fill:'var(--acc)',stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:0,y:-1.8,width:3,height:3.6,rx:.6,fill:'#fff'}))}
+      else{v.append(el('circle',{cx:0,cy:-3.2,r:1.6,fill:'#fff',stroke:'#17201f','stroke-width':.5}));v.append(el('path',{d:'M-2.4,1.6Q0,-2.2 2.4,1.6Z',fill:'#fff',stroke:'#17201f','stroke-width':.5}))}
+      g.append(v)}
+    const flip=kind!=='park'&&Math.abs(ang)>90;
+    v.setAttribute('transform',kind==='park'?`translate(${(x+5*sc).toFixed(2)},${(y-4*sc).toFixed(2)}) scale(${sc.toFixed(3)})`:`translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(3)}${flip?','+(-sc).toFixed(3):''})`);
+  }
+}
 function drawVehicles(){
   const g=$('#vehicles');const sc=scl()*1.6;
   const want=new Set(S.orders.map(o=>'v'+o.id));
@@ -536,7 +566,7 @@ function render(){
   $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:TITLES[tab];
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='karte'){
-    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.</p>`;
+    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
   }else if(tab==='laden'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
@@ -671,7 +701,7 @@ function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
   const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
     mon:{ums:0,cogs:0,buy:0,sold:{},work:0,cap:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
-    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[],tenders:[]};
+    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[],tenders:[],trips:[]};
   s.team.push(dEmp(s,'marketing',2),dEmp(s,'it',2));
   const used=new Set(),hq=c.c;
   const cand=CL_CITIES.map(x=>({x,w:(x[3]?2:1)/(1+hav(hq,x[1])/500)}));
@@ -691,12 +721,13 @@ const dKm=cl=>hav(CITY[S.city].c,cl.c);
 function dTravel(s,cl,art){if(art==='it')return 0;const km=hav(CITY[s.city].c,cl.c);return km<60?0:Math.min(2400,Math.round(km*.35/10)*10)}
 function dOffer(s,cl,rush){
   if(s.offers.length>=8)return;
-  if(!cl){const w=s.clients.map(c=>1+c.ok*2+(c.stamm?3:0));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
+  if(!cl){const w=s.clients.map(c=>(c.lost>s.day?0:1+c.ok*2+(c.stamm?3:0))*(s.trend&&c.reg===s.trend.reg?4:1));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
   const ws=AK.map(a=>{let w=Math.pow(ART[a].ref/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
   let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AK[0];for(let i=0;i<AK.length;i++){t-=ws[i];if(t<=0){art=AK[i];break}}
+  if(s.trend&&cl.reg===s.trend.reg&&Math.random()<.7)art=s.trend.art;
   const sizes=s.ruf>60?[40,60,80,120,160,200]:s.ruf>35?[24,40,60,80,120]:[24,40,60,80];
   const hours=rush?pick([16,20,24]):pick(sizes),need=Math.ceil(hours/HPD);
-  const rate=s.rates[art]*(cl.stamm?1.05:1);
+  const rate=s.rates[art]*(cl.stamm?1.05:1)*(s.trend&&cl.reg===s.trend.reg?1.2:1);
   s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate*(rush?2:1)),frist:rush?need+1:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+(rush?1:6),reise:dTravel(s,cl,art),rush:!!rush});
   if(rush)news(`Eilauftrag von ${cl.n}: doppeltes Honorar, aber nur ${need+1} Tage Zeit. Die Anfrage gilt nur einen Tag!`);
 }
@@ -707,6 +738,7 @@ function dDay(){
   if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
   if(!s.ask)s.ask=[];
+  dWorld(s,d);
   dEvents(d);
   s.offers=s.offers.filter(o=>o.exp>=d);
   for(const e of s.team){
@@ -733,6 +765,7 @@ function dDay(){
       continue}
     if(p.done>=effOf(p)){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
+      if(p.onsite){const km=hav(CITY[s.city].c,cl.c);(s.trips=s.trips||[]).push({id:s.nextId++,a:cl.c,b:CITY[s.city].c,start:s.day,dur:tripDur(km),km})}
       s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
       const Q=DQ[p.q||'s'];s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:Q.ruf+(senior?1:0))));
@@ -772,7 +805,7 @@ function dEvents(d){
   s.tenders=s.tenders.filter(t=>t.exp>=d||s.projects.some(p=>p.pitch===t.id));
   if(s.ruf>=25&&s.tenders.length<2&&Math.random()<.035){
     const cl=pick(s.clients),art=pick(s.team.length?s.team.map(e=>e.art):AK),hours=pick([240,320,400,480]);
-    s.tenders.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*s.rates[art]*1.1/100)*100,frist:Math.ceil(hours/(HPD*2.5))+10,exp:d+10,comp:2+Math.floor(Math.random()*4)});
+    s.tenders.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*s.rates[art]*1.1/100)*100,frist:Math.ceil(hours/(HPD*2.5))+10,exp:d+10,comp:2+Math.floor(Math.random()*4),rivals:(s.rivals||[]).slice().sort(()=>Math.random()-.5).slice(0,2).map(r=>r.n)});
     news(`Ausschreibung: ${cl.n} sucht eine Agentur für ${hours} Stunden ${ART[art].n}. Pitch bis ${dstr(d+10)}.`);
   }
   if((s.ruf>=40||s.clients.some(c=>c.stamm))&&Math.random()<.012){
@@ -819,6 +852,15 @@ function dAskNext(){
     act={raise:()=>{e.sal=raise;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} bleibt – mit ${eur.format(raise)} Gehalt.`)},
       bonus:()=>{S.money-=bonus;S.mon.cogs+=bonus;if(Math.random()<Math.min(.95,stay+.3)){e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} nimmt den Bonus und bleibt.`)}else leave()},
       go:()=>{if(Math.random()<stay)news(`${e.name} lehnt das Angebot der Konkurrenz ab und bleibt bei dir.`);else leave()}};
+  }else if(a.t==='rival'){
+    const c=S.clients.find(x=>x.id===a.cid),r=(S.rivals||[]).find(x=>x.id===a.rid);if(!c||!r||!c.stamm){S.ask.shift();return}
+    const talk=Math.min(.9,.45+S.ruf/200);
+    html=`<h2>${esc(r.n)} umwirbt deinen Kunden</h2><p class="sub">Die Agentur ${esc(r.n)} aus ${esc(r.city)} bietet deinem Stammkunden <b>${esc(c.n)}</b> günstigere Preise an.</p>`+
+      btns([['deal','Sonderkonditionen anbieten',`kostet ${eur.format(1500)} Kulanz · der Kunde bleibt sicher`,true],['talk','Persönliches Gespräch',`kostet nichts · bleibt mit etwa ${Math.round(talk*100)} % (je besser dein Ruf, desto eher)`],['none','Nichts unternehmen','bleibt nur mit etwa 35 %']]);
+    const lose=()=>{c.stamm=false;c.ok=0;c.lost=Math.floor(S.day)+60;news(`${c.n} wechselt zu ${r.n}. Zwei Monate lang kommen von dort keine Anfragen.`)};
+    act={deal:()=>{S.money-=1500;S.mon.cogs+=1500;news(`${c.n} bleibt dir dank Sonderkonditionen treu.`)},
+      talk:()=>{if(Math.random()<talk)news(`Das Gespräch hat überzeugt: ${c.n} bleibt bei dir.`);else lose()},
+      none:()=>{if(Math.random()<.35)news(`${c.n} bleibt trotz des Angebots von ${r.n} bei dir.`);else lose()}};
   }else if(a.t==='pay'){
     const r=S.recv.find(x=>x.id===a.rid);if(!r){S.ask.shift();return}
     html=`<h2>${esc(r.cl)} zahlt nicht</h2><p class="sub">Die Rechnung über <b>${eur.format(r.amt)}</b> ist fällig, aber kein Geld ist eingegangen.</p>`+
@@ -836,6 +878,33 @@ const moodOf=e=>e.mood??70;
 const moodName=m=>m>=75?'begeistert':m>=50?'zufrieden':m>=30?'genervt':'frustriert';
 const awayOf=(e,d)=>(e.sickUntil>d&&!e.sub)||e.trainUntil>d;
 function dP(e,art){return PROD[e.skill]*(e.art===art?1:e.art2===art?.85:.5)*(moodOf(e)<35?.8:1)}
+/* Weltkarte: Konkurrenz, regionale Trends, Reisen */
+const RIVAL_N=['Brightline Consulting','Kobalt Agentur','Weitsicht Partners','Nordstern Digital','Fuchsbau Media','Quadrat Beratung'];
+const TRENDS=[
+ {reg:'nahost',art:'beratung',n:'Bauboom am Golf',t:'Bauboom am Golf: Firmen in Naher Osten & Türkei suchen dringend Beratung.'},
+ {reg:'usa',art:'it',n:'KI-Welle in den USA',t:'KI-Welle in den USA: US-Firmen fragen massiv IT-Service an.'},
+ {reg:'suedostasien',art:'marketing',n:'Markteintritt Asien',t:'Viele Firmen in Südostasien wollen nach Europa expandieren und brauchen Marketing.'},
+ {reg:'osteuropa',art:'it',n:'Digitalschub Osteuropa',t:'Digitalschub in Osteuropa: Firmen in Prag, Budapest und Warschau modernisieren ihre IT.'},
+ {reg:'uk',art:'beratung',n:'Neue Regeln in London',t:'Neue Finanzregeln in London: Britische Firmen brauchen Beratung.'},
+ {reg:'westeuropa',art:'marketing',n:'Konsumfrühling',t:'Konsumfrühling in Westeuropa: Händler wollen mit Marketing neue Kunden gewinnen.'},
+ {reg:'suedeuropa',art:'marketing',n:'Tourismus-Rekord',t:'Rekordsaison im Süden: Hotels und Gastronomie in Südeuropa buchen Marketing.'}];
+function dWorld(s,d){
+  if(!s.rivals){const hq=CITY[s.city].c;let cs=CL_CITIES.filter(x=>hav(hq,x[1])>250&&x[2].match(/europa|uk/)).sort(()=>Math.random()-.5);s.rivals=[];
+    for(const n of RIVAL_N.slice(0,4)){const c=cs.shift()||pick(CL_CITIES);s.rivals.push({id:s.nextId++,n,city:c[0],c:[c[1][0]+.25,c[1][1]-.15]})}}
+  if(s.trend&&s.trend.until<d){news(`Der Trend „${s.trend.n}“ ist vorbei.`);s.trend=null}
+  if(!s.trend&&s.ruf>=20&&Math.random()<.012){
+    const tr=pick(TRENDS),cs=CL_CITIES.filter(x=>x[2]===tr.reg);
+    if(cs.length){s.trend={...tr,until:d+60+Math.floor(Math.random()*31)};
+      const have=s.clients.filter(c=>c.reg===tr.reg).length;
+      for(let i=have;i<3;i++){const k=pick(cs),[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:k[0],reg:k[2],c:[k[1][0]+(Math.random()-.5)*.6,k[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}
+      news(`Trend: ${tr.t} Das Honorar dort liegt 20 % höher, bis ${dstr(s.trend.until)}.`)}
+  }
+  const st=s.clients.filter(c=>c.stamm&&!c.guard);
+  if(st.length&&s.rivals.length&&Math.random()<.01){const c=pick(st),r=pick(s.rivals);c.guard=d+45;s.ask.push({t:'rival',cid:c.id,rid:r.id})}
+  for(const c of s.clients)if(c.guard&&c.guard<d)c.guard=0;
+  s.trips=(s.trips||[]).filter(t=>t.start+t.dur>s.day);
+}
+const tripDur=km=>Math.max(.6,km/900);
 const dFix=s=>s.miete*(s.big?2.2:1)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
 const DQ={x:{n:'Schnell',f:.8,ruf:1,ok:.5,t:'20 % weniger Aufwand und schneller fertig, aber der Kunde ist nur mäßig zufrieden (kaum Ruf).'},s:{n:'Standard',f:1,ruf:3,ok:1,t:'So wie vereinbart.'},g:{n:'Gründlich',f:1.25,ruf:5,ok:1.5,t:'25 % mehr Aufwand, dafür mehr Ruf, schneller Stammkunde und oft ein Folgeauftrag.'}};
 let dQual='s',dNeg=null,dTrain=null;
@@ -863,6 +932,7 @@ function renderDienst(p){
     <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Abgeschlossene Aufträge</span><span>${eur.format(m.ums)}</span><span>Reisekosten</span><span>−${eur.format(m.cogs)}</span><span>Gehälter, Büro, Strom</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen)</small></div></div>
+    ${S.trend?`<div class="card" style="border:2px solid var(--acc);margin-bottom:16px"><b>Trend: ${esc(S.trend.n)}</b><div style="font-size:14px;color:var(--mute)">${esc(S.trend.t)} Honorar dort +20 %, bis ${dstr(S.trend.until)}.</div></div>`:''}
     <div class="ggrid">
       <div class="gcard"><b>Ruf</b><div class="st num">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Pünktliche Arbeit hebt den Ruf, Verspätungen senken ihn. Mehr Ruf bringt mehr und größere Aufträge.</div></div>
       <div class="gcard"><b>Stammkunden</b><div class="st num">${stamm} <small>von 5 (Ziel)</small></div><div class="m2">Ein Kunde wird Stammkunde nach zwei pünktlichen Aufträgen. Stammkunden fragen öfter an und zahlen 5 % mehr.</div></div>
@@ -876,7 +946,7 @@ function renderDienst(p){
     const tend=(S.tenders||[]).map(t=>{const cl=dCl(t.cl),run=S.projects.find(p=>p.pitch===t.id),open=dAcc==='T'+t.id;
       return`<div class="card${open?' hl':''}" data-cl="${cl.id}" style="border-width:2px;border-color:#123540"><div class="gh"><b>${esc(cl.n)} <span class="tag" style="background:#123540;color:#fff">Ausschreibung</span></b><span class="tag">${ART[t.art].n}</span></div>
       <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · Pitch bis ${dstr(t.exp)}</div>
-      <div class="kv" style="margin-top:6px"><span>Volumen</span><span>${t.hours} Stunden</span><span>Honorar</span><span>${eur.format(t.honorar)}</span><span>Frist danach</span><span>${t.frist} Tage</span><span>Mitbewerber</span><span>${t.comp} Agenturen</span></div>
+      <div class="kv" style="margin-top:6px"><span>Volumen</span><span>${t.hours} Stunden</span><span>Honorar</span><span>${eur.format(t.honorar)}</span><span>Frist danach</span><span>${t.frist} Tage</span><span>Mitbewerber</span><span>${t.rivals&&t.rivals.length?esc(t.rivals.join(', '))+(t.comp>t.rivals.length?' + '+(t.comp-t.rivals.length)+' weitere':''):t.comp+' Agenturen'}</span></div>
       ${run?`<p style="margin:8px 0 0;font-weight:600;font-size:14px">Pitch läuft · ${Math.round(Math.min(1,run.done/16)*100)} % · Gewinnchance etwa ${Math.round(run.chance*100)} %</p>`
       :open?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer bereitet den Pitch vor? (16 Stunden Arbeit)</div>${picks(t.art)}
         <p style="margin:6px 0 0;font-size:14px;font-weight:600">${dSel.size?`Gewinnchance etwa ${Math.round(dPitchChance(t)*100)} % · Senior-Leute und passendes Fachgebiet erhöhen sie`:'Wähle mindestens eine Person.'}</p>
@@ -941,7 +1011,7 @@ function dClick(b){
   if(b.dataset.decline){S.offers=S.offers.filter(o=>o.id!==+b.dataset.decline);lastSig='';render();drawMarks();return true}
   if(b.dataset.confirm){const o=S.offers.find(x=>x.id===+b.dataset.confirm);if(!o||!dSel.size)return true;
     S.offers=S.offers.filter(x=>x!==o);S.money-=o.reise;S.mon.cogs+=o.reise;
-    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:Math.round(o.hours*DQ[dQual].f),q:dQual,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel]});
+    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:Math.round(o.hours*DQ[dQual].f),q:dQual,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel],start:S.day,onsite:o.reise>0});
     news(`Auftrag angenommen: ${ART[o.art].n} für ${dCl(o.cl).n}, ${o.hours} Stunden, Frist ${dstr(Math.floor(S.day)+o.frist)}.`);
     dAcc=null;dSel.clear();dQual='s';lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true}
   if(b.dataset.rate){const a=b.dataset.rate;S.rates[a]=Math.max(20,S.rates[a]+ +b.dataset.d);lastSig='';render();return true}
@@ -996,7 +1066,7 @@ function frame(now){
   }
   for(let i=0;i<4;i++)vb[i]+=(vbT[i]-vb[i])*Math.min(1,dt*6);
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
-  drawVehicles();
+  drawVehicles();drawTravel();
   if(now-uiT>500){uiT=now;hud();drawMarks();dAskNext();
     const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length;
     if(sig!==lastSig&&!pdown&&!(a&&a.tagName==='INPUT'&&$('#pane').contains(a))){lastSig=sig;render()}
