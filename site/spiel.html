@@ -390,13 +390,13 @@ function fresh(cfg){
 function evOn(s,id){return s.ev.some(e=>e.id===id)}
 function fuel(s){return evOn(s,'oil')?1.4:1}
 function energy(s){return evOn(s,'energy')?2:1}
-function demMult(s,g){let m=CITY[s.city].dem;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
+function demMult(s,g){let m=CITY[s.city].dem;if((s.svc||[]).some(x=>x.k==='marketing'&&x.g===g))m*=1.3;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
 function quote(s,g,reg,f){
   const legs=legsFor(reg,s.city);let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
   if(ASIA[reg]&&evOn(s,'suez')){days+=14;tc*=1.3}
   tc*=fuel(s);
-  const ek=G[g].ek*f*s.fluct[g+':'+reg];
+  const ek=G[g].ek*f*s.fluct[g+':'+reg]*((s.svc||[]).some(x=>x.k==='beratung')?.94:1);
   let z=(ZOLL[g][reg]||0);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
   const zoll=ek*z;
   return{ek,zoll,tc,unit:ek+zoll+tc,days:Math.round(days),legs,mode:legs[0].m};
@@ -405,7 +405,7 @@ function mkOrder(s,g,reg,q){
   const f=SUP[g].find(x=>x[0]===reg)[1],qt=quote(s,g,reg,f);
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs};
 }
-const personal=s=>Math.round(7000*CITY[s.city].lohn);
+const personal=s=>Math.round(7000*CITY[s.city].lohn*(s.itDone?.9:1));
 const fixCost=s=>s.zweig==='dienst'?dFix(s):s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
@@ -541,15 +541,15 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 const NICON={karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
-bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
+bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
 auftraege:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/>',
 team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>'};
-const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['bilanz','Bilanz'],['news','Nachrichten']],
+const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['dienste','Dienstleister'],['bilanz','Bilanz'],['news','Nachrichten']],
 dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
 const homeTab=()=>isD()?'buero':'laden';
 function buildNav(){$('#navmain').innerHTML=(NAV[S.zweig]||NAV.handel).map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
@@ -592,6 +592,20 @@ function render(){
       <div class="order"><input id="q-${r}" type="number" min="1" step="1" value="${QTY[selGood+r]||(selGood==='phone'?20:10)}" aria-label="Menge"><button class="go" data-buy="${r}">Bestellen</button><span class="num" id="sum-${r}"></span></div></div>`).join('')+
     `</div><div class="mapslot" id="mslot"></div></div>`;
     for(const {r} of list)updSum(r);
+  }else if(tab==='dienste'){
+    const sv=S.svc||[],agency=k=>RIVAL_N[{marketing:1,it:3,beratung:0}[k]];
+    const card=(k,t,price,txt,act,ctrl)=>`<div class="card"><div class="gh"><b>${t}</b><span class="tag">${esc(agency(k))}</span></div><p class="m" style="margin:6px 0">${txt}</p><div class="kv"><span>Preis</span><span>${eur.format(price)}</span></div>${act}${ctrl}</div>`;
+    const mk=sv.filter(x=>x.k==='marketing'),bt=sv.find(x=>x.k==='beratung');
+    p.innerHTML=`<p class="m" style="max-width:760px">Auch Händler brauchen Dienstleister. Diese Agenturen arbeiten für Firmen wie deine – genau so eine Agentur kannst du im Zweig Dienstleistungen selbst führen.</p><div class="sgrid">`+
+    card('marketing','Werbekampagne',6000,'Eine Kampagne für eine Ware: 30 % mehr Nachfrage für zwei Monate.',
+      mk.length?`<div class="kv" style="margin-top:4px">${mk.map(x=>`<span>${G[x.g].n}</span><span class="pos">läuft bis ${dstr(x.until)}</span>`).join('')}</div>`:'',
+      `<div class="btnrow"><select id="svcg" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${GK.filter(g=>!mk.some(x=>x.g===g)).map(g=>`<option value="${g}">${G[g].n}</option>`).join('')}</select><button data-svc="marketing" ${S.money<6000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
+    card('it','Kassen- und Lagersoftware',9000,'Einmal eingerichtet, spart sie dauerhaft 10 % der Personalkosten.',
+      S.itDone?'<p class="pos" style="margin:6px 0 0">Ist eingerichtet und spart jeden Monat.</p>':'',
+      S.itDone?'':`<div class="btnrow"><button data-svc="it" ${S.money<9000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
+    card('beratung','Einkaufsberatung',7500,'Berater verhandeln mit deinen Lieferanten: 6 % günstigere Einkaufspreise für drei Monate.',
+      bt?`<p class="pos" style="margin:6px 0 0">Läuft bis ${dstr(bt.until)}.</p>`:'',
+      bt?'':`<div class="btnrow"><button data-svc="beratung" ${S.money<7500?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+`</div>`;
   }else if(tab==='lief'){
     p.innerHTML=`<div class="mapslot tall" id="mslot"></div><div class="h2row"><h2>${S.orders.length} ${S.orders.length===1?'Lieferung':'Lieferungen'} unterwegs</h2></div>${shipCards()}`;
   }else if(tab==='bilanz'){
@@ -627,6 +641,11 @@ $('#pane').addEventListener('click',e=>{
     const o=mkOrder(S,selGood,r,q);if(o.cost>S.money)return;S.money-=o.cost;S.orders.push(o);S.mon.buy+=o.cost;
     news(`Bestellt: ${nf.format(q)} × ${G[selGood].n} aus ${REG[r][0]} für ${eur.format(o.cost)}. Ankunft in ${o.days} Tagen.`);
     hlSup=r;render();drawRoutes();drawMarks();hud();save(true);return}
+  if(b.dataset.svc){const k=b.dataset.svc,d=Math.floor(S.day),pr={marketing:6000,it:9000,beratung:7500}[k];if(S.money<pr)return;S.svc=S.svc||[];
+    if(k==='marketing'){const g=$('#svcg').value;if(!g)return;S.svc.push({k,g,until:d+60});news(`Werbekampagne für ${G[g].n} gebucht. Die Nachfrage steigt zwei Monate lang um 30 %.`)}
+    else if(k==='it'){if(S.itDone)return;S.itDone=true;news('Kassen- und Lagersoftware eingerichtet. Die Personalkosten sinken um 10 %.')}
+    else{if(S.svc.some(x=>x.k==='beratung'))return;S.svc.push({k,until:d+90});news('Einkaufsberatung gebucht. Drei Monate lang kaufst du 6 % günstiger ein.')}
+    S.money-=pr;S.mon.cogs+=pr;lastSig='';render();hud();save(true);return}
   if(b.id==='newgame'){openSetup(true);return}
   if(b.id==='slotsbtn'){showSlots();return}
   if(b.id==='loanUp'){S.loan+=20000;S.money+=20000;news('Kredit über 20.000 € aufgenommen.');render();hud();return}
@@ -652,6 +671,7 @@ const EVENTS=[
 const EV_H=['suez','oil','eco','launch','zoll'],EV_D=['digital','fachkraft'];
 function dayTick(){
   if(isD()){dDay();return}
+  if(S.svc&&S.svc.length){const d=Math.floor(S.day);for(const x of [...S.svc])if(x.until<=d){S.svc=S.svc.filter(y=>y!==x);news(x.k==='marketing'?`Die Kampagne für ${G[x.g].n} ist vorbei. Die Nachfrage normalisiert sich.`:'Die Einkaufsberatung ist abgeschlossen. Ab jetzt gelten wieder die normalen Einkaufspreise.')}}
   for(const g of GK){
     S.acc[g]+=demand(S,g)/30;
     const n=Math.min(S.stock[g],Math.floor(S.acc[g]));
@@ -672,8 +692,8 @@ function monthEnd(d){
   if(isD())dMonth();
   for(const k in S.fluct){const g=k.split(':')[0],sd=G[g].s*1.5;S.fluct[k]=Math.min(1+sd,Math.max(1-sd,S.fluct[k]*(1+(Math.random()-.5)*sd)))}
   S.ev=S.ev.map(e=>({...e,left:e.left-1})).filter(e=>{if(e.left<=0){news('Vorbei: '+EVENTS.find(x=>x.id===e.id).t.split(':')[0]+'.');return false}return true});
-  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isD()?!EV_H.includes(e.id):!EV_D.includes(e.id)));const e=pool[Math.floor(Math.random()*pool.length)];
-    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t)}}
+  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isD()?true:!EV_D.includes(e.id)));const e=pool[Math.floor(Math.random()*pool.length)];
+    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if(isD()&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
   if(S.money<-20000){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
   save(true);
@@ -694,6 +714,14 @@ const LEVELS=[{n:'Startup-Agentur'},
  {n:'Beratungshaus',req:{ruf:60,stamm:4,ums:250000,team:5},un:'IT-Wartungsverträge mit festen monatlichen Einnahmen und eine zweite Niederlassung in einer anderen Stadt.'},
  {n:'Dienstleistungskonzern',req:{ruf:80,stamm:6,ums:800000,team:9,branch:1},un:'Kunden auf der ganzen Welt und die größten Ausschreibungen.'}];
 const lvl=s=>s.level||1;
+const ZW={handel:'Handel',industrie:'Industrie (Rohstoffe)',produktion:'Produktion',logistik:'Logistik',finanzen:'Finanzen',fe:'Forschung & Entwicklung'};
+const IND2ZW={Hotellerie:'handel',Logistik:'logistik','Möbel':'produktion',Software:'fe',Bauwesen:'industrie',Lebensmittel:'produktion',Mode:'handel',Finanzen:'finanzen',Gesundheit:'fe',Autohandel:'handel',Energie:'industrie',Onlinehandel:'handel'};
+const SHOCK={suez:{logistik:-.18,handel:-.06},oil:{logistik:-.12,industrie:-.06},eco:{handel:.15},launch:{handel:.1,fe:.1},zoll:{handel:-.12,produktion:-.06},recession:{handel:-.1,industrie:-.1,produktion:-.1,logistik:-.1,finanzen:-.1,fe:-.05},digital:{fe:.12},energy:{industrie:-.12,produktion:-.08}};
+const zwOf=cl=>IND2ZW[cl.ind]||'handel';
+const ecoOf=(s,k)=>(s.eco&&s.eco[k])||1;
+const ecoCl=(s,cl)=>ecoOf(s,zwOf(cl));
+function dShock(id){if(!S.eco)S.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));for(const[k,v]of Object.entries(SHOCK[id]||{}))S.eco[k]=Math.min(1.4,Math.max(.6,S.eco[k]+v))}
+function ecoTxt(v){return v>=1.12?['Aufschwung','pos','▲']:v<=.88?['Krise','neg','▼']:['stabil','','●']}
 const offices=s=>[CITY[s.city].c].concat(s.branch?[CITY[s.branch.city].c]:[]);
 const nearOff=(s,c)=>offices(s).reduce((b,o)=>hav(o,c)<hav(b,c)?o:b);
 const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+c.share,0);
@@ -731,19 +759,21 @@ function freshDienst(cfg){
 const dCl=id=>S.clients.find(c=>c.id===id);
 const dKm=cl=>hav(CITY[S.city].c,cl.c);
 function dTravel(s,cl,art){if(art==='it'||art==='personal')return 0;const km=hav(nearOff(s,cl.c),cl.c);return km<60?0:Math.min(2400,Math.round(km*.35/10)*10)}
-function dOffer(s,cl,rush){
+function dOffer(s,cl,rush,fol){
   if(s.offers.length>=8)return;
-  if(!cl){const w=s.clients.map(c=>(c.lost>s.day?0:1+c.ok*2+(c.stamm?3:0))*(s.trend&&c.reg===s.trend.reg?4:1));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
+  if(!cl){const w=s.clients.map(c=>(c.lost>s.day?0:1+c.ok*2+(c.stamm?3:0))*(s.trend&&c.reg===s.trend.reg?4:1)*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
   const AKS=aks(s);const ws=AKS.map(a=>{let w=Math.pow(ART[a].ref/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
   let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AKS[0];for(let i=0;i<AKS.length;i++){t-=ws[i];if(t<=0){art=AKS[i];break}}
   if(rush&&art==='personal')art='marketing';
+  {const e=ecoCl(s,cl);if(!rush&&!fol){if(e<.88&&Math.random()<.5)art='beratung';else if(e>1.12&&Math.random()<.4)art=pick(['marketing',aks(s).includes('personal')?'personal':'marketing'])}}
+  if(fol)art=fol.art;
   if(s.trend&&cl.reg===s.trend.reg&&Math.random()<.7)art=s.trend.art;
   if(art==='personal'){const pos=pick([1,1,2,2,3]),fee=Math.round(s.rates.personal*(cl.stamm?1.05:1)*(s.trend&&cl.reg===s.trend.reg?1.2:1)/100)*100;
     s.offers.push({id:s.nextId++,cl:cl.id,art,kind:'personal',pos,fee,hours:0,honorar:pos*fee,frist:25+pos*8,exp:Math.floor(s.day)+6,reise:0});return}
   const sizes=s.ruf>60?[40,60,80,120,160,200]:s.ruf>35?[24,40,60,80,120]:[24,40,60,80];
-  const hours=rush?pick([16,20,24]):pick(sizes),need=Math.ceil(hours/HPD);
-  const rate=s.rates[art]*(cl.stamm?1.05:1)*(s.trend&&cl.reg===s.trend.reg?1.2:1);
-  s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate*(rush?2:1)),frist:rush?need+1:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+(rush?1:6),reise:dTravel(s,cl,art),rush:!!rush});
+  const hours=rush?pick([16,20,24]):fol?Math.round(pick(sizes)*1.5/8)*8:pick(sizes),need=Math.ceil(hours/HPD);
+  const rate=s.rates[art]*(cl.stamm?1.05:1)*(s.trend&&cl.reg===s.trend.reg?1.2:1)*Math.min(1.12,Math.max(.9,ecoCl(s,cl)));
+  s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate*(rush?2:1)),frist:rush?need+1:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+(rush?1:6),reise:dTravel(s,cl,art),rush:!!rush,fol:fol?fol.why:''});
   if(rush)news(`Eilauftrag von ${cl.n}: doppeltes Honorar, aber nur ${need+1} Tage Zeit. Die Anfrage gilt nur einen Tag!`);
 }
 function dDay(){
@@ -753,6 +783,8 @@ function dDay(){
   if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
   if(!s.ask)s.ask=[];
+  if(!s.eco)s.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
+  for(const f of [...(s.follow||[])])if(f.day<=d){s.follow=s.follow.filter(x=>x!==f);const cl=dCl(f.cl);if(cl){const n=s.offers.length;dOffer(s,cl,false,f);if(s.offers.length>n)news(`${cl.n} meldet sich wieder: ${f.why} Ein größerer Folgeauftrag wartet.`)}}
   dWorld(s,d);
   dGrow(s,d);
   dEvents(d);
@@ -794,6 +826,7 @@ function dDay(){
       s.projects=s.projects.filter(x=>x!==p);
       if(late)news(`${cl.n}: ${ART[p.art].n}-Auftrag verspätet abgeschlossen. 20 % Abzug, der Ruf leidet.`);
       else{cl.ok+=Q.ok;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${eur.format(amt)} werden in 14 Tagen bezahlt.`);
+        dStory(s,cl,p,d);
         if(p.q==='g'&&Math.random()<.3){dOffer(s,cl);news(`${cl.n} ist von der gründlichen Arbeit begeistert und hat gleich einen Folgeauftrag.`)}
         if(cl.ok>=2&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und schickt öfter Aufträge.`);
           if(!s.goal5&&s.clients.filter(c=>c.stamm).length>=5){s.goal5=true;news('Ziel erreicht: 5 Stammkunden! Deine Agentur hat sich einen Namen gemacht.')}}}
@@ -809,7 +842,9 @@ function dDay(){
     s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r);
   }
 }
-function dMonth(){if(Math.random()<.5||!S.apps.length)dApplicants(S)}
+function dMonth(){if(Math.random()<.5||!S.apps.length)dApplicants(S);
+  if(!S.eco)S.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
+  for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen investieren wieder und buchen mehr.':b==='Krise'?'Krise. Die Firmen dort brauchen jetzt vor allem Beratung.':'Die Lage beruhigt sich wieder.'}`)}}
 /* Dienstleistungen: Überraschungen während der Aufträge */
 function dEvents(d){
   const s=S;
@@ -951,6 +986,15 @@ function dGrow(s,d){
     if(alt){c.emp=alt.id;news(`${alt.name} übernimmt den Wartungsvertrag von ${cl.n}.`)}else{s.contracts=s.contracts.filter(x=>x!==c);news(`${cl.n} kündigt den Wartungsvertrag: Niemand mit IT-Wissen ist mehr im Team.`)}}}
   if(s.contracts.length&&Math.random()<.02){const c=pick(s.contracts);s.ask.push({t:'incident',cid:c.id})}
 }
+function dStory(s,cl,p,d){
+  const z=zwOf(cl),e=ecoOf(s,z);let txt='',next=null,why='';
+  if(p.art==='marketing'&&['handel','produktion'].includes(z)){txt=`Dank deiner Kampagne verkauft ${cl.n} spürbar mehr.`;why='Die Kampagne hat gewirkt, jetzt soll ein neuer Markt erobert werden.';next='marketing'}
+  else if(p.art==='it'&&['logistik','finanzen','handel'].includes(z)){txt=`${cl.n} arbeitet mit der neuen IT schneller${z==='logistik'?' und liefert pünktlicher':''}.`;why='Die neue IT läuft, jetzt sollen weitere Standorte folgen.';next=pick(['it','beratung'])}
+  else if(p.art==='beratung'&&e<.95){txt=`${cl.n} findet mit deiner Beratung einen Weg aus der schwierigen Lage in der Branche ${ZW[z]}.`;why='Die Sanierung greift, jetzt geht es um Wachstum.';next=pick(['beratung','marketing']);s.ruf=Math.min(100,s.ruf+2);s.eco[z]=Math.min(1.4,s.eco[z]+.02)}
+  else if(p.art==='beratung'){txt=`${cl.n} setzt deine Empfehlungen um und spart Kosten.`;why='Die Empfehlungen haben sich bezahlt gemacht.';next=Math.random()<.5?'beratung':null}
+  if(!txt)return;cl.grow=(cl.grow||0)+1;news(txt);
+  if(next&&Math.random()<.55){(s.follow=s.follow||[]).push({cl:cl.id,day:d+15+Math.floor(Math.random()*20),art:next,why})}
+}
 const tripDur=km=>Math.max(.6,km/900);
 const dFix=s=>s.miete*(s.big?2.2:1)+(s.branch?s.branch.rent:0)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
 const DQ={x:{n:'Schnell',f:.8,ruf:1,ok:.5,t:'20 % weniger Aufwand und schneller fertig, aber der Kunde ist nur mäßig zufrieden (kaum Ruf).'},s:{n:'Standard',f:1,ruf:3,ok:1,t:'So wie vereinbart.'},g:{n:'Gründlich',f:1.25,ruf:5,ok:1.5,t:'25 % mehr Aufwand, dafür mehr Ruf, schneller Stammkunde und oft ein Folgeauftrag.'}};
@@ -986,6 +1030,9 @@ function renderDienst(p){
       <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen)</small></div></div>
     ${S.trend?`<div class="card" style="border:2px solid var(--acc);margin-bottom:16px"><b>Trend: ${esc(S.trend.n)}</b><div style="font-size:14px;color:var(--mute)">${esc(S.trend.t)} Honorar dort +20 %, bis ${dstr(S.trend.until)}.</div></div>`:''}
     ${(()=>{const L=LEVELS[lvl(S)-1],N=LEVELS[lvl(S)];return`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Unternehmensstufe: ${esc(L.n)}</b><span class="tag">Stufe ${lvl(S)} von ${LEVELS.length}</span></div>${N?`<div style="font-size:14px;color:var(--mute);margin:4px 0 8px">Nächste Stufe: <b style="color:var(--ink)">${esc(N.n)}</b> · ${esc(N.un)}</div><div class="kv">${dReq(S,N).map(x=>`<span>${x.ok?'✓':'○'} ${x.n}</span><span class="${x.ok?'pos':''}">${x.u?eur.format(x.v):x.v} von ${x.u?eur.format(x.z):x.z}</span>`).join('')}</div>`:'<div style="font-size:14px;color:var(--mute);margin-top:4px">Höchste Stufe erreicht. Gratulation!</div>'}</div>`})()}
+    <div class="card" style="margin-bottom:16px"><div class="gh"><b>Wirtschaftslage deiner Kunden</b><span class="tag">die anderen Zweige</span></div>
+      <p class="m" style="margin:4px 0 8px">Deine Kunden sind Händler, Industrie, Produzenten, Spediteure, Banken und Forscher. Läuft eine Branche gut, buchen sie mehr und zahlen besser. In der Krise brauchen sie vor allem Beratung.</p>
+      <div class="kv">${Object.keys(ZW).map(k=>{const v=ecoOf(S,k),[t,c,a]=ecoTxt(v);return`<span>${ZW[k]} <small style="color:var(--mute)">· ${S.clients.filter(x=>zwOf(x)===k).length} Kunden</small></span><span class="${c}">${a} ${t} · ${v>=1?'+':'−'}${Math.abs(Math.round((v-1)*100))} %</span>`}).join('')}</div></div>
     <div class="ggrid">
       <div class="gcard"><b>Ruf</b><div class="st num">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Pünktliche Arbeit hebt den Ruf, Verspätungen senken ihn. Mehr Ruf bringt mehr und größere Aufträge.</div></div>
       <div class="gcard"><b>Stammkunden</b><div class="st num">${stamm} <small>von 5 (Ziel)</small></div><div class="m2">Ein Kunde wird Stammkunde nach zwei pünktlichen Aufträgen. Stammkunden fragen öfter an und zahlen 5 % mehr.</div></div>
@@ -1009,7 +1056,7 @@ function renderDienst(p){
     <h2 ${tend?'style="margin-top:20px"':''}>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
     (S.offers.length?S.offers.map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id,neg=dNeg===o.id;
       return`<div class="card${hlCl===cl.id||acc||neg?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}${o.won?' <span class="tag" style="background:#123540;color:#fff">Pitch gewonnen</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
-      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>
+      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>${o.fol?`<div style="font-size:13px;margin-top:2px"><b>Folgeauftrag:</b> ${esc(o.fol)}</div>`:''}${(()=>{const[t,c]=ecoTxt(ecoCl(S,cl));return t==='stabil'?'':`<div class="${c}" style="font-size:13px;margin-top:2px">Branche ${ZW[zwOf(cl)]} in ${t==='Krise'?'der Krise':'Aufschwung'}</div>`})()}
       <div class="kv" style="margin-top:6px">${o.kind==='personal'?`<span>Offene Stellen</span><span>${o.pos}</span><span>Provision je Vermittlung</span><span>${eur.format(o.fee)}</span><span>Zeit für die Suche</span><span>${o.frist} Tage</span>`:o.kind==='wartung'?`<span>Monatliche Pauschale</span><span>${eur.format(o.fee)}</span><span>Aufwand</span><span>25 % einer IT-Kraft, dauerhaft</span><span>Laufzeit</span><span>bis zur Kündigung</span>`:`<span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span>`}</div>
       ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">${o.kind==='wartung'?'Wer betreut den Vertrag? (die erste Auswahl zählt)':o.kind==='personal'?'Wer sucht die Leute?':'Wer arbeitet daran?'}</div>${picks(o.art)}
         ${o.kind?'':`<div style="margin-top:10px;font-weight:700;font-size:14px">Wie gründlich?</div><div class="goods" style="margin:6px 0 0">${Object.entries(DQ).map(([k,q])=>`<button data-qual="${k}" aria-pressed="${dQual===k}">${q.n}</button>`).join('')}</div>
