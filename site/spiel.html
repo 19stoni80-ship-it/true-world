@@ -671,7 +671,7 @@ function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
   const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
     mon:{ums:0,cogs:0,buy:0,sold:{},work:0,cap:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
-    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false};
+    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[]};
   s.team.push(dEmp(s,'marketing',2),dEmp(s,'it',2));
   const used=new Set(),hq=c.c;
   const cand=CL_CITIES.map(x=>({x,w:(x[3]?2:1)/(1+hav(hq,x[1])/500)}));
@@ -689,15 +689,16 @@ function freshDienst(cfg){
 const dCl=id=>S.clients.find(c=>c.id===id);
 const dKm=cl=>hav(CITY[S.city].c,cl.c);
 function dTravel(s,cl,art){if(art==='it')return 0;const km=hav(CITY[s.city].c,cl.c);return km<60?0:Math.min(2400,Math.round(km*.35/10)*10)}
-function dOffer(s,cl){
+function dOffer(s,cl,rush){
   if(s.offers.length>=8)return;
   if(!cl){const w=s.clients.map(c=>1+c.ok*2+(c.stamm?3:0));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
   const ws=AK.map(a=>{let w=Math.pow(ART[a].ref/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
   let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AK[0];for(let i=0;i<AK.length;i++){t-=ws[i];if(t<=0){art=AK[i];break}}
   const sizes=s.ruf>60?[40,60,80,120,160,200]:s.ruf>35?[24,40,60,80,120]:[24,40,60,80];
-  const hours=pick(sizes),need=Math.ceil(hours/HPD);
+  const hours=rush?pick([16,20,24]):pick(sizes),need=Math.ceil(hours/HPD);
   const rate=s.rates[art]*(cl.stamm?1.05:1);
-  s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate),frist:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+6,reise:dTravel(s,cl,art)});
+  s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate*(rush?2:1)),frist:rush?need+1:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+(rush?1:6),reise:dTravel(s,cl,art),rush:!!rush});
+  if(rush)news(`Eilauftrag von ${cl.n}: doppeltes Honorar, aber nur ${need+1} Tage Zeit. Die Anfrage gilt nur einen Tag!`);
 }
 function dDay(){
   const s=S,d=Math.floor(s.day);
@@ -705,9 +706,12 @@ function dDay(){
   const rf=AK.reduce((a,k)=>a+Math.pow(ART[k].ref/s.rates[k],2.5),0)/AK.length;
   if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
+  if(!s.ask)s.ask=[];
+  dEvents(d);
   s.offers=s.offers.filter(o=>o.exp>=d);
   for(const e of s.team){
     s.mon.cap+=HPD;
+    if(e.sickUntil>d&&!e.sub)continue;
     const ps=s.projects.filter(p=>p.team.includes(e.id));if(!ps.length)continue;
     s.mon.work+=HPD;
     for(const p of ps)p.done+=HPD*PROD[e.skill]*(e.art===p.art?1:.5)/ps.length;
@@ -716,7 +720,7 @@ function dDay(){
     const cl=dCl(p.cl);
     if(p.done>=p.hours){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
-      s.recv.push({amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
+      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
       s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:3+(senior?1:0))));
       s.projects=s.projects.filter(x=>x!==p);
@@ -729,9 +733,65 @@ function dDay(){
       news(`${cl.n} hat den ${ART[p.art].n}-Auftrag entzogen, weil er viel zu spät dran war. Kein Honorar, der Ruf sinkt deutlich.`);
     }
   }
-  const due=s.recv.filter(r=>r.due<=d);if(due.length){for(const r of due)s.money+=r.amt;s.recv=s.recv.filter(r=>r.due>d)}
+  for(const r of s.recv.filter(r=>r.due<=d&&!r.hold)){
+    if(!r.id)r.id=s.nextId++;
+    if(r.dunned){s.recv=s.recv.filter(x=>x!==r);if(Math.random()<.8){s.money+=r.amt;news(`${r.cl} hat nach der Mahnung bezahlt: ${eur.format(r.amt)}.`)}else news(`${r.cl} zahlt auch nach der Mahnung nicht. ${eur.format(r.amt)} sind verloren.`);continue}
+    if(Math.random()<.07){r.hold=true;s.ask.push({t:'pay',rid:r.id});continue}
+    s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r);
+  }
 }
 function dMonth(){if(Math.random()<.5||!S.apps.length)dApplicants(S)}
+/* Dienstleistungen: Überraschungen während der Aufträge */
+function dEvents(d){
+  const s=S;
+  if(s.projects.length&&Math.random()<.06){
+    const r=Math.random();
+    if(r<.55){const p=pick(s.projects),cl=dCl(p.cl);if(cl&&!p.scoped){p.scoped=true;const add=Math.max(8,Math.round(p.hours*.3/4)*4);
+      s.ask.push({t:'scope',pid:p.id,add,days:Math.ceil(add/HPD)+2})}}
+    else{const busy=s.team.filter(e=>dLoad(e)&&!(e.sickUntil>d));if(busy.length){const e=pick(busy),n=3+Math.floor(Math.random()*5);e.sickUntil=d+n;e.sub=false;
+      s.ask.push({t:'sick',eid:e.id,n})}}
+  }
+  for(const e of s.team)if(e.sickUntil&&e.sickUntil<=d){if(e.sub||e.sickUntil===d)news(`${e.name} ist wieder gesund und zurück im Team.`);e.sickUntil=0;e.sub=false}
+  if(s.offers.length<8&&s.ruf>=15&&Math.random()<.025)dOffer(s,null,true);
+  if((s.ruf>=40||s.clients.some(c=>c.stamm))&&Math.random()<.012){
+    const fan=pick(s.clients.filter(c=>c.ok>0).concat(s.clients.filter(c=>c.stamm)))||pick(s.clients),neu=pick(s.clients.filter(c=>!c.ok))||pick(s.clients);
+    s.ruf=Math.min(100,s.ruf+3);news(`${fan.n} empfiehlt dich weiter: Der Ruf steigt, und ${neu.n} meldet sich mit einer Anfrage.`);dOffer(s,neu);
+  }
+}
+function dAskNext(){
+  if(!isD()||!S.ask||!S.ask.length||S.over)return;
+  if($('#dlg').style.display==='grid'||$('#setup').style.display==='grid')return;
+  const a=S.ask[0],d=Math.floor(S.day);
+  const done=()=>{S.ask.shift();hideDlg();speed=dPrev;syncSpeed();lastSig='';render();drawRoutes();drawMarks();hud();save(true)};
+  const btns=list=>`<div class="act" style="flex-direction:column;align-items:stretch">${list.map(([id,l,sub,go])=>`<button ${go?'class="go"':''} data-ev="${id}" style="text-align:left;padding:10px 14px;min-height:52px"><b>${l}</b>${sub?`<br><small style="font-weight:400;${go?'color:#fff':''}">${sub}</small>`:''}</button>`).join('')}</div>`;
+  let html='',act={};
+  if(a.t==='scope'){
+    const p=S.projects.find(x=>x.id===a.pid);if(!p){S.ask.shift();return}
+    const cl=dCl(p.cl),extra=Math.round(a.add*(p.honorar/p.hours));
+    html=`<h2>Mehraufwand bei ${esc(cl.n)}</h2><p class="sub">Der Kunde möchte beim ${ART[p.art].n}-Auftrag zusätzlich <b>${a.add} Stunden</b>. Die Frist verlängert sich um ${a.days} Tage. Wie reagierst du?</p>`+
+      btns([['pay','Gegen Aufpreis annehmen',`+${eur.format(extra)} Honorar · der Kunde ist etwas verstimmt (Ruf −1)`,true],['free','Ohne Aufpreis dazu machen',`kein Geld, aber Ruf +2 und der Kunde ist dir einen Gefallen schuldig`],['no','Ablehnen','der Auftrag bleibt wie vereinbart · Ruf −2']]);
+    act={pay:()=>{p.hours+=a.add;p.due+=a.days;p.honorar+=extra;S.ruf=Math.max(0,S.ruf-1);news(`${cl.n}: Mehraufwand gegen ${eur.format(extra)} Aufpreis angenommen.`)},
+      free:()=>{p.hours+=a.add;p.due+=a.days;S.ruf=Math.min(100,S.ruf+2);cl.ok+=.5;news(`${cl.n}: Mehraufwand ohne Aufpreis übernommen. Der Kunde ist begeistert.`)},
+      no:()=>{S.ruf=Math.max(0,S.ruf-2);news(`${cl.n}: Mehraufwand abgelehnt.`)}};
+  }else if(a.t==='sick'){
+    const e=S.team.find(x=>x.id===a.eid);if(!e){S.ask.shift();return}
+    const cost=Math.round(a.n*HPD*60/10)*10;
+    html=`<h2>${esc(e.name)} ist krank</h2><p class="sub">${esc(e.name)} fällt für <b>${a.n} Tage</b> aus und arbeitet gerade an ${dLoad(e)} ${dLoad(e)===1?'Auftrag':'Aufträgen'}. Ohne Ersatz geraten Fristen in Gefahr.</p>`+
+      btns([['sub','Freelancer einspringen lassen',`kostet ${eur.format(cost)} · die Arbeit läuft weiter`,true],['wait','Abwarten','kostet nichts · die Aufträge stehen still, solange niemand sonst daran arbeitet']]);
+    act={sub:()=>{if(S.money<cost){news('Zu wenig Geld für einen Freelancer.');return}S.money-=cost;S.mon.cogs+=cost;e.sub=true;news(`Ein Freelancer vertritt ${e.name} für ${a.n} Tage (${eur.format(cost)}).`)},
+      wait:()=>news(`${e.name} ist ${a.n} Tage krank. Die Arbeit ruht.`)};
+  }else if(a.t==='pay'){
+    const r=S.recv.find(x=>x.id===a.rid);if(!r){S.ask.shift();return}
+    html=`<h2>${esc(r.cl)} zahlt nicht</h2><p class="sub">Die Rechnung über <b>${eur.format(r.amt)}</b> ist fällig, aber kein Geld ist eingegangen.</p>`+
+      btns([['dun','Mahnung schicken','in 14 Tagen zahlen die meisten Kunden doch noch · manche nie',true],['ink','Inkassobüro beauftragen',`sofort ${eur.format(Math.round(r.amt*.75))} (75 %) · der Kunde ist verärgert`]]);
+    act={dun:()=>{r.due=d+14;r.dunned=true;r.hold=false;news(`Mahnung an ${r.cl} verschickt.`)},
+      ink:()=>{S.money+=Math.round(r.amt*.75);S.recv=S.recv.filter(x=>x!==r);const c=S.clients.find(x=>x.n===r.cl);if(c){c.ok=Math.max(0,c.ok-1)}news(`Inkasso: ${eur.format(Math.round(r.amt*.75))} von ${r.cl} eingegangen.`)}};
+  }else{S.ask.shift();return}
+  dPrev=speed;speed=0;syncSpeed();
+  showDlg(html);
+  dlgBox.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>{act[b.dataset.ev]();done()}));
+}
+let dPrev=1;
 const dFix=s=>s.miete*(s.big?2.2:1)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
 function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===o.art?1:.5)/(dLoad(e)+1),0);return c?Math.ceil(o.hours/c):null}
 function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
@@ -764,7 +824,7 @@ function renderDienst(p){
   }else if(tab==='auftraege'){
     p.innerHTML=`<div class="split"><div><h2>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
     (S.offers.length?S.offers.map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id;
-      return`<div class="card${hlCl===cl.id||acc?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
+      return`<div class="card${hlCl===cl.id||acc?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
       <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}</div>
       <div class="kv" style="margin-top:6px"><span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span></div>
       ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer arbeitet daran?</div>${S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==o.art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}</label>`).join('')}
@@ -774,7 +834,7 @@ function renderDienst(p){
     `<h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='team'){
     p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${S.cap} Plätzen</small></h2>${S.team.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div>
-      <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span><span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span></div>
+      <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span><span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span>${e.sickUntil>Math.floor(S.day)?`<span>Status</span><span class="neg">krank bis ${dstr(e.sickUntil)}${e.sub?' · Freelancer springt ein':''}</span>`:''}</div>
       <div class="btnrow"><button data-fire="${e.id}">Kündigen …</button></div></div>`).join('')}
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div></div>
       <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${AK.map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(ART[a].ref)}</span></div><div class="price"><button data-rate="${a}" data-d="-5" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="5" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">€ pro Stunde</span></div>`).join('')}</div>
@@ -844,7 +904,7 @@ function frame(now){
   for(let i=0;i<4;i++)vb[i]+=(vbT[i]-vb[i])*Math.min(1,dt*6);
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
   drawVehicles();
-  if(now-uiT>500){uiT=now;hud();drawMarks();
+  if(now-uiT>500){uiT=now;hud();drawMarks();dAskNext();
     const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length;
     if(sig!==lastSig&&!pdown&&!(a&&a.tagName==='INPUT'&&$('#pane').contains(a))){lastSig=sig;render()}
     if(toastT&&now-toastT>9000){$('#toast').style.display='none';toastT=0}}
