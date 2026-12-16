@@ -665,7 +665,7 @@ const LN=['Huber','Gruber','Bauer','Wagner','Müller','Pichler','Steiner','Moser
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const isD=()=>S&&S.zweig==='dienst';
 const dSal=(s,skill)=>Math.round(4500*SKF[skill]*CITY[s.city].lohn/50)*50;
-function dEmp(s,art,skill){return{id:s.nextId++,name:pick(FN)+' '+pick(LN),art,skill,sal:dSal(s,skill)}}
+function dEmp(s,art,skill){return{id:s.nextId++,name:pick(FN)+' '+pick(LN),art,skill,sal:dSal(s,skill),xp:0,mood:70}}
 function dApplicants(s){const n=evOn(s,'fachkraft')?1:3;s.apps=[];for(let i=0;i<n;i++){const r=Math.random(),sk=r<.35?1:r<.85?2:3;const e=dEmp(s,pick(AK),sk);if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;s.apps.push(e)}}
 function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
@@ -711,11 +711,17 @@ function dDay(){
   s.offers=s.offers.filter(o=>o.exp>=d);
   for(const e of s.team){
     s.mon.cap+=HPD;
-    if(e.sickUntil>d&&!e.sub)continue;
-    const ps=s.projects.filter(p=>p.team.includes(e.id));if(!ps.length)continue;
+    const ps=s.projects.filter(p=>p.team.includes(e.id)),n=ps.length;
+    let dm=n>=3?-.9:n===2?-.25:n===1?.2:-.35;if(e.sal<dSal(s,e.skill)*.95)dm-=.1;e.mood=Math.max(0,Math.min(100,moodOf(e)+dm));
+    if(awayOf(e,d)||!n)continue;
     s.mon.work+=HPD;
-    for(const p of ps)p.done+=HPD*PROD[e.skill]*(e.art===p.art?1:.5)/ps.length;
+    for(const p of ps){p.done+=HPD*dP(e,p.art)/n;if(!p.pitch&&(e.art===p.art||e.art2===p.art))e.xp=(e.xp||0)+HPD/n}
+    if(e.skill<3&&(e.xp||0)>=XPN[e.skill]){e.skill++;e.xp=0;s.ask.push({t:'promo',eid:e.id})}
   }
+  for(const e of [...s.team])if(moodOf(e)<20&&!(e.trainUntil>d)&&Math.random()<.015){
+    s.team=s.team.filter(x=>x!==e);for(const p of s.projects)p.team=p.team.filter(id=>id!==e.id);
+    news(`${e.name} hat frustriert gekündigt. Zu viel Arbeit, zu wenig Anerkennung.`)}
+  for(const e of s.team)if(e.trainUntil&&e.trainUntil<=d){news(`${e.name} ist von der Weiterbildung zurück${e.trainArt?' und kann jetzt auch '+ART[e.trainArt].n:''}.`);if(e.trainArt)e.art2=e.trainArt;e.trainUntil=0;e.trainArt=null}
   if(!s.tenders)s.tenders=[];
   for(const p of [...s.projects]){
     const cl=dCl(p.cl);
@@ -756,11 +762,12 @@ function dEvents(d){
     const r=Math.random();
     if(r<.55){const p=pick(s.projects.filter(x=>!x.pitch).length?s.projects.filter(x=>!x.pitch):[{scoped:1}]),cl=dCl(p.cl);if(cl&&!p.scoped){p.scoped=true;const add=Math.max(8,Math.round(p.hours*.3/4)*4);
       s.ask.push({t:'scope',pid:p.id,add,days:Math.ceil(add/HPD)+2})}}
-    else{const busy=s.team.filter(e=>dLoad(e)&&!(e.sickUntil>d));if(busy.length){const e=pick(busy),n=3+Math.floor(Math.random()*5);e.sickUntil=d+n;e.sub=false;
+    else{const busy=s.team.filter(e=>dLoad(e)&&!awayOf(e,d));if(busy.length){const low=busy.filter(e=>moodOf(e)<35),e=pick(low.length&&Math.random()<.6?low:busy),n=3+Math.floor(Math.random()*5);e.sickUntil=d+n;e.sub=false;
       s.ask.push({t:'sick',eid:e.id,n})}}
   }
   for(const e of s.team)if(e.sickUntil&&e.sickUntil<=d){if(e.sub||e.sickUntil===d)news(`${e.name} ist wieder gesund und zurück im Team.`);e.sickUntil=0;e.sub=false}
   if(s.offers.length<8&&s.ruf>=15&&Math.random()<.025)dOffer(s,null,true);
+  {const good=s.team.filter(e=>e.skill>=2&&!e.poached);if(good.length&&Math.random()<.012){const e=pick(good.filter(x=>x.skill===3).length&&Math.random()<.6?good.filter(x=>x.skill===3):good);e.poached=true;s.ask.push({t:'poach',eid:e.id})}}
   if(!s.tenders)s.tenders=[];
   s.tenders=s.tenders.filter(t=>t.exp>=d||s.projects.some(p=>p.pitch===t.id));
   if(s.ruf>=25&&s.tenders.length<2&&Math.random()<.035){
@@ -795,6 +802,23 @@ function dAskNext(){
       btns([['sub','Freelancer einspringen lassen',`kostet ${eur.format(cost)} · die Arbeit läuft weiter`,true],['wait','Abwarten','kostet nichts · die Aufträge stehen still, solange niemand sonst daran arbeitet']]);
     act={sub:()=>{if(S.money<cost){news('Zu wenig Geld für einen Freelancer.');return}S.money-=cost;S.mon.cogs+=cost;e.sub=true;news(`Ein Freelancer vertritt ${e.name} für ${a.n} Tage (${eur.format(cost)}).`)},
       wait:()=>news(`${e.name} ist ${a.n} Tage krank. Die Arbeit ruht.`)};
+  }else if(a.t==='promo'){
+    const e=S.team.find(x=>x.id===a.eid);if(!e){S.ask.shift();return}
+    const neu=dSal(S,e.skill);
+    html=`<h2>${esc(e.name)} ist jetzt ${SKN[e.skill]}</h2><p class="sub">Mit genug Erfahrung im Fachgebiet ${ART[e.art].n} arbeitet ${esc(e.name)} jetzt schneller. Dafür wünscht sich ${esc(e.name.split(' ')[0])} ein höheres Gehalt: <b>${eur.format(neu)}</b> statt ${eur.format(e.sal)} im Monat.</p>`+
+      btns([['yes','Gehalt erhöhen',`${eur.format(neu)} pro Monat · Zufriedenheit +20`,true],['half','Halbe Erhöhung',`${eur.format(Math.round((e.sal+neu)/2/50)*50)} · Zufriedenheit +5`],['no','Ablehnen','kein Mehrgehalt · Zufriedenheit −30, Kündigungsgefahr']]);
+    act={yes:()=>{e.sal=neu;e.mood=Math.min(100,moodOf(e)+20);news(`${e.name} wurde befördert und verdient jetzt ${eur.format(neu)}.`)},
+      half:()=>{e.sal=Math.round((e.sal+neu)/2/50)*50;e.mood=Math.min(100,moodOf(e)+5);news(`${e.name} bekommt eine halbe Gehaltserhöhung.`)},
+      no:()=>{e.mood=Math.max(0,moodOf(e)-30);news(`${e.name} ist enttäuscht, dass die Beförderung nichts am Gehalt ändert.`)}};
+  }else if(a.t==='poach'){
+    const e=S.team.find(x=>x.id===a.eid);if(!e){S.ask.shift();return}
+    const raise=Math.round(e.sal*1.15/50)*50,bonus=Math.round(e.sal*.8/50)*50,stay=Math.min(.9,.35+moodOf(e)/150);
+    html=`<h2>Abwerbeversuch</h2><p class="sub">Eine Konkurrenz-Agentur bietet ${esc(e.name)} (${SKN[e.skill]}, ${ART[e.art].n}) 20 % mehr Gehalt. Was tust du?</p>`+
+      btns([['raise','Gehalt erhöhen',`${eur.format(raise)} pro Monat · bleibt sicher`,true],['bonus','Einmaliger Bonus',`${eur.format(bonus)} · bleibt mit etwa ${Math.round(Math.min(.95,stay+.3)*100)} % Wahrscheinlichkeit`],['go','Nichts tun',`bleibt nur mit etwa ${Math.round(stay*100)} % Wahrscheinlichkeit (je zufriedener, desto eher)`]]);
+    const leave=()=>{S.team=S.team.filter(x=>x!==e);for(const p of S.projects)p.team=p.team.filter(id=>id!==e.id);news(`${e.name} wechselt zur Konkurrenz. Laufende Aufträge brauchen jetzt jemand anderen.`)};
+    act={raise:()=>{e.sal=raise;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} bleibt – mit ${eur.format(raise)} Gehalt.`)},
+      bonus:()=>{S.money-=bonus;S.mon.cogs+=bonus;if(Math.random()<Math.min(.95,stay+.3)){e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} nimmt den Bonus und bleibt.`)}else leave()},
+      go:()=>{if(Math.random()<stay)news(`${e.name} lehnt das Angebot der Konkurrenz ab und bleibt bei dir.`);else leave()}};
   }else if(a.t==='pay'){
     const r=S.recv.find(x=>x.id===a.rid);if(!r){S.ask.shift();return}
     html=`<h2>${esc(r.cl)} zahlt nicht</h2><p class="sub">Die Rechnung über <b>${eur.format(r.amt)}</b> ist fällig, aber kein Geld ist eingegangen.</p>`+
@@ -807,16 +831,21 @@ function dAskNext(){
   dlgBox.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>{act[b.dataset.ev]();done()}));
 }
 let dPrev=1;
+const XPN={1:240,2:560};
+const moodOf=e=>e.mood??70;
+const moodName=m=>m>=75?'begeistert':m>=50?'zufrieden':m>=30?'genervt':'frustriert';
+const awayOf=(e,d)=>(e.sickUntil>d&&!e.sub)||e.trainUntil>d;
+function dP(e,art){return PROD[e.skill]*(e.art===art?1:e.art2===art?.85:.5)*(moodOf(e)<35?.8:1)}
 const dFix=s=>s.miete*(s.big?2.2:1)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
 const DQ={x:{n:'Schnell',f:.8,ruf:1,ok:.5,t:'20 % weniger Aufwand und schneller fertig, aber der Kunde ist nur mäßig zufrieden (kaum Ruf).'},s:{n:'Standard',f:1,ruf:3,ok:1,t:'So wie vereinbart.'},g:{n:'Gründlich',f:1.25,ruf:5,ok:1.5,t:'25 % mehr Aufwand, dafür mehr Ruf, schneller Stammkunde und oft ein Folgeauftrag.'}};
-let dQual='s',dNeg=null;
+let dQual='s',dNeg=null,dTrain=null;
 const effOf=p=>p.eff||p.hours;
-function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===o.art?1:.5)/(dLoad(e)+1),0);return c?Math.ceil(o.hours*DQ[dQual].f/c):null}
+function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*dP(e,o.art)/(dLoad(e)+1),0);return c?Math.ceil(o.hours*DQ[dQual].f/c):null}
 function dNegChance(o){const cl=dCl(o.cl);return Math.max(.15,Math.min(.85,.4+S.ruf/250+(cl.stamm?.2:0)+cl.ok*.05))}
-function dPitchChance(t){let c=.18+S.ruf/220-t.comp*.04;for(const id of dSel){const e=S.team.find(x=>x.id===id);if(!e)continue;c+=(e.skill===3?.1:e.skill===2?.05:.02)+(e.art===t.art?.06:0)}return Math.max(.08,Math.min(.85,c))}
+function dPitchChance(t){let c=.18+S.ruf/220-t.comp*.04;for(const id of dSel){const e=S.team.find(x=>x.id===id);if(!e)continue;c+=(e.skill===3?.1:e.skill===2?.05:.02)+(e.art===t.art||e.art2===t.art?.06:0)}return Math.max(.08,Math.min(.85,c))}
 function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
 let dAcc=null;const dSel=new Set();let hlCl=null;
-function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===p.art?1:.5)/Math.max(1,dLoad(e)),0);return per?Math.ceil((effOf(p)-p.done)/per):null}
+function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+(awayOf(e,Math.floor(S.day))?0:HPD*dP(e,p.art))/Math.max(1,dLoad(e)),0);return per?Math.ceil((effOf(p)-p.done)/per):null}
 function dProjCards(){
   if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
   return`<div class="sgrid">${S.projects.map(p=>{const cl=dCl(p.cl),f=Math.min(1,p.done/effOf(p)),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
@@ -843,7 +872,7 @@ function renderDienst(p){
     <div class="h2row"><h2>Laufende Aufträge</h2><button class="linkbtn" data-go="auftraege">Alle Aufträge</button></div>${dProjCards()}`;
   }else if(tab==='auftraege'){
     const btnA='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
-    const picks=art=>S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}${e.sickUntil>Math.floor(S.day)?' <span class="tag neg">krank</span>':''}</label>`).join('');
+    const picks=art=>S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==art&&e.art2!==art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}${e.sickUntil>Math.floor(S.day)?' <span class="tag neg">krank</span>':''}${e.trainUntil>Math.floor(S.day)?' <span class="tag">in Weiterbildung</span>':''}${moodOf(e)<35?' <span class="tag neg">frustriert</span>':''}${e.art2===art?' <span class="tag">2. Fachgebiet</span>':''}</label>`).join('');
     const tend=(S.tenders||[]).map(t=>{const cl=dCl(t.cl),run=S.projects.find(p=>p.pitch===t.id),open=dAcc==='T'+t.id;
       return`<div class="card${open?' hl':''}" data-cl="${cl.id}" style="border-width:2px;border-color:#123540"><div class="gh"><b>${esc(cl.n)} <span class="tag" style="background:#123540;color:#fff">Ausschreibung</span></b><span class="tag">${ART[t.art].n}</span></div>
       <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · Pitch bis ${dstr(t.exp)}</div>
@@ -871,8 +900,17 @@ function renderDienst(p){
     `<h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='team'){
     p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${S.cap} Plätzen</small></h2>${S.team.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div>
-      <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span><span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span>${e.sickUntil>Math.floor(S.day)?`<span>Status</span><span class="neg">krank bis ${dstr(e.sickUntil)}${e.sub?' · Freelancer springt ein':''}</span>`:''}</div>
-      <div class="btnrow"><button data-fire="${e.id}">Kündigen …</button></div></div>`).join('')}
+      <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}${e.art2?' + '+ART[e.art2].n:''}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span><span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span>${e.sickUntil>Math.floor(S.day)?`<span>Status</span><span class="neg">krank bis ${dstr(e.sickUntil)}${e.sub?' · Freelancer springt ein':''}</span>`:''}${e.trainUntil>Math.floor(S.day)?`<span>Status</span><span>Weiterbildung bis ${dstr(e.trainUntil)}</span>`:''}</div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px;margin-top:8px">
+        <span>Zufriedenheit</span><div class="bar" style="margin:0"><i style="width:${moodOf(e)}%;background:${moodOf(e)<35?'var(--bad)':moodOf(e)<50?'#e0a030':'var(--good)'}"></i></div><span class="${moodOf(e)<35?'neg':''}">${moodName(moodOf(e))}</span>
+        ${e.skill<3?`<span>Erfahrung</span><div class="bar" style="margin:0"><i style="width:${Math.min(100,(e.xp||0)/XPN[e.skill]*100)}%;background:#123540"></i></div><span>bis ${SKN[e.skill+1]}</span>`:''}
+      </div>
+      ${dTrain===e.id?`<div style="margin-top:10px;font-weight:700;font-size:14px">Weiterbildung für ${esc(e.name.split(' ')[0])}</div>
+        <div class="btnrow"><button data-train="xp" ${S.money<3000?'disabled':''}>Aufbaukurs ${ART[e.art].n}: 3.000 €, 5 Tage weg · +200 Stunden Erfahrung</button>
+        ${AK.filter(a=>a!==e.art&&a!==e.art2).map(a=>`<button data-train="${a}" ${S.money<4000?'disabled':''}>${ART[a].n} lernen: 4.000 €, 10 Tage weg · arbeitet dort fast voll mit</button>`).join('')}
+        <button data-cancel="1">Abbrechen</button></div>`
+      :`<div class="btnrow"><button data-trainopen="${e.id}" ${e.trainUntil>Math.floor(S.day)?'disabled':''}>Weiterbildung …</button><button data-fire="${e.id}">Kündigen …</button></div>`}</div>`).join('')}
+      <div class="card"><div class="gh"><b>Teamabend</b><span class="tag">${eur.format(150*S.team.length)}</span></div><p class="m" style="margin:6px 0 0">Ein gemeinsamer Abend hebt die Stimmung: alle +12 Zufriedenheit. Einmal pro Monat.</p><div class="btnrow"><button data-party="1" ${S.party===Math.floor(S.day/30)||S.money<150*S.team.length?'disabled':''}>${S.party===Math.floor(S.day/30)?'Diesen Monat schon gefeiert':'Teamabend veranstalten'}</button></div></div>
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div></div>
       <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${AK.map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(ART[a].ref)}</span></div><div class="price"><button data-rate="${a}" data-d="-5" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="5" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">€ pro Stunde</span></div>`).join('')}</div>
       <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Neue Bewerbungen kommen mit dem Monatswechsel.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span></div>
@@ -881,7 +919,13 @@ function renderDienst(p){
 }
 function dClick(b){
   if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
-  if(b.dataset.cancel){dAcc=null;dNeg=null;dSel.clear();lastSig='';render();return true}
+  if(b.dataset.trainopen){dTrain=+b.dataset.trainopen;lastSig='';render();return true}
+  if(b.dataset.train){const e=S.team.find(x=>x.id===dTrain);dTrain=null;if(!e){lastSig='';render();return true}const d=Math.floor(S.day);
+    if(b.dataset.train==='xp'){if(S.money<3000)return true;S.money-=3000;S.mon.cogs+=3000;e.trainUntil=d+5;e.xp=(e.xp||0)+200;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} ist 5 Tage auf einem Aufbaukurs.`)}
+    else{if(S.money<4000)return true;S.money-=4000;S.mon.cogs+=4000;e.trainUntil=d+10;e.trainArt=b.dataset.train;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} lernt 10 Tage lang ${ART[b.dataset.train].n}.`)}
+    lastSig='';render();hud();save(true);return true}
+  if(b.dataset.party){const c=150*S.team.length;if(S.money<c||S.party===Math.floor(S.day/30))return true;S.money-=c;S.mon.cogs+=c;S.party=Math.floor(S.day/30);for(const e of S.team)e.mood=Math.min(100,moodOf(e)+12);news(`Teamabend für ${eur.format(c)}: Die Stimmung im Team steigt.`);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.cancel){dTrain=null;dAcc=null;dNeg=null;dSel.clear();lastSig='';render();return true}
   if(b.dataset.qual){dQual=b.dataset.qual;lastSig='';render();return true}
   if(b.dataset.neg){dNeg=+b.dataset.neg;dAcc=null;lastSig='';render();return true}
   if(b.dataset.nego){const o=S.offers.find(x=>x.id===dNeg);dNeg=null;if(!o){lastSig='';render();return true}const cl=dCl(o.cl);o.neg=true;
