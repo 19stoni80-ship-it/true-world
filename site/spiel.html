@@ -576,7 +576,7 @@ function render(){
     p.innerHTML=S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
   (document.getElementById('mslot')||$('#mapholder')).append(MAPBOX);
-  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
+  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length+(S.tenders||[]).length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
 }
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f).unit*q;
@@ -671,7 +671,7 @@ function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
   const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
     mon:{ums:0,cogs:0,buy:0,sold:{},work:0,cap:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
-    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[]};
+    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[],tenders:[]};
   s.team.push(dEmp(s,'marketing',2),dEmp(s,'it',2));
   const used=new Set(),hq=c.c;
   const cand=CL_CITIES.map(x=>({x,w:(x[3]?2:1)/(1+hav(hq,x[1])/500)}));
@@ -716,16 +716,24 @@ function dDay(){
     s.mon.work+=HPD;
     for(const p of ps)p.done+=HPD*PROD[e.skill]*(e.art===p.art?1:.5)/ps.length;
   }
+  if(!s.tenders)s.tenders=[];
   for(const p of [...s.projects]){
     const cl=dCl(p.cl);
-    if(p.done>=p.hours){
+    if(p.pitch){const t=s.tenders.find(x=>x.id===p.pitch);
+      if(p.done>=16){s.projects=s.projects.filter(x=>x!==p);if(!t)continue;s.tenders=s.tenders.filter(x=>x!==t);
+        if(Math.random()<p.chance){s.offers.push({id:s.nextId++,cl:t.cl,art:t.art,hours:t.hours,honorar:t.honorar,frist:t.frist,exp:d+3,reise:dTravel(s,cl,t.art),won:true,neg:true});news(`Pitch gewonnen! ${cl.n} bietet dir den ${ART[t.art].n}-Auftrag über ${eur.format(t.honorar)} an. Nimm ihn innerhalb von 3 Tagen an.`)}
+        else news(`Pitch bei ${cl.n} verloren – eine andere Agentur hat den Zuschlag bekommen.`)}
+      else if(!t||d>t.exp){s.projects=s.projects.filter(x=>x!==p);if(t){s.tenders=s.tenders.filter(x=>x!==t);news(`Der Pitch für ${cl.n} wurde nicht rechtzeitig fertig. Die Ausschreibung ist vorbei.`)}}
+      continue}
+    if(p.done>=effOf(p)){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
       s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
-      s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:3+(senior?1:0))));
+      const Q=DQ[p.q||'s'];s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:Q.ruf+(senior?1:0))));
       s.projects=s.projects.filter(x=>x!==p);
       if(late)news(`${cl.n}: ${ART[p.art].n}-Auftrag verspätet abgeschlossen. 20 % Abzug, der Ruf leidet.`);
-      else{cl.ok++;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${eur.format(amt)} werden in 14 Tagen bezahlt.`);
+      else{cl.ok+=Q.ok;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${eur.format(amt)} werden in 14 Tagen bezahlt.`);
+        if(p.q==='g'&&Math.random()<.3){dOffer(s,cl);news(`${cl.n} ist von der gründlichen Arbeit begeistert und hat gleich einen Folgeauftrag.`)}
         if(cl.ok>=2&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und schickt öfter Aufträge.`);
           if(!s.goal5&&s.clients.filter(c=>c.stamm).length>=5){s.goal5=true;news('Ziel erreicht: 5 Stammkunden! Deine Agentur hat sich einen Namen gemacht.')}}}
     }else if(d>p.due+Math.max(10,Math.ceil(p.hours/HPD))){
@@ -746,13 +754,20 @@ function dEvents(d){
   const s=S;
   if(s.projects.length&&Math.random()<.06){
     const r=Math.random();
-    if(r<.55){const p=pick(s.projects),cl=dCl(p.cl);if(cl&&!p.scoped){p.scoped=true;const add=Math.max(8,Math.round(p.hours*.3/4)*4);
+    if(r<.55){const p=pick(s.projects.filter(x=>!x.pitch).length?s.projects.filter(x=>!x.pitch):[{scoped:1}]),cl=dCl(p.cl);if(cl&&!p.scoped){p.scoped=true;const add=Math.max(8,Math.round(p.hours*.3/4)*4);
       s.ask.push({t:'scope',pid:p.id,add,days:Math.ceil(add/HPD)+2})}}
     else{const busy=s.team.filter(e=>dLoad(e)&&!(e.sickUntil>d));if(busy.length){const e=pick(busy),n=3+Math.floor(Math.random()*5);e.sickUntil=d+n;e.sub=false;
       s.ask.push({t:'sick',eid:e.id,n})}}
   }
   for(const e of s.team)if(e.sickUntil&&e.sickUntil<=d){if(e.sub||e.sickUntil===d)news(`${e.name} ist wieder gesund und zurück im Team.`);e.sickUntil=0;e.sub=false}
   if(s.offers.length<8&&s.ruf>=15&&Math.random()<.025)dOffer(s,null,true);
+  if(!s.tenders)s.tenders=[];
+  s.tenders=s.tenders.filter(t=>t.exp>=d||s.projects.some(p=>p.pitch===t.id));
+  if(s.ruf>=25&&s.tenders.length<2&&Math.random()<.035){
+    const cl=pick(s.clients),art=pick(s.team.length?s.team.map(e=>e.art):AK),hours=pick([240,320,400,480]);
+    s.tenders.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*s.rates[art]*1.1/100)*100,frist:Math.ceil(hours/(HPD*2.5))+10,exp:d+10,comp:2+Math.floor(Math.random()*4)});
+    news(`Ausschreibung: ${cl.n} sucht eine Agentur für ${hours} Stunden ${ART[art].n}. Pitch bis ${dstr(d+10)}.`);
+  }
   if((s.ruf>=40||s.clients.some(c=>c.stamm))&&Math.random()<.012){
     const fan=pick(s.clients.filter(c=>c.ok>0).concat(s.clients.filter(c=>c.stamm)))||pick(s.clients),neu=pick(s.clients.filter(c=>!c.ok))||pick(s.clients);
     s.ruf=Math.min(100,s.ruf+3);news(`${fan.n} empfiehlt dich weiter: Der Ruf steigt, und ${neu.n} meldet sich mit einer Anfrage.`);dOffer(s,neu);
@@ -770,8 +785,8 @@ function dAskNext(){
     const cl=dCl(p.cl),extra=Math.round(a.add*(p.honorar/p.hours));
     html=`<h2>Mehraufwand bei ${esc(cl.n)}</h2><p class="sub">Der Kunde möchte beim ${ART[p.art].n}-Auftrag zusätzlich <b>${a.add} Stunden</b>. Die Frist verlängert sich um ${a.days} Tage. Wie reagierst du?</p>`+
       btns([['pay','Gegen Aufpreis annehmen',`+${eur.format(extra)} Honorar · der Kunde ist etwas verstimmt (Ruf −1)`,true],['free','Ohne Aufpreis dazu machen',`kein Geld, aber Ruf +2 und der Kunde ist dir einen Gefallen schuldig`],['no','Ablehnen','der Auftrag bleibt wie vereinbart · Ruf −2']]);
-    act={pay:()=>{p.hours+=a.add;p.due+=a.days;p.honorar+=extra;S.ruf=Math.max(0,S.ruf-1);news(`${cl.n}: Mehraufwand gegen ${eur.format(extra)} Aufpreis angenommen.`)},
-      free:()=>{p.hours+=a.add;p.due+=a.days;S.ruf=Math.min(100,S.ruf+2);cl.ok+=.5;news(`${cl.n}: Mehraufwand ohne Aufpreis übernommen. Der Kunde ist begeistert.`)},
+    act={pay:()=>{p.hours+=a.add;if(p.eff)p.eff+=a.add;p.due+=a.days;p.honorar+=extra;S.ruf=Math.max(0,S.ruf-1);news(`${cl.n}: Mehraufwand gegen ${eur.format(extra)} Aufpreis angenommen.`)},
+      free:()=>{p.hours+=a.add;if(p.eff)p.eff+=a.add;p.due+=a.days;S.ruf=Math.min(100,S.ruf+2);cl.ok+=.5;news(`${cl.n}: Mehraufwand ohne Aufpreis übernommen. Der Kunde ist begeistert.`)},
       no:()=>{S.ruf=Math.max(0,S.ruf-2);news(`${cl.n}: Mehraufwand abgelehnt.`)}};
   }else if(a.t==='sick'){
     const e=S.team.find(x=>x.id===a.eid);if(!e){S.ask.shift();return}
@@ -793,15 +808,20 @@ function dAskNext(){
 }
 let dPrev=1;
 const dFix=s=>s.miete*(s.big?2.2:1)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
-function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===o.art?1:.5)/(dLoad(e)+1),0);return c?Math.ceil(o.hours/c):null}
+const DQ={x:{n:'Schnell',f:.8,ruf:1,ok:.5,t:'20 % weniger Aufwand und schneller fertig, aber der Kunde ist nur mäßig zufrieden (kaum Ruf).'},s:{n:'Standard',f:1,ruf:3,ok:1,t:'So wie vereinbart.'},g:{n:'Gründlich',f:1.25,ruf:5,ok:1.5,t:'25 % mehr Aufwand, dafür mehr Ruf, schneller Stammkunde und oft ein Folgeauftrag.'}};
+let dQual='s',dNeg=null;
+const effOf=p=>p.eff||p.hours;
+function dEst(o){const c=[...dSel].map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===o.art?1:.5)/(dLoad(e)+1),0);return c?Math.ceil(o.hours*DQ[dQual].f/c):null}
+function dNegChance(o){const cl=dCl(o.cl);return Math.max(.15,Math.min(.85,.4+S.ruf/250+(cl.stamm?.2:0)+cl.ok*.05))}
+function dPitchChance(t){let c=.18+S.ruf/220-t.comp*.04;for(const id of dSel){const e=S.team.find(x=>x.id===id);if(!e)continue;c+=(e.skill===3?.1:e.skill===2?.05:.02)+(e.art===t.art?.06:0)}return Math.max(.08,Math.min(.85,c))}
 function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
 let dAcc=null;const dSel=new Set();let hlCl=null;
-function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===p.art?1:.5)/Math.max(1,dLoad(e)),0);return per?Math.ceil((p.hours-p.done)/per):null}
+function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+HPD*PROD[e.skill]*(e.art===p.art?1:.5)/Math.max(1,dLoad(e)),0);return per?Math.ceil((effOf(p)-p.done)/per):null}
 function dProjCards(){
   if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
-  return`<div class="sgrid">${S.projects.map(p=>{const cl=dCl(p.cl),f=Math.min(1,p.done/p.hours),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
-    return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${ART[p.art].n}</span></div>
-    <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.hours} Stunden · ${eur.format(p.honorar)}</div>
+  return`<div class="sgrid">${S.projects.map(p=>{const cl=dCl(p.cl),f=Math.min(1,p.done/effOf(p)),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
+    return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${p.pitch?'Pitch':ART[p.art].n}</span></div>
+    <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pitch?'Vorbereitung 16 Stunden':p.hours+' Stunden · '+eur.format(p.honorar)+(p.q&&p.q!=='s'?' · '+DQ[p.q].n:'')}</div>
     <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
     <div class="kv" style="margin-top:6px"><span>Frist</span><span class="${left<0?'neg':''}">${dstr(p.due)}</span><span>Fertig in</span><span class="${risk?'neg':''}">${eta==null?'kein Team':eta+' Tagen'}</span>
     <span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div></div>`}).join('')}</div>`;
@@ -822,15 +842,32 @@ function renderDienst(p){
     </div>
     <div class="h2row"><h2>Laufende Aufträge</h2><button class="linkbtn" data-go="auftraege">Alle Aufträge</button></div>${dProjCards()}`;
   }else if(tab==='auftraege'){
-    p.innerHTML=`<div class="split"><div><h2>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
-    (S.offers.length?S.offers.map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id;
-      return`<div class="card${hlCl===cl.id||acc?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
-      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}</div>
+    const btnA='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
+    const picks=art=>S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}${e.sickUntil>Math.floor(S.day)?' <span class="tag neg">krank</span>':''}</label>`).join('');
+    const tend=(S.tenders||[]).map(t=>{const cl=dCl(t.cl),run=S.projects.find(p=>p.pitch===t.id),open=dAcc==='T'+t.id;
+      return`<div class="card${open?' hl':''}" data-cl="${cl.id}" style="border-width:2px;border-color:#123540"><div class="gh"><b>${esc(cl.n)} <span class="tag" style="background:#123540;color:#fff">Ausschreibung</span></b><span class="tag">${ART[t.art].n}</span></div>
+      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · Pitch bis ${dstr(t.exp)}</div>
+      <div class="kv" style="margin-top:6px"><span>Volumen</span><span>${t.hours} Stunden</span><span>Honorar</span><span>${eur.format(t.honorar)}</span><span>Frist danach</span><span>${t.frist} Tage</span><span>Mitbewerber</span><span>${t.comp} Agenturen</span></div>
+      ${run?`<p style="margin:8px 0 0;font-weight:600;font-size:14px">Pitch läuft · ${Math.round(Math.min(1,run.done/16)*100)} % · Gewinnchance etwa ${Math.round(run.chance*100)} %</p>`
+      :open?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer bereitet den Pitch vor? (16 Stunden Arbeit)</div>${picks(t.art)}
+        <p style="margin:6px 0 0;font-size:14px;font-weight:600">${dSel.size?`Gewinnchance etwa ${Math.round(dPitchChance(t)*100)} % · Senior-Leute und passendes Fachgebiet erhöhen sie`:'Wähle mindestens eine Person.'}</p>
+        <div class="btnrow"><button class="go" data-pitch="${t.id}" ${btnA} ${dSel.size?'':'disabled'}>Pitch starten</button><button data-cancel="1">Abbrechen</button></div>`
+      :`<div class="btnrow"><button class="go" data-tender="${t.id}" ${btnA}>Pitch vorbereiten …</button><button data-skip="${t.id}">Nicht teilnehmen</button></div>`}</div>`}).join('');
+    p.innerHTML=`<div class="split"><div>${tend?`<h2>Ausschreibungen</h2><p class="m">Große Aufträge gibt es nur über einen Pitch gegen andere Agenturen. Gewinnst du, bekommst du den Auftrag angeboten.</p>${tend}`:''}
+    <h2 ${tend?'style="margin-top:20px"':''}>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
+    (S.offers.length?S.offers.map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id,neg=dNeg===o.id;
+      return`<div class="card${hlCl===cl.id||acc||neg?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}${o.won?' <span class="tag" style="background:#123540;color:#fff">Pitch gewonnen</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
+      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>
       <div class="kv" style="margin-top:6px"><span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span></div>
-      ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer arbeitet daran?</div>${S.team.map(e=>`<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px"><input type="checkbox" data-pick="${e.id}" ${dSel.has(e.id)?'checked':''} style="width:20px;height:20px"> ${esc(e.name)} · ${ART[e.art].n}, ${SKN[e.skill]}${e.art!==o.art?' <span class="tag">fachfremd</span>':''}${dLoad(e)?` <span class="tag">${dLoad(e)} Auftr.</span>`:''}</label>`).join('')}
+      ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">Wer arbeitet daran?</div>${picks(o.art)}
+        <div style="margin-top:10px;font-weight:700;font-size:14px">Wie gründlich?</div><div class="goods" style="margin:6px 0 0">${Object.entries(DQ).map(([k,q])=>`<button data-qual="${k}" aria-pressed="${dQual===k}">${q.n}</button>`).join('')}</div>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--mute)">${DQ[dQual].t}</p>
         ${(()=>{const n=dEst(o);return n==null?'':`<p style="margin:6px 0 0;font-size:14px;font-weight:600" class="${n>o.frist?'neg':'pos'}">Voraussichtlich fertig in ${n} Tagen · Frist ${o.frist} Tage${n>o.frist?' – das wird knapp, nimm mehr Leute dazu':''}</p>`})()}
-        <div class="btnrow"><button class="go" data-confirm="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${dSel.size?'':'disabled'}>Auftrag annehmen</button><button data-cancel="1">Abbrechen</button></div>`
-      :`<div class="btnrow"><button class="go" data-acc="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Annehmen …</button><button data-decline="${o.id}">Ablehnen</button></div>`}</div>`}).join(''):'<p class="m">Gerade gibt es keine offenen Anfragen. Ein besserer Ruf und faire Stundensätze bringen mehr Kunden.</p>')+
+        <div class="btnrow"><button class="go" data-confirm="${o.id}" ${btnA} ${dSel.size?'':'disabled'}>Auftrag annehmen</button><button data-cancel="1">Abbrechen</button></div>`
+      :neg?`<div style="margin-top:10px;font-weight:700;font-size:14px">Gegenangebot an ${esc(cl.n)}</div>
+        <p style="margin:4px 0 8px;font-size:13px;color:var(--mute)">Chance etwa ${Math.round(dNegChance(o)*100)} %. Lehnt der Kunde ab, zieht er die Anfrage vielleicht zurück. Ruf und Stammkunden-Beziehung helfen.</p>
+        <div class="btnrow"><button data-nego="p" ${btnA}>15 % mehr Honorar (+${eur.format(Math.round(o.honorar*.15))})</button><button data-nego="t" ${btnA}>Mehr Zeit (+${Math.ceil(o.frist*.5)} Tage)</button><button data-cancel="1">Abbrechen</button></div>`
+      :`<div class="btnrow"><button class="go" data-acc="${o.id}" ${btnA}>Annehmen …</button>${o.neg||o.won?'':`<button data-neg="${o.id}">Verhandeln …</button>`}<button data-decline="${o.id}">Ablehnen</button></div>`}</div>`}).join(''):'<p class="m">Gerade gibt es keine offenen Anfragen. Ein besserer Ruf und faire Stundensätze bringen mehr Kunden.</p>')+
     `<h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='team'){
     p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${S.cap} Plätzen</small></h2>${S.team.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div>
@@ -843,14 +880,26 @@ function renderDienst(p){
   }
 }
 function dClick(b){
-  if(b.dataset.acc){dAcc=+b.dataset.acc;dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
-  if(b.dataset.cancel){dAcc=null;dSel.clear();lastSig='';render();return true}
+  if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
+  if(b.dataset.cancel){dAcc=null;dNeg=null;dSel.clear();lastSig='';render();return true}
+  if(b.dataset.qual){dQual=b.dataset.qual;lastSig='';render();return true}
+  if(b.dataset.neg){dNeg=+b.dataset.neg;dAcc=null;lastSig='';render();return true}
+  if(b.dataset.nego){const o=S.offers.find(x=>x.id===dNeg);dNeg=null;if(!o){lastSig='';render();return true}const cl=dCl(o.cl);o.neg=true;
+    if(Math.random()<dNegChance(o)){if(b.dataset.nego==='p'){o.honorar=Math.round(o.honorar*1.15);news(`${cl.n} akzeptiert dein Gegenangebot: ${eur.format(o.honorar)} Honorar.`)}else{o.frist+=Math.ceil(o.frist*.5);news(`${cl.n} gibt dir mehr Zeit: ${o.frist} Tage.`)}}
+    else if(Math.random()<.5){S.offers=S.offers.filter(x=>x!==o);news(`${cl.n} lehnt ab und zieht die Anfrage zurück.`)}
+    else news(`${cl.n} lehnt ab, bleibt aber beim ursprünglichen Angebot.`);
+    lastSig='';render();drawMarks();return true}
+  if(b.dataset.tender){dAcc='T'+b.dataset.tender;dNeg=null;dSel.clear();const t=S.tenders.find(x=>x.id===+b.dataset.tender);if(t){for(const e of S.team)if(e.art===t.art&&!dLoad(e))dSel.add(e.id);hlCl=t.cl}lastSig='';render();drawRoutes();drawMarks();return true}
+  if(b.dataset.skip){S.tenders=S.tenders.filter(t=>t.id!==+b.dataset.skip);lastSig='';render();return true}
+  if(b.dataset.pitch){const t=S.tenders.find(x=>x.id===+b.dataset.pitch);if(!t||!dSel.size)return true;
+    S.projects.push({id:S.nextId++,cl:t.cl,art:t.art,hours:16,eff:16,done:0,honorar:0,due:t.exp,team:[...dSel],pitch:t.id,chance:dPitchChance(t)});
+    news(`Pitch für ${dCl(t.cl).n} gestartet. Abgabe bis ${dstr(t.exp)}.`);dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();save(true);return true}
   if(b.dataset.decline){S.offers=S.offers.filter(o=>o.id!==+b.dataset.decline);lastSig='';render();drawMarks();return true}
   if(b.dataset.confirm){const o=S.offers.find(x=>x.id===+b.dataset.confirm);if(!o||!dSel.size)return true;
     S.offers=S.offers.filter(x=>x!==o);S.money-=o.reise;S.mon.cogs+=o.reise;
-    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel]});
+    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:Math.round(o.hours*DQ[dQual].f),q:dQual,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel]});
     news(`Auftrag angenommen: ${ART[o.art].n} für ${dCl(o.cl).n}, ${o.hours} Stunden, Frist ${dstr(Math.floor(S.day)+o.frist)}.`);
-    dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true}
+    dAcc=null;dSel.clear();dQual='s';lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true}
   if(b.dataset.rate){const a=b.dataset.rate;S.rates[a]=Math.max(20,S.rates[a]+ +b.dataset.d);lastSig='';render();return true}
   if(b.dataset.hire){const e=S.apps.find(x=>x.id===+b.dataset.hire);if(!e||S.team.length>=S.cap||S.money<1500)return true;
     S.money-=1500;S.mon.cogs+=0;S.apps=S.apps.filter(x=>x!==e);S.team.push(e);news(`${e.name} (${ART[e.art].n}, ${SKN[e.skill]}) verstärkt jetzt dein Team.`);lastSig='';render();hud();save(true);return true}
