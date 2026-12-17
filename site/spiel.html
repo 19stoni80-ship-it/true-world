@@ -19,6 +19,35 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .seg{display:flex;gap:6px}.seg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.fbar .m{font-size:13px;font-weight:700}.fgap{width:12px}
+.chip{min-height:34px;padding:0 12px;border-radius:17px;font-size:13px;font-weight:700}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.fsplit{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}.fsplit .mapslot{position:sticky;top:0;height:min(420px,calc(100vh - 200px))}
+.ftabw{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto}
+.ftab{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.ftab th,.ftab td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ftab thead th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.ftab tbody th{font-weight:800;white-space:nowrap}.ftab tbody th small{font-weight:500;font-size:12px}
+.ftab tbody tr:last-child>*{border-bottom:0}.ftab .r{text-align:right;white-space:nowrap}.ftab td.nw{white-space:nowrap}.ftab td.m{font-size:13px}
+.ftab tr[data-lo]{cursor:pointer}.ftab tr.hl>*{background:color-mix(in srgb,var(--acc) 12%,transparent)}.ftab tr.dim>*{opacity:.5}
+.ftab .zb{min-height:32px;padding:0 12px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:13px}
+.tag.kue{background:#20465a;color:#bfe6ff}.tag.con{background:#4a3a1f;color:#ffd08a}.tag.st{background:var(--acc);color:#fff}.tag.rush{background:#7a2a1c;color:#ffd2c6}
+.lpick{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}.lpick button{text-align:left;padding:8px 12px;min-width:150px;line-height:1.35}
+.glegend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-bottom:6px}.glegend span{display:inline-flex;align-items:center;gap:6px}.glegend i{display:inline-block;width:16px;height:10px;border-radius:3px}
+.gantt{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.grow{display:flex;border-top:1px solid var(--line)}.grow.ghead{border-top:0}.grow.gsel{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.glab{width:170px;flex:none;text-align:left;border:0;border-radius:0;background:transparent;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;line-height:1.3;min-height:48px}
+.glab small{font-size:12px;color:var(--mute)}.glab small.pos{color:var(--good)}
+.gtrack{flex:1 1 0;position:relative;border-left:1px solid var(--line);min-height:48px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--line) calc(10% - 1px) 10%)}
+.ghead .gtrack{min-height:26px;background:none}.ghead .gtrack span{position:absolute;top:5px;padding-left:6px;font-size:12px;color:var(--mute)}
+.gtrack.gover{outline:2px dashed var(--acc);outline-offset:-3px}
+.gb{position:absolute;top:7px;bottom:7px;border-radius:6px;padding:0 6px;display:flex;align-items:center;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+.gfahrt,.glegend i.gfahrt{background:var(--acc)}.gleer,.glegend i.gleer{background:repeating-linear-gradient(45deg,rgba(255,138,107,.45) 0 5px,rgba(255,138,107,.2) 5px 10px);color:var(--ink)}
+.gplan,.glegend i.gplan{background:color-mix(in srgb,var(--acc) 30%,transparent);border:1px dashed var(--acc);color:var(--ink);cursor:grab}.gplan.glate{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 30%,transparent)}
+.gshop,.glegend i.gshop{background:#6b7f7d}
+.lqrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.lqrow button,.lqrow select{min-height:36px;min-width:36px}.lqrow select{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 6px}
+.llock small{margin-left:auto;color:var(--mute)}
+.card.lpend{border-color:#e0a43a;margin-top:12px}
+@media(max-width:900px){.fsplit{grid-template-columns:minmax(0,1fr)}.fsplit .mapslot{position:relative;height:280px}.glab{width:110px}}
 </style>
 </head>
 <body>
@@ -1388,7 +1417,7 @@ function lRoutes(g){
     if(o.see)g.append(el('path',{d:polyPath(seaPts(o.see.reg,o.see.port).slice().reverse()),class:'route hl'}));
     const b=lBest(o);if(b&&b.lk)g.append(el('path',{d:polyPath([lPlan(b.t).pos,lpos(o.from)]),class:'route'}))}
 }
-const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.cur||0)+':'+t.q.length).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel:'';
+const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.cur||0)+':'+t.q.length).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel+'/'+lTruckF+lSortK+lPlanT+(lPend?lPend.jid+':'+lPend.to+':'+lPend.idx:''):'';
 const LBTN='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
 function lOfferCard(o){
   const cl=lCl(o.cl),open=lSel===o.id,b=lBest(o);
@@ -1451,7 +1480,8 @@ function renderLog(p){
       <div class="gcard"><b>Frachtbörse</b><div class="st">${S.offers.length}</div><div class="m2">Frachten sind nur 1 bis 4 Tage zu haben. Schnell zugreifen!</div><button class="go" data-go="fracht" style="margin-top:auto">Frachten ansehen</button></div>
     </div>
     <div class="h2row"><h2>Deine Lkw</h2><button class="linkbtn" data-go="fuhrpark">Fuhrpark</button></div><div class="sgrid">${S.trucks.map(t=>`<div class="card"><div class="gh"><b>Lkw ${t.no}</b><span class="tag">${LT[t.ty].n}</span></div><div style="font-size:14px">${lStatus(t)}</div>${t.q.length?`<div style="font-size:13px;color:var(--mute)">+ ${t.q.length} geplant</div>`:''}</div>`).join('')}</div>`;
-  }else if(tab==='fracht'){
+  }else if(tab==='fracht'){lFracht(p);
+  }else if(tab==='frachtalt'){
     p.innerHTML=`<div class="split"><div><h2>Frachtbörse</h2><p class="m">Klicke eine Fracht für ihre Route auf der Karte. Achte auf Leerfahrten: Am meisten verdienst du, wenn ein Lkw dort lädt, wo er gerade abgeladen hat.</p>`+
       (S.offers.length?S.offers.slice().sort((a,b)=>a.exp-b.exp).map(lOfferCard).join(''):'<p class="m">Gerade keine Frachten. Neue kommen laufend herein.</p>')+
       `<h2 style="margin-top:20px">Unterwegs und geplant</h2>${lJobCards()}</div><div class="mapslot" id="mslot"></div></div>`;
@@ -1474,12 +1504,135 @@ function renderLog(p){
         <div class="btnrow"><button data-sacc="${o.id}" ${fits?'':'disabled'} ${LBTN}>Annehmen</button><button data-sdec="${o.id}">Ablehnen</button></div></div>`}).join(''):'<p class="m">Gerade keine Anfragen.</p>'}</div></div>`;
   }
 }
+/* ---- Frachtbörse Variante C: Liste, Filter, Zeitplan, Verschieben ---- */
+let lTruckF=null,lSortK='gewinn',lPlanT=null,lPend=null,lDrag=null;
+function lQEval(t,q){
+  let time=S.day,pos=t.pos;
+  if(t.cur){const j=lJob(t.cur);if(j){time=j.end;pos=j.endPos}}
+  if(t.shop>time)time=t.shop;
+  let leer=0,profit=0;const rows=[];
+  for(const id of q){const j=lJob(id);if(!j)continue;const r=lPhases(j,time,pos);
+    const cost=(r.lk+j.km)*kmCost(S,t.ty)+(j.ferry?250:0)+(j.see?j.see.cost:0);
+    const arr=r.end+(j.see?j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0):0),late=arr>j.due;
+    leer+=r.lk;profit+=j.pay*(late?.8:1)-cost;rows.push({id,lk:r.lk,arr,late,t0:r.ph[0].t0,tl:r.ph.find(p=>p.k==='laden').t0,end:r.end});
+    time=r.end;pos=r.endPos}
+  return{leer,profit,rows};
+}
+function lPendQ(){
+  // neue Warteschlangen für die betroffenen Lkw
+  const p=lPend,from=S.trucks.find(t=>t.id===p.from),to=S.trucks.find(t=>t.id===p.to);if(!from||!to)return null;
+  const fq=from.q.filter(x=>x!==p.jid),tq=(from===to?fq:to.q.slice());
+  tq.splice(Math.max(0,Math.min(p.idx,tq.length)),0,p.jid);
+  return from===to?{[from.id]:tq}:{[from.id]:fq,[to.id]:tq};
+}
+function lPendView(){
+  if(!lPend)return'';
+  {const jj=lJob(lPend.jid);if(!jj||jj.ph){lPend=null;return''}}
+  const nq=lPendQ();if(!nq)return'';
+  const ts=Object.keys(nq).map(k=>S.trucks.find(t=>t.id===+k));
+  let b={leer:0,profit:0,rows:[]},a={leer:0,profit:0,rows:[]};
+  for(const t of ts){const x=lQEval(t,t.q),y=lQEval(t,nq[t.id]);b.leer+=x.leer;b.profit+=x.profit;b.rows.push(...x.rows);a.leer+=y.leer;a.profit+=y.profit;a.rows.push(...y.rows)}
+  const j=lJob(lPend.jid),to=S.trucks.find(t=>t.id===lPend.to);if(!j||j.ph||!to){lPend=null;return''}const fit=!j.kuehl||to.ty==='kuehl';
+  const dl=a.leer-b.leer,dp=Math.round(a.profit-b.profit);
+  const changes=a.rows.map(r=>{const o=b.rows.find(x=>x.id===r.id),jj=lJob(r.id);if(!o)return'';
+    if(r.late&&!o.late)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="neg">wird zu spät (${dstr(r.arr)})</b>`;
+    if(!r.late&&o.late)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="pos">wieder pünktlich</b>`;
+    const dd=Math.round((o.arr-r.arr)*10)/10;if(Math.abs(dd)>=.5)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="${dd>0?'pos':''}">${dd>0?nf.format(Math.round(dd))+' Tag'+(Math.round(dd)===1?'':'e')+' früher':nf.format(Math.round(-dd))+' Tag'+(Math.round(-dd)===1?'':'e')+' später'}</b>`;return''}).join('');
+  return`<div class="card lpend"><b style="font-size:15px">Vorschau: ${esc(j.from)} → ${esc(j.to)} ${lPend.from===lPend.to?'auf Platz '+(lPend.idx+1):'auf Lkw '+to.no+', Platz '+(lPend.idx+1)}</b>
+    ${fit?`<div class="kv" style="margin-top:8px"><span>Leerfahrt</span><b class="${dl>0?'neg':dl<0?'pos':''}">${dl>0?'+ ':dl<0?'− ':''}${nf.format(Math.abs(dl))} km</b><span>Gewinn gesamt</span><b class="${dp<0?'neg':dp>0?'pos':''}">${dp<0?'− ':dp>0?'+ ':''}${eur.format(Math.abs(dp))}</b>${changes}</div>
+    <div class="btnrow"><button data-lok="1" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Übernehmen</button><button data-lno="1">Abbrechen</button></div>`:
+    `<p class="neg" style="margin:6px 0 0">Das ist Kühlware. Lkw ${to.no} hat keine Kühlung.</p><div class="btnrow"><button data-lno="1">Abbrechen</button></div>`}</div>`;
+}
+function lGantt(){
+  const d0=Math.floor(S.day),D=10,X=t=>Math.max(0,Math.min(100,(t-d0)/D*100));
+  const seg=(t0,t1,cls,txt,extra='')=>{if(t1<=d0||t0>=d0+D)return'';const l=X(t0),w=Math.max(.8,X(t1)-l);return`<div class="gb ${cls}" style="left:${l}%;width:${w}%"${extra}>${txt}</div>`};
+  let h=`<div class="gantt"><div class="grow ghead"><div class="glab"></div><div class="gtrack">${Array.from({length:D},(_,i)=>{const dd=d0+i;return`<span style="left:${i*10}%">${(dd%30)+1}.${i===0?' heute':''}</span>`}).join('')}</div></div>`;
+  for(const t of S.trucks){
+    let bars='';const j=t.cur&&lJob(t.cur);
+    if(t.shop>S.day)bars+=seg(S.day,t.shop,'gshop','Werkstatt');
+    if(j&&j.ph){const lp=j.ph.find(p=>p.k==='leer');if(lp)bars+=seg(lp.t0,lp.t1,'gleer','leer');const l0=j.ph.find(p=>p.k==='laden').t0;bars+=seg(l0,j.end,'gfahrt',`${esc(j.from)} → ${esc(j.to)}`)}
+    const ev=lQEval(t,t.q);
+    ev.rows.forEach((r,i)=>{const jj=lJob(r.id);if(r.lk)bars+=seg(r.t0,r.tl,'gleer','leer');
+      bars+=seg(r.tl,r.end,'gplan'+(r.late?' glate':''),`⠿ ${i+1} · ${esc(jj.from)} → ${esc(jj.to)}`,` draggable="true" data-gj="${r.id}" data-gt="${t.id}" title="Ziehen zum Verschieben"`)});
+    const pl=lPlan(t),fr=pl.time<=S.day+.01?`jetzt frei · ${esc(lNear(pl.pos))}`:`frei ab ${dstr(pl.time)} · ${esc(lNear(pl.pos))}`;
+    h+=`<div class="grow${lPlanT===t.id?' gsel':''}" data-gtrow="${t.id}"><button class="glab" data-lplan="${t.id}"><b>Lkw ${t.no}${t.ty==='kuehl'?' ❄':''}</b><small class="${pl.time<=S.day+.01?'pos':''}">${fr}</small></button><div class="gtrack" data-gdrop="${t.id}">${bars}</div></div>`;
+  }
+  return h+`<p class="m" style="margin:8px 0 0;font-size:13px">Geplante Fahrten (gestrichelt, mit ⠿) kannst du mit der Maus ziehen: in der Zeile nach vorne oder hinten, oder in die Zeile eines anderen Lkw. Am Handy: auf den Lkw tippen und mit den Pfeilen sortieren.</p></div>`;
+}
+function lPlanPanel(){
+  const t=S.trucks.find(x=>x.id===lPlanT);if(!t)return'';
+  const j=t.cur&&lJob(t.cur),ev=lQEval(t,t.q);
+  return`<div class="card"><div class="gh"><b>Planung Lkw ${t.no}</b><button class="linkbtn" data-lplan="0">Schließen</button></div>
+    ${j?`<div class="lqrow llock"><span aria-hidden="true">🔒</span><span><b>Läuft gerade:</b> ${esc(j.from)} → ${esc(j.to)}</span><small>nicht verschiebbar</small></div>`:''}
+    ${ev.rows.length?ev.rows.map((r,i)=>{const jj=lJob(r.id);return`<div class="lqrow"><span aria-hidden="true" class="m">⠿</span><b>${i+1}</b><span style="flex:1;min-width:0"><b>${esc(jj.from)} → ${esc(jj.to)}</b><br><small class="m">${esc(jj.ware)} · ${r.lk?nf.format(r.lk)+' km leer':'keine Leerfahrt'} · Ankunft ${dstr(r.arr)} · <span class="${r.late?'neg':'pos'}">${r.late?'zu spät':'pünktlich'}</span></small></span>
+      <button aria-label="Nach oben" data-lmv="${r.id}:${t.id}:${i-1}" ${i===0?'disabled':''}>↑</button><button aria-label="Nach unten" data-lmv="${r.id}:${t.id}:${i+1}" ${i===ev.rows.length-1?'disabled':''}>↓</button>
+      <select data-lmvt="${r.id}" aria-label="Auf anderen Lkw"><option value="">Anderer Lkw …</option>${S.trucks.filter(x=>x!==t).map(x=>`<option value="${x.id}" ${jj.kuehl&&x.ty!=='kuehl'?'disabled':''}>Lkw ${x.no}${jj.kuehl&&x.ty!=='kuehl'?' (keine Kühlung)':''}</option>`).join('')}</select>
+      <button aria-label="Fracht zurückgeben" data-lunq="${r.id}" title="Fracht zurückgeben (Ruf −3)">✕</button></div>`}).join(''):'<p class="m" style="margin:6px 0 0">Nichts geplant.</p>'}</div>`;
+}
+function lFracht(p){
+  const ts=S.trucks,tf=lTruckF&&ts.find(t=>t.id===lTruckF);
+  let rows=S.offers.map(o=>{const b=tf?Object.assign(lPreview(tf,o),{t:tf}):lBest(o);return{o,b}});
+  const pv=r=>r.b&&r.b.fit!==false?r.b.profit:-1e9;
+  rows.sort(lSortK==='termin'?(x,y)=>x.o.due-y.o.due:lSortK==='exp'?(x,y)=>x.o.exp-y.o.exp:(x,y)=>pv(y)-pv(x));
+  const chip=(attr,val,lbl,on)=>`<button class="chip${on?' on':''}" ${attr}="${val}">${lbl}</button>`;
+  const tr=r=>{const o=r.o,b=r.b,cl=lCl(o.cl),fit=b&&b.fit!==false,open=lSel===o.id,d=Math.floor(S.day),left=o.exp-d;
+    let h=`<tr class="${hlO===o.id||open?'hl':''}${fit?'':' dim'}" data-lo="${o.id}"><th scope="row">${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}${cl.stamm?' <span class="tag st">Stammkunde</span>':''}${o.rush?' <span class="tag rush">Eil</span>':''}<br><small class="${left<=0?'neg':'m'}">${nf.format(o.km)} km${o.see?' bis '+esc(o.to):''} · gilt ${left<=0?'nur heute':'noch '+left+' T'}</small></th>
+      <td><span class="tag ${o.kuehl?'kue':o.see?'con':''}">${o.kuehl?'Kühlware':o.see?'Container':esc(o.ware)}</span></td><td class="r"><b>${eur.format(o.pay)}</b></td><td class="nw">${dstr(o.due).replace(/ 20\d\d$/,'').replace(/(\. [A-Z][a-zä]{2})[a-zä]+/,'$1')}</td>
+      <td class="m">${fit?`Lkw ${b.t.no} · ${b.lk?nf.format(b.lk)+' km leer':'steht dort'}${b.ok?'':' · <span class="neg">zu spät</span>'}`:tf?'braucht Kühlung':'braucht Kühl-Lkw'}</td>
+      <td class="r"><b class="${fit?(b.profit<0?'neg':'pos'):''}">${fit?(b.profit<0?'− ':'+ ')+eur.format(Math.abs(b.profit)):'–'}</b></td>
+      <td class="r">${fit?(tf?`<button class="zb" data-assign1="${o.id}">Lkw ${tf.no}</button>`:`<button class="zb" data-lsel="${o.id}">Zuteilen</button>`):''}</td></tr>`;
+    if(open&&!tf)h+=`<tr class="hl"><td colspan="7"><div class="lpick">${ts.map(t=>{const q=lPreview(t,o);return`<button data-assign="${t.id}" ${q.fit?'':'disabled'}><b>Lkw ${t.no}</b> <small class="m">${LT[t.ty].n}</small><br><small>${q.free<=S.day+.01?'jetzt frei':'frei ab '+dstr(q.free)} in ${esc(q.at)}</small><br><small>${q.fit?(q.lk?nf.format(q.lk)+' km leer':'keine Leerfahrt')+` · <span class="${q.ok?'pos':'neg'}">${q.ok?'pünktlich':'zu spät'}</span>`:'braucht Kühlung'}</small><br><b class="${q.fit?(q.profit<0?'neg':'pos'):''}">${q.fit?(q.profit<0?'− ':'+ ')+eur.format(Math.abs(q.profit)):'–'}</b></button>`}).join('')}<button data-lcancel="1">Abbrechen</button></div></td></tr>`;
+    return h};
+  const sea=S.jobs.filter(j=>j.state==='see');
+  p.innerHTML=`<div class="fbar"><span class="m">Frachten für</span>${chip('data-ltf','0','Alle Lkw',!tf)}${ts.map(t=>chip('data-ltf',t.id,'Lkw '+t.no,tf===t)).join('')}<span class="fgap"></span><span class="m">Sortieren</span>${chip('data-lsort','gewinn','Gewinn',lSortK==='gewinn')}${chip('data-lsort','termin','Termin',lSortK==='termin')}${chip('data-lsort','exp','Läuft ab',lSortK==='exp')}</div>
+    ${tf?`<p class="m" style="margin:0 0 8px">Lkw ${tf.no} ist ${lPlan(tf).time<=S.day+.01?'jetzt':'ab '+dstr(lPlan(tf).time)} frei in ${esc(lNear(lPlan(tf).pos))}. Gewinn und Leerfahrt sind für diesen Lkw gerechnet, „Lkw ${tf.no}“ teilt sofort zu.</p>`:''}
+    <div class="fsplit"><div class="ftabw">${rows.length?`<table class="ftab"><thead><tr><th scope="col" style="width:27%">Route</th><th scope="col" style="width:12%">Ware</th><th scope="col" class="r" style="width:10%">Lohn</th><th scope="col" style="width:9%">Termin</th><th scope="col" style="width:20%">${tf?'Lkw '+tf.no:'Bester Lkw'}</th><th scope="col" class="r" style="width:10%">Gewinn</th><th scope="col" style="width:12%"></th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>`:'<p class="m" style="padding:12px">Gerade keine Frachten. Neue kommen laufend herein.</p>'}</div>
+    <div class="mapslot" id="mslot"></div></div>
+    <h2 style="margin:18px 0 8px">Zeitplan der Lkw</h2>
+    <div class="glegend m"><span><i class="gfahrt"></i>mit Ladung</span><span><i class="gleer"></i>Leerfahrt</span><span><i class="gplan"></i>geplant</span><span><i class="gshop"></i>Werkstatt</span></div>
+    ${lGantt()}${lPendView()}${lPlanPanel()}
+    ${sea.length?`<h2 style="margin:18px 0 8px">Container auf See</h2>${sea.map(j=>`<div class="kv"><span>${esc(j.from)} → ${esc(j.see.dest)} · ${esc(lCl(j.cl).n)}</span><span class="${j.shipEnd>j.due?'neg':''}">Ankunft ${dstr(j.shipEnd)}</span></div>`).join('')}`:''}`;
+}
+function lDnD(){
+  const pane=$('#pane');
+  pane.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('[data-gj]');if(!b)return;lDrag={jid:+b.dataset.gj,from:+b.dataset.gt};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',b.dataset.gj)}catch(_){}pdown=true});
+  pane.addEventListener('dragend',()=>{pdown=false;lDrag=null;for(const x of document.querySelectorAll('.gtrack.gover'))x.classList.remove('gover')});
+  pane.addEventListener('dragover',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();for(const x of document.querySelectorAll('.gtrack.gover'))if(x!==tr)x.classList.remove('gover');tr.classList.add('gover')});
+  pane.addEventListener('drop',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();
+    const to=+tr.dataset.gdrop,x=e.clientX,bars=[...tr.querySelectorAll('[data-gj]')].filter(b=>+b.dataset.gj!==lDrag.jid);
+    let idx=0;for(const b of bars){const r=b.getBoundingClientRect();if(r.left+r.width/2<x)idx++}
+    const t=S.trucks.find(q=>q.id===lDrag.from);
+    if(t&&(to!==lDrag.from||t.q.indexOf(lDrag.jid)!==idx)){lPend={jid:lDrag.jid,from:lDrag.from,to,idx};lPlanT=to}
+    lDrag=null;pdown=false;lastSig='';render()});
+  pane.addEventListener('change',e=>{const s=e.target;if(!isL()||!s.dataset||!s.dataset.lmvt||!s.value)return;const jid=+s.dataset.lmvt,from=S.trucks.find(t=>t.q.includes(jid));if(!from)return;
+    const to=S.trucks.find(t=>t.id===+s.value);lPend={jid,from:from.id,to:to.id,idx:to.q.length};lastSig='';render()});
+}
+function lFrachtClick(b){
+  const re=()=>{lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true};
+  if(b.dataset.ltf!==undefined){lTruckF=+b.dataset.ltf||null;lSel=null;return re()}
+  if(b.dataset.lsort){lSortK=b.dataset.lsort;return re()}
+  if(b.dataset.lplan!==undefined){lPlanT=+b.dataset.lplan||null;lPend=null;return re()}
+  if(b.dataset.lmv){const[jid,tid,idx]=b.dataset.lmv.split(':').map(Number);lPend={jid,from:tid,to:tid,idx};return re()}
+  if(b.dataset.lno){lPend=null;return re()}
+  if(b.dataset.lok){const nq=lPendQ(),j=lJob(lPend.jid),to=S.trucks.find(t=>t.id===lPend.to);
+    if(nq&&j&&!j.ph&&(!j.kuehl||to.ty==='kuehl')){for(const k in nq){const t=S.trucks.find(x=>x.id===+k);t.q=nq[k]}j.truck=to.id;
+      if(!to.cur&&!(to.shop>S.day)&&to.q[0]===j.id){to.q.shift();lStart(to,j,S.day)}
+      news(`Planung geändert: ${j.from} → ${j.to} fährt jetzt Lkw ${to.no} als ${lPend.idx+1}. Fracht.`)}
+    lPend=null;return re()}
+  if(b.dataset.assign1){const o=S.offers.find(x=>x.id===+b.dataset.assign1),t=S.trucks.find(x=>x.id===lTruckF);if(!o||!t||(o.kuehl&&t.ty!=='kuehl'))return true;
+    S.offers=S.offers.filter(x=>x!==o);hlO=null;const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);
+    if(!t.cur&&!t.q.length&&!(t.shop>S.day))lStart(t,j,S.day);else t.q.push(j.id);return re()}
+  return false;
+}
+
+lDnD();
 function lCard(e,b){
   if(b)return false;const c=e.target.closest('[data-lo]');if(!c)return false;
   hlO=+c.dataset.lo;lastSig='';render();drawRoutes();drawMarks();
   const o=S.offers.find(x=>x.id===hlO);if(o&&o.see&&view==='europa')setView('welt');return true;
 }
 function lClick(b){
+  if(lFrachtClick(b))return true;
   const d=Math.floor(S.day),re=()=>{lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true};
   if(b.dataset.lsel){lSel=+b.dataset.lsel;hlO=lSel;return re()}
   if(b.dataset.lcancel){lSel=null;return re()}
