@@ -4,11 +4,13 @@ Wirtschaftssimulation im Browser. Man gründet ein Unternehmen in einer Welt nac
 und wählt einen von sieben Zweigen: Industrie, Produktion, Handel, Forschung & Entwicklung,
 Logistik, Finanzen/Bank oder Dienstleistungen.
 
-Aktueller Stand: spielbar sind die Zweige **Handel** und **Dienstleistungen**. Handel: (Laden in Wien, Einkauf aus
+Aktueller Stand: spielbar sind die Zweige **Handel**, **Dienstleistungen** und **Logistik**. Handel: (Laden in Wien, Einkauf aus
 20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und
 Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse).
 Dienstleistungen: Agentur für Marketing, IT-Service und Beratung (Kundenanfragen aus ganz Europa und
 der Welt, Team einteilen, Stundensätze festlegen, Ruf und Stammkunden aufbauen, Fachkräfte einstellen).
+Logistik: Spedition mit eigenem Fuhrpark (Frachtbörse, Lkw einplanen und Leerfahrten vermeiden,
+Planen- und Kühl-Lkw leasen oder kaufen, Werkstatt und Pannen, Lager vermieten, ab Ruf 45 Container nach Übersee).
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 

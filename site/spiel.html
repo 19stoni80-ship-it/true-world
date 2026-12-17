@@ -370,12 +370,13 @@ const hubOf=r=>ASIA[r]?ASIA[r][0]:AMER[r]?AMER[r].med[0]:ROAD[r];
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
 
 /* Zweige */
-const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €'],['produktion','Produktion','300.000 €'],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
+const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €',true],['produktion','Produktion','300.000 €'],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
 
 /* Zustand */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function fresh(cfg){
   if(cfg&&cfg.zweig==='dienst')return freshDienst(cfg);
+  if(cfg&&cfg.zweig==='logistik')return freshLog(cfg);
   cfg=cfg||{player:'Spieler',firm:'Mein Handel',city:'wien',zweig:'handel'};
   const c=CITY[cfg.city];
   const s={...cfg,day:0,money:60000-15000-3*c.miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
@@ -406,7 +407,7 @@ function mkOrder(s,g,reg,q){
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs};
 }
 const personal=s=>Math.round(7000*CITY[s.city].lohn*(s.itDone?.9:1));
-const fixCost=s=>s.zweig==='dienst'?dFix(s):s.miete+personal(s)+500*energy(s);
+const fixCost=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -448,6 +449,7 @@ function drawMarks(){
     for(const r of S.rivals||[]){const[x,y]=P(r.c),k=4*sc*1.6;g.append(el('path',{d:`M${x},${y-k}L${x+k},${y}L${x},${y+k}L${x-k},${y}Z`,fill:'#2d3a3c',stroke:'#fff','stroke-width':.8*sc}));
       const t=el('text',{x:x+6*sc*1.6,y:y+3*sc*1.6,fill:'rgba(255,255,255,.8)','font-size':8*sc*1.6,'font-weight':600,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':1.6*sc});t.textContent=r.n;g.append(t)}
   }else for(const p of document.querySelectorAll('#land path.trend'))p.classList.remove('trend');
+  if(isL())lMarks(g,sc);
   if(isD()){const act=new Set(S.projects.map(p=>p.cl)),off=new Set(S.offers.map(o=>o.cl));
     for(const c of S.clients){const[x,y]=P(c.c),a=act.has(c.id),o=off.has(c.id),h=hlCl===c.id;
       g.append(el('circle',{cx:x,cy:y,r:(h?5.2:c.stamm||a||o?3.8:2.4)*sc*1.6,fill:c.stamm?'var(--acc)':a?'#fff':o?'#ffd2c6':'rgba(255,255,255,.45)',stroke:h?'#fff':'#17201f','stroke-width':(h?1.6:.6)*sc}))}}
@@ -461,12 +463,13 @@ function drawMarks(){
     const t=el('text',{x:x+9*sc*1.6,y:y+3*sc,fill:'#fff','font-size':11*sc*1.6,'font-weight':700});t.textContent='Suez blockiert';g.append(t)}
   const[wx,wy]=P(CITY[S.city].c);
   g.append(el('circle',{cx:wx,cy:wy,r:6*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));
-  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent=(isD()?'Dein Büro · ':'Dein Laden · ')+CITY[S.city].n;g.append(t);
+  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent=(isD()?'Dein Büro · ':isL()?'Dein Depot · ':'Dein Laden · ')+CITY[S.city].n;g.append(t);
   if(isD()&&S.branch){const[bx,by]=P(CITY[S.branch.city].c);g.append(el('circle',{cx:bx,cy:by,r:5*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));const tb=el('text',{x:bx+8*sc*1.6,y:by-6*sc*1.6,fill:'#fff','font-size':11*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});tb.textContent='Niederlassung · '+CITY[S.branch.city].n;g.append(tb)}
 }
 function drawRoutes(){
   const g=$('#routes');g.replaceChildren();
   const set=new Map();
+  if(isL()){lRoutes(g);return}
   if(isD()){for(const p of S.projects){const c=dCl(p.cl);if(c)g.append(el('path',{d:polyPath([c.c,nearOff(S,c.c)]),class:'route'+(hlCl===c.id?' hl':'')}))}return}
   for(const o of S.orders)set.set(o.reg,false);
   if(tab==='einkauf'&&hlSup)set.set(hlSup,true);
@@ -487,6 +490,7 @@ const SHIP='M-7,-2.4L5,-2.4L8,0L5,2.4L-7,2.4Z';
 const PLANE='M8,0L5,-1.2L1,-1.2L-2,-6L-4,-6L-2,-1.2L-6,-1.2L-7.5,-3.5L-9,-3.5L-8,0L-9,3.5L-7.5,3.5L-6,1.2L-2,1.2L-4,6L-2,6L1,1.2L5,1.2Z';
 function drawTravel(){
   const g=$('#travel');
+  if(isL()){lFleet(g);return}
   if(!isD()){if(g.firstChild)g.replaceChildren();return}
   const sc=scl()*1.6,home=CITY[S.city].c,items=[];
   for(const p of S.projects){if(!p.onsite||p.start==null)continue;const c=dCl(p.cl);if(!c)continue;const ho=nearOff(S,c.c),km=hav(ho,c.c),f=(S.day-p.start)/tripDur(km);
@@ -530,7 +534,7 @@ $('#land').addEventListener('mouseleave',()=>tip.style.display='none');
 $('#land').addEventListener('click',e=>{const r=e.target.dataset?.r;if(r&&REG[r])showReg(r)});
 function showReg(r){
   selReg=r;for(const p of document.querySelectorAll('#land path'))p.classList.toggle('sel',p.dataset.r===r);
-  if(isD()){const cs=S.clients.filter(c=>c.reg===r);
+  if(isD()||isL()){const cs=S.clients.filter(c=>c.reg===r);
     $('#regbody').innerHTML=`<h3>${REG[r][0]}</h3><p>${REG[r][1]}</p>${cs.length?`<p><b>Kunden in dieser Region</b></p><ul>${cs.map(c=>`<li>${esc(c.n)} · ${esc(c.city)}${c.stamm?' · Stammkunde':''}</li>`).join('')}</ul>`:'<p>Hier hast du noch keine Kunden.</p>'}`;
     $('#regcard').style.display='block';return}
   const sups=GK.flatMap(g=>SUP[g].filter(x=>x[0]===r).map(x=>{const q=quote(S,g,r,x[1]);return`<li>${G[g].n}: ${eur.format(q.unit)} je ${G[g].u}, ${q.days} Tage</li>`}));
@@ -541,17 +545,18 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const NICON={karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+const NICON={depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
 bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
 auftraege:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/>',
 team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>'};
 const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['dienste','Dienstleister'],['bilanz','Bilanz'],['news','Nachrichten']],
+logistik:[['karte','Weltkarte'],['depot','Depot'],['fracht','Frachtbörse'],['fuhrpark','Fuhrpark'],['lager','Lager'],['bilanz','Bilanz'],['news','Nachrichten']],
 dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
-const homeTab=()=>isD()?'buero':'laden';
+const homeTab=()=>isD()?'buero':isL()?'depot':'laden';
 function buildNav(){$('#navmain').innerHTML=(NAV[S.zweig]||NAV.handel).map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   lastSig='';render();drawRoutes();drawMarks();$('#pane').scrollTop=0}
@@ -564,10 +569,11 @@ function shipCards(){
 }
 function render(){
   const p=$('#pane'),city=esc(CITY[S.city].n);
-  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:TITLES[tab];
+  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:tab==='depot'?'Depot in '+CITY[S.city].n:TITLES[tab];
+  if(isL()&&['depot','fracht','fuhrpark','lager'].includes(tab)){renderLog(p)}else
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='karte'){
-    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
+    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
   }else if(tab==='laden'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
@@ -611,7 +617,7 @@ function render(){
   }else if(tab==='bilanz'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
-    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
+    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':isL()?'Fahrtkosten (Diesel, Maut, Schiff, Werkstatt)':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
     <h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div></div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}</div>
     <div><h2>Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
@@ -621,7 +627,7 @@ function render(){
     p.innerHTML=S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
   (document.getElementById('mslot')||$('#mapholder')).append(MAPBOX);
-  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length+(S.tenders||[]).length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
+  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length+(S.tenders||[]).length:0,fracht:isL()?S.offers.length:0,lager:isL()?S.sOffers.length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
 }
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f).unit*q;
@@ -632,7 +638,9 @@ $('#pane').addEventListener('click',e=>{
   if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();if(SEA[hlSup]&&view==='europa')setView('welt');return}
   const cc=e.target.closest('[data-cl]');
   if(isD()&&cc&&!b&&!e.target.closest('label,input')){hlCl=+cc.dataset.cl;lastSig='';render();drawRoutes();drawMarks();return}
+  if(isL()&&lCard(e,b))return;
   if(!b)return;
+  if(isL()&&lClick(b))return;
   if(isD()&&dClick(b))return;
   if(b.dataset.go){setTab(b.dataset.go);return}
   if(b.dataset.g&&tab==='einkauf'){selGood=b.dataset.g;hlSup=null;render();drawRoutes();drawMarks();return}
@@ -667,10 +675,13 @@ const EVENTS=[
  {id:'zoll',n:4,t:'Neue Zölle: Waren aus China kosten 10 % mehr Zoll.'},
  {id:'rent',n:0,t:'Der Vermieter erhöht die Miete um 300 € pro Monat.'},
  {id:'digital',n:3,t:'Digitalisierungswelle: Firmen fragen 60 % mehr IT-Service an.'},
+ {id:'fahrer',n:3,t:'Fahrermangel: Berufskraftfahrer sind knapp, die Löhne steigen um 12 %.'},
+ {id:'maut',n:6,t:'Die Lkw-Maut steigt um 25 %.'},
  {id:'fachkraft',n:3,t:'Fachkräftemangel: Kaum Bewerbungen, neue Leute wollen 10 % mehr Gehalt.'}];
-const EV_H=['suez','oil','eco','launch','zoll'],EV_D=['digital','fachkraft'];
+const EV_H=['suez','oil','eco','launch','zoll'],EV_D=['digital','fachkraft'],EV_LO=['fahrer','maut'],EV_L=['suez','oil','recession','rent','fahrer','maut'];
 function dayTick(){
   if(isD()){dDay();return}
+  if(isL()){lDay();return}
   if(S.svc&&S.svc.length){const d=Math.floor(S.day);for(const x of [...S.svc])if(x.until<=d){S.svc=S.svc.filter(y=>y!==x);news(x.k==='marketing'?`Die Kampagne für ${G[x.g].n} ist vorbei. Die Nachfrage normalisiert sich.`:'Die Einkaufsberatung ist abgeschlossen. Ab jetzt gelten wieder die normalen Einkaufspreise.')}}
   for(const g of GK){
     S.acc[g]+=demand(S,g)/30;
@@ -682,18 +693,20 @@ function dayTick(){
 }
 function monthEnd(d){
   if(isD())for(const c of S.contracts||[]){S.mon.ums+=c.fee;S.money+=c.fee}
+  if(isL())lStoreMonth();
   const m=d/30-1,fc=fixCost(S),int=intr(S);
   const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*CITY[S.city].tax,g=pre-tax;
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
   if(isD())S.totalUms=(S.totalUms||0)+S.mon.ums;
-  S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0])),work:0,cap:0};
+  S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0])),work:0,cap:0,km:0,kmL:0};
   if(isD())dMonth();
+  if(isL())lMonth();
   for(const k in S.fluct){const g=k.split(':')[0],sd=G[g].s*1.5;S.fluct[k]=Math.min(1+sd,Math.max(1-sd,S.fluct[k]*(1+(Math.random()-.5)*sd)))}
   S.ev=S.ev.map(e=>({...e,left:e.left-1})).filter(e=>{if(e.left<=0){news('Vorbei: '+EVENTS.find(x=>x.id===e.id).t.split(':')[0]+'.');return false}return true});
-  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isD()?true:!EV_D.includes(e.id)));const e=pool[Math.floor(Math.random()*pool.length)];
-    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if(isD()&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
+  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isL()?EV_L.includes(e.id):!EV_LO.includes(e.id)&&(isD()?true:!EV_D.includes(e.id))));const e=pool[Math.floor(Math.random()*pool.length)];
+    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if((isD()||isL())&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
   if(S.money<-20000){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
   save(true);
@@ -701,7 +714,7 @@ function monthEnd(d){
 let toastT=0;
 function showToast(m,r){
   const t=$('#toast');t.innerHTML=`<h3>Monatsabschluss ${MON[m%12]} ${2027+Math.floor(m/12)}</h3>`+
-  [['Umsatz',r.ums],[isD()?'Reisekosten':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
+  [['Umsatz',r.ums],[isD()?'Reisekosten':isL()?'Fahrtkosten':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
   t.style.display='block';toastT=performance.now();
 }
@@ -871,12 +884,13 @@ function dEvents(d){
   }
 }
 function dAskNext(){
-  if(!isD()||!S.ask||!S.ask.length||S.over)return;
+  if(!(isD()||isL())||!S.ask||!S.ask.length||S.over)return;
   if($('#dlg').style.display==='grid'||$('#setup').style.display==='grid')return;
   const a=S.ask[0],d=Math.floor(S.day);
   const done=()=>{S.ask.shift();hideDlg();speed=dPrev;syncSpeed();lastSig='';render();drawRoutes();drawMarks();hud();save(true)};
   const btns=list=>`<div class="act" style="flex-direction:column;align-items:stretch">${list.map(([id,l,sub,go])=>`<button ${go?'class="go"':''} data-ev="${id}" style="text-align:left;padding:10px 14px;min-height:52px"><b>${l}</b>${sub?`<br><small style="font-weight:400;${go?'color:#fff':''}">${sub}</small>`:''}</button>`).join('')}</div>`;
   let html='',act={};
+  if(isL()){const r=lAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(a.t==='scope'){
     const p=S.projects.find(x=>x.id===a.pid);if(!p){S.ask.shift();return}
     const cl=dCl(p.cl),extra=Math.round(a.add*(p.honorar/p.hours));
@@ -1136,7 +1150,353 @@ function dClick(b){
 }
 $('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset.pick){const id=+t.dataset.pick;if(t.checked)dSel.add(id);else dSel.delete(id);lastSig='';render()}
   if(t.id?.startsWith('rt-')){const v=+t.value;if(v>=20)S.rates[t.dataset.a]=v;render()}});
-function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:'Handel'}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+/* ===== Zweig Logistik ===== */
+const isL=()=>S&&S.zweig==='logistik';
+// Name, Lage, Region, Zollgrenze
+const LC=[['Wien',[16.37,48.21],'westeuropa'],['Graz',[15.44,47.07],'westeuropa'],['Linz',[14.29,48.31],'westeuropa'],['Salzburg',[13.04,47.81],'westeuropa'],['München',[11.58,48.14],'westeuropa'],['Nürnberg',[11.08,49.45],'westeuropa'],['Stuttgart',[9.18,48.78],'westeuropa'],['Frankfurt',[8.68,50.11],'westeuropa'],['Köln',[6.96,50.94],'westeuropa'],['Berlin',[13.4,52.52],'westeuropa'],['Hamburg',[9.99,53.55],'westeuropa'],['Leipzig',[12.37,51.34],'westeuropa'],['Zürich',[8.54,47.37],'westeuropa',1],['Paris',[2.35,48.86],'westeuropa'],['Lyon',[4.84,45.76],'westeuropa'],['Rotterdam',[4.1,51.95],'westeuropa'],['Brüssel',[4.35,50.85],'westeuropa'],
+ ['Mailand',[9.19,45.46],'suedeuropa'],['Genua',[8.93,44.41],'suedeuropa'],['Triest',[13.77,45.65],'suedeuropa'],['Bologna',[11.34,44.49],'suedeuropa'],['Barcelona',[2.17,41.39],'suedeuropa'],['Madrid',[-3.7,40.42],'suedeuropa'],
+ ['Prag',[14.42,50.08],'osteuropa'],['Brünn',[16.61,49.2],'osteuropa'],['Bratislava',[17.11,48.15],'osteuropa'],['Budapest',[19.04,47.5],'osteuropa'],['Warschau',[21.01,52.23],'osteuropa'],['Krakau',[19.94,50.06],'osteuropa'],['Ljubljana',[14.5,46.05],'osteuropa'],['Zagreb',[15.98,45.81],'osteuropa'],['Bukarest',[26.1,44.43],'osteuropa'],
+ ['Kopenhagen',[12.57,55.68],'nordeuropa'],['London',[-0.13,51.51],'uk',1],['Istanbul',[28.98,41.01],'nahost',1]];
+const lci=n=>LC.find(x=>x[0]===n)||LC[0];
+const lpos=n=>lci(n)[1];
+const roadKm=(a,b)=>Math.round(hav(a,b)*1.22);
+const LT={plane:{n:'Planen-Lkw',lease:1900,buy:95000,km:.52},kuehl:{n:'Kühl-Lkw',lease:2500,buy:125000,km:.60}};
+const MAUT=.19,DRIVE=650,LOADT=.3;
+const LPORTS={Hamburg:'hamburg',Rotterdam:'rotterdam',Triest:'triest',Genua:'genua'};
+const OV=[['New York','usa'],['Santos','brasilien'],['Shanghai','china'],['Singapur','suedostasien'],['Mumbai','suedasien'],['Busan','ostasien']];
+const LSUF=[['Foods','Lebensmittel'],['Frischdienst','Lebensmittel'],['Pharma','Gesundheit'],['Möbelwerk','Möbel'],['Textil','Mode'],['Autoteile','Autohandel'],['Versand','Onlinehandel'],['Baustoffe','Bauwesen'],['Anlagenbau','Energie']];
+const LGOOD={Lebensmittel:['Lebensmittel',true],Gesundheit:['Medikamente',true],'Möbel':['Möbel',false],Mode:['Kleidung',false],Autohandel:['Autoteile',false],Onlinehandel:['Pakete',false],Bauwesen:['Baustoffe',false],Energie:['Anlagenteile',false]};
+const LSPOT=['am Brenner','vor dem Gotthard','auf der Westautobahn','an der Grenze','im Großraum Mailand','rund um Frankfurt','auf der A9'];
+const lWage=s=>Math.round(3400*CITY[s.city].lohn*(evOn(s,'fahrer')?1.12:1)/10)*10;
+const lDisp=s=>Math.round(4200*CITY[s.city].lohn/10)*10;
+const kmCost=(s,ty)=>LT[ty].km*fuel(s)+MAUT*(evOn(s,'maut')?1.25:1);
+const lFix=s=>s.miete+s.hall.extra+lDisp(s)+s.trucks.reduce((a,t)=>a+(t.own==='lease'?LT[t.ty].lease:0)+lWage(s)+350,0);
+const lJob=id=>S.jobs.find(j=>j.id===id);
+const lCl=id=>S.clients.find(c=>c.id===id);
+let lSel=null,hlO=null;
+
+function freshLog(cfg){
+  const c=CITY[cfg.city],miete=Math.round(c.miete*1.6/50)*50;
+  const s={...cfg,day:0,money:180000-10000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
+    mon:{ums:0,cogs:0,buy:0,sold:{},km:0,kmL:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
+    ruf:30,trucks:[],offers:[],jobs:[],recv:[],clients:[],projects:[],ask:[],hall:{cap:400,extra:0},store:[],sOffers:[],done:0,see:false,
+    eco:Object.fromEntries(Object.keys(ZW).map(k=>[k,1]))};
+  for(const ty of ['plane','plane','plane','kuehl'])lNewTruck(s,ty,'lease');
+  const hq=lpos(c.n),used=new Set();
+  const cand=LC.map(x=>({x,w:1/(1+hav(hq,x[1])/400)}));
+  while(s.clients.length<22){
+    let t=Math.random()*cand.reduce((a,b)=>a+b.w,0),k=cand[0];for(const q of cand){t-=q.w;if(t<=0){k=q;break}}
+    const pre=pick(CL_PRE),[suf,ind]=pick(LSUF),nm=pre+' '+suf;if(used.has(nm))continue;used.add(nm);
+    s.clients.push({id:s.nextId++,n:nm,ind,city:k.x[0],reg:k.x[2],c:k.x[1],ok:0,stamm:false});
+  }
+  const keep=S;S=s;for(let i=0;i<6;i++)lOffer(s,i<4?{from:i<2?c.n:lFar(c.n,100,450)}:{});lStoreOffer(s);S=keep;
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat ihr Depot in ${c.n} eröffnet. Vier geleaste Lkw stehen bereit, drei mit Plane und einer mit Kühlung. In der Frachtbörse warten die ersten Aufträge.`});
+  return s;
+}
+function lNewTruck(s,ty,own){
+  const no=s.trucks.length?Math.max(...s.trucks.map(t=>t.no))+1:1;
+  s.trucks.push({id:s.nextId++,no,ty,own,pos:lpos(CITY[s.city].n),at:CITY[s.city].n,cur:null,q:[],zust:own==='buy'?100:96,kmTot:0,drv:pick(FN)+' '+pick(LN),shop:0});
+}
+function lFar(from,minK=120,maxK=1700){
+  const a=lpos(from),c=LC.filter(x=>x[0]!==from).map(x=>({n:x[0],k:roadKm(a,x[1])})).filter(x=>x.k>=minK&&x.k<=maxK);
+  if(!c.length)return LC.find(x=>x[0]!==from)[0];
+  const w=c.map(x=>x.k<300?.6:x.k<1100?1.4:.7);let t=Math.random()*w.reduce((p,q)=>p+q,0);
+  for(let i=0;i<c.length;i++){t-=w[i];if(t<=0)return c[i].n}return c[0].n;
+}
+const lNear=pos=>LC.reduce((b,x)=>hav(x[1],pos)<hav(b[1],pos)?x:b)[0];
+function lPickCl(s){const w=s.clients.map(c=>(1+c.ok*.6+(c.stamm?3:0))*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return s.clients[i]}return s.clients[0]}
+function lOffer(s,o={}){
+  if(s.offers.length>=10)return null;
+  const cl=o.cl||lPickCl(s),g=LGOOD[cl.ind]||['Stückgut',false];
+  let from,to;
+  if(o.from){from=o.from;to=lFar(from)}else if(Math.random()<.6){from=cl.city;to=lFar(from)}else{to=cl.city;from=lFar(to)}
+  const ruf=.92+s.ruf/600,eco=Math.min(1.12,Math.max(.88,ecoCl(s,cl)));
+  if(o.see){
+    const pt=Object.keys(LPORTS).reduce((b,k)=>hav(lpos(k),lpos(from))<hav(lpos(b),lpos(from))?k:b);
+    if(pt===from)from=lFar(pt,150,700);
+    const[dest,reg]=pick(OV),pts=seaPts(reg,LPORTS[pt]).slice().reverse(),days=Math.round(plen(pts)/SPEED.ship+HANDLE.ship);
+    const shipCost=Math.round((700+plen(pts)*.09)/10)*10,km=roadKm(lpos(from),lpos(pt));
+    const pay=Math.round((km*1.85*ruf+180+shipCost*1.4+700)*eco/10)*10;
+    const need=km/DRIVE+2*LOADT;
+    s.offers.push({id:s.nextId++,cl:cl.id,from,to:pt,km,ware:g[0],kuehl:false,pay,due:Math.ceil(Math.floor(s.day)+3+need+days+4+Math.random()*4),exp:Math.floor(s.day)+3,border:false,see:{dest,reg,port:LPORTS[pt],days,cost:shipCost}});
+    return s.offers[s.offers.length-1];
+  }
+  const km=roadKm(lpos(from),lpos(to)),border=!!(lci(from)[3]||lci(to)[3]),ferry=from==='London'||to==='London';
+  const rate=(g[1]?1.32:1)*(1.62+Math.random()*.38)*(cl.stamm?1.05:1)*ruf*eco*(o.rush?1.6:1);
+  const pay=Math.round((km*rate+180+(border?220:0)+(ferry?250:0))/10)*10;
+  const need=km/DRIVE+2*LOADT+(border?.3:0)+(ferry?.3:0);
+  const exp=Math.floor(s.day)+(o.rush?1:2+Math.floor(Math.random()*3));
+  s.offers.push({id:s.nextId++,cl:cl.id,from,to,km,ware:g[0],kuehl:g[1],pay,due:Math.ceil(o.rush?s.day+need+1.3:exp+need+1+Math.random()*3),exp,border,ferry,rush:!!o.rush});
+  return s.offers[s.offers.length-1];
+}
+function lStoreOffer(s){
+  if(s.sOffers.length>=3)return;const cl=pick(s.clients);
+  s.sOffers.push({id:s.nextId++,cl:cl.id,pal:pick([40,60,80,100,120,160,200]),price:pick([9,10,11,12,13,14]),months:pick([3,4,6,6,9,12]),exp:Math.floor(s.day)+5});
+}
+// Fahrplan eines Auftrags ab einem Zeitpunkt und Ort
+function lPhases(j,start,pos){
+  const A=lpos(j.from),B=lpos(j.to),lk=hav(pos,A)<5?0:roadKm(pos,A),ph=[];let t=start;
+  if(lk){const d=lk/DRIVE;ph.push({k:'leer',a:pos,b:A,t0:t,t1:t+d});t+=d}
+  ph.push({k:'laden',a:A,b:A,t0:t,t1:t+LOADT});t+=LOADT;
+  const d=j.km/DRIVE+(j.border?.3:0)+(j.ferry?.3:0);ph.push({k:'fahrt',a:A,b:B,t0:t,t1:t+d});t+=d;
+  ph.push({k:'entladen',a:B,b:B,t0:t,t1:t+LOADT});t+=LOADT;
+  return{ph,end:t,endPos:B,lk};
+}
+// Wann und wo ist der Lkw frei, wenn er alles Geplante erledigt hat?
+function lPlan(t){
+  let time=S.day,pos=t.pos;
+  if(t.cur){const j=lJob(t.cur);if(j){time=j.end;pos=j.endPos}}
+  if(t.shop>time)time=t.shop;
+  for(const id of t.q){const j=lJob(id);if(!j)continue;const r=lPhases(j,time,pos);time=r.end;pos=r.endPos}
+  return{time,pos};
+}
+function lPreview(t,o){
+  const pl=lPlan(t),r=lPhases(o,pl.time,pl.pos),cost=(r.lk+o.km)*kmCost(S,t.ty)+(o.ferry?250:0)+(o.see?o.see.cost:0);
+  const arr=r.end+(o.see?o.see.days+(ASIA[o.see.reg]&&evOn(S,'suez')?14:0):0);
+  return{lk:r.lk,arr,ok:arr<=o.due,cost:Math.round(cost),profit:Math.round(o.pay-cost),fit:!o.kuehl||t.ty==='kuehl',free:pl.time,at:lNear(pl.pos)};
+}
+function lBest(o){let b=null;for(const t of S.trucks){const p=lPreview(t,o);if(!p.fit)continue;p.t=t;if(!b||(p.ok&&!b.ok)||(p.ok===b.ok&&p.profit>b.profit))b=p}return b}
+function lStart(t,j,start){
+  const r=lPhases(j,start,t.pos);j.ph=r.ph;j.end=r.end;j.endPos=r.endPos;j.lk=r.lk;j.state='fahrt';t.cur=j.id;
+  const km=r.lk+j.km,c=Math.round(km*kmCost(S,t.ty)+(j.ferry?250:0));
+  S.money-=c;S.mon.cogs+=c;S.mon.km+=km;S.mon.kmL+=j.km;
+  if(Math.random()<.012+(100-t.zust)/100*.25){const f=r.ph.find(p=>p.k==='fahrt');j.panne=f.t0+(f.t1-f.t0)*(.2+Math.random()*.6)}
+}
+function lDelay(j,dd){for(const p of j.ph){if(p.t0>S.day){p.t0+=dd;p.t1+=dd}else if(p.t1>S.day)p.t1+=dd}j.end+=dd}
+function lPay(j,when){
+  const s=S,cl=lCl(j.cl),late=when>j.due+.001,amt=Math.round(j.pay*(late?.8:1)),d=Math.floor(s.day);
+  s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;s.done++;
+  s.jobs=s.jobs.filter(x=>x!==j);
+  const dest=j.see?j.see.dest:j.to;
+  if(late){s.ruf=Math.max(0,s.ruf-3);news(`${cl.n}: Fracht nach ${dest} zu spät geliefert. 20 % Abzug, der Ruf leidet.`)}
+  else{s.ruf=Math.min(100,s.ruf+(j.see?2.5:j.kuehl||j.rush?1.4:.7)*(1-s.ruf/130));cl.ok++;news(`${cl.n}: Fracht nach ${dest} pünktlich geliefert. ${eur.format(amt)} kommen in 14 Tagen.`);
+    if(cl.ok>=3&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde: mehr Frachten und 5 % bessere Preise.`)}}
+}
+function lFinish(t,j){
+  t.pos=j.endPos;t.at=j.to;t.cur=null;const km=j.lk+j.km;t.kmTot+=km;t.zust=Math.max(0,t.zust-km/1200);
+  if(j.see){
+    j.state='see';j.shipStart=j.end;j.shipEnd=j.end+j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0);j.pts=seaPts(j.see.reg,j.see.port).slice().reverse();
+    S.money-=j.see.cost;S.mon.cogs+=j.see.cost;
+    news(`Container in ${j.to} aufs Schiff verladen. Er erreicht ${j.see.dest} am ${dstr(j.shipEnd)}${j.shipEnd>j.due?' – das wird zu spät':''}.`);
+  }else lPay(j,j.end);
+}
+function lDay(){
+  const s=S,d=Math.floor(s.day);
+  if(!s.eco)s.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
+  s.offers=s.offers.filter(o=>o.exp>=d);s.sOffers=s.sOffers.filter(o=>o.exp>=d);
+  let lam=.9*(.6+s.ruf/100)*(1+s.trucks.length/12);if(evOn(s,'recession'))lam*=.7;
+  for(let k=0;k<3;k++)if(Math.random()<lam/2){
+    if(Math.random()<.45&&s.trucks.length){const t=pick(s.trucks);lOffer(s,{from:lNear(lPlan(t).pos)})}
+    else lOffer(s,{see:s.see&&Math.random()<.18})}
+  for(const cl of s.clients)if(cl.stamm&&Math.random()<.04)lOffer(s,{cl});
+  if(Math.random()<.06){const t=s.trucks.find(t=>!t.cur&&!t.q.length);if(t){const o=lOffer(s,{from:t.at,rush:true});if(o)news(`Eilfracht ab ${o.from}: ${eur.format(o.pay)} für ${o.km} km, aber nur bis ${dstr(o.due)}. Das Angebot gilt nur einen Tag!`)}}
+  if(Math.random()<.07)lStoreOffer(s);
+  for(const t of s.trucks){
+    let guard=0;
+    while(guard++<5){
+      if(t.cur){const j=lJob(t.cur);if(!j){t.cur=null;continue}
+        if(j.panne&&!j.panned&&s.day>=j.panne){j.panned=true;s.ask.push({t:'panne',tid:t.id,jid:j.id})}
+        if(s.day>=j.end){const end=j.end;lFinish(t,j);if(t.q.length&&!(t.shop>end)){const n=lJob(t.q.shift());if(n)lStart(t,n,end)}continue}
+        break}
+      if(t.q.length&&!(t.shop>s.day)){const n=lJob(t.q.shift());if(n)lStart(t,n,Math.max(t.shop||0,s.day-1));continue}
+      break}
+    if(t.zust<55&&t.cur&&Math.random()<.012){s.money-=600;s.mon.cogs+=600;news(`Polizeikontrolle: Lkw ${t.no} ist in schlechtem Zustand. 600 € Strafe. Ab in die Werkstatt!`)}
+  }
+  const moving=s.jobs.filter(j=>j.state==='fahrt'&&j.ph&&j.ph.some(p=>p.k==='fahrt'&&p.t1>s.day));
+  if(moving.length&&Math.random()<.05){const j=pick(moving),t=s.trucks.find(x=>x.cur===j.id);if(t){const dd=.3+Math.random()*.5;lDelay(j,dd);news(`Stau ${pick(LSPOT)}: Lkw ${t.no} verliert etwa ${Math.round(dd*24)} Stunden.`)}}
+  for(const j of s.jobs.filter(j=>j.state==='see'&&s.day>=j.shipEnd))lPay(j,j.shipEnd);
+  for(const r of s.recv.filter(r=>r.due<=d)){s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}
+  if(!s.see&&s.ruf>=45){s.see=true;s.ask.push({t:'see'});news('Meilenstein: Reedereien bieten dir Containerplätze an. Ab jetzt gibt es Frachten nach Übersee.')}
+}
+function lStoreMonth(){
+  for(const c of S.store){const inc=c.pal*c.price,cost=Math.round(c.pal*2.4);S.money+=inc-cost;S.mon.ums+=inc;S.mon.cogs+=cost}
+}
+function lMonth(){
+  const d=Math.floor(S.day);
+  for(const c of [...S.store])if(c.until<=d){S.store=S.store.filter(x=>x!==c);news(`Lagervertrag mit ${lCl(c.cl).n} ausgelaufen: ${c.pal} Stellplätze sind wieder frei.`)}
+  for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen verschicken mehr Ware.':b==='Krise'?'Krise. Es gibt weniger Frachten aus dieser Branche.':'Die Lage beruhigt sich wieder.'}`)}
+}
+function lAsk(a,btns){
+  if(a.t==='panne'){
+    const t=S.trucks.find(x=>x.id===a.tid),j=lJob(a.jid);if(!t||!j||j.state!=='fahrt')return null;
+    return{html:`<h2>Panne bei Lkw ${t.no}</h2><p class="sub">${esc(t.drv)} steht mit ${esc(j.ware)} auf dem Weg von ${esc(j.from)} nach ${esc(j.to)} am Straßenrand. Liefertermin ist der ${dstr(j.due)}. Zustand des Lkw: ${Math.round(t.zust)} %${t.zust<70?' – regelmäßige Werkstattbesuche machen Pannen seltener':''}.</p>`+
+      btns([['quick','Pannendienst rufen','1.200 € · in etwa 12 Stunden geht es weiter',true],['tow','Abschleppen in die Werkstatt','600 € · 2 Tage Verzögerung · der Lkw wird dabei gründlich überholt (Zustand +20)']]),
+      act:{quick:()=>{S.money-=1200;S.mon.cogs+=1200;lDelay(j,.5);news(`Der Pannendienst hilft Lkw ${t.no}. Weiter geht es.`)},
+        tow:()=>{S.money-=600;S.mon.cogs+=600;lDelay(j,2);t.zust=Math.min(100,t.zust+20);news(`Lkw ${t.no} wird abgeschleppt und repariert. 2 Tage Verzögerung.`)}}};
+  }
+  if(a.t==='see')return{html:`<h2>Meilenstein: Erste internationale Route</h2><p class="sub">Dein guter Ruf spricht sich herum. Reedereien bieten dir Plätze für Container an. In der Frachtbörse erscheinen jetzt auch Frachten nach Übersee: Dein Lkw bringt den Container zum Hafen, das Schiff übernimmt den Rest.</p><div class="pwbox">Achtung: Ist der Suezkanal blockiert, brauchen Schiffe nach Asien 14 Tage länger.</div>`+btns([['ok','Weiter','',true]]),act:{ok:()=>{}}};
+  return null;
+}
+function lStatus(t){
+  if(t.shop>S.day)return`in der Werkstatt bis ${dstr(t.shop)}`;
+  const j=t.cur&&lJob(t.cur);if(!j)return`frei in ${esc(t.at)}`;
+  const p=j.ph.find(p=>S.day<p.t1)||j.ph[j.ph.length-1];
+  return p.k==='leer'?`fährt leer nach ${esc(j.from)}`:p.k==='laden'?`lädt in ${esc(j.from)}`:p.k==='fahrt'?`unterwegs nach ${esc(j.to)} · Ankunft ${dstr(j.end)}`:`entlädt in ${esc(j.to)}`;
+}
+function lTruckPos(t){
+  const j=t.cur&&lJob(t.cur);if(!j||!j.ph)return{p:t.pos,ang:0,move:false};
+  const p=j.ph.find(p=>S.day<p.t1)||j.ph[j.ph.length-1];
+  if(p.k==='leer'||p.k==='fahrt'){const f=Math.max(0,Math.min(1,(S.day-p.t0)/(p.t1-p.t0)));return{p:[p.a[0]+(p.b[0]-p.a[0])*f,p.a[1]+(p.b[1]-p.a[1])*f],a:p.a,b:p.b,move:true}}
+  return{p:p.a,move:false};
+}
+function lFleet(g){
+  const sc=scl()*1.6,want=new Set();
+  for(const t of S.trucks){
+    const id='lt'+t.id;want.add(id);want.add(id+'n');const r=lTruckPos(t),[x,y]=P(r.p);
+    let ang=0;if(r.move){const A=P(r.a),B=P(r.b);ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI}
+    let v=document.getElementById(id);
+    if(!v){v=el('g',{id});v.append(el('rect',{x:-6,y:-2.2,width:8,height:4.4,rx:.6,fill:t.ty==='kuehl'?'#bfe6ff':'#fff',stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:2.4,y:-2,width:3.4,height:4,rx:.8,fill:'var(--acc)',stroke:'#17201f','stroke-width':.5}));g.append(v)}
+    const flip=Math.abs(ang)>90;
+    v.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(3)}${flip?','+(-sc).toFixed(3):''})`);
+    let n=document.getElementById(id+'n');
+    if(!n){n=el('text',{id:id+'n',fill:'#fff','font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.6)','text-anchor':'middle'});n.textContent=t.no;g.append(n)}
+    n.setAttribute('x',x.toFixed(2));n.setAttribute('y',(y-4*sc).toFixed(2));n.setAttribute('font-size',(6.5*sc).toFixed(2));n.setAttribute('stroke-width',(1.4*sc/1.6).toFixed(2));
+  }
+  for(const j of S.jobs.filter(j=>j.state==='see')){
+    const id='ls'+j.id;want.add(id);const f=Math.max(0,Math.min(1,(S.day-j.shipStart)/(j.shipEnd-j.shipStart))),[x,y,a]=along(j.pts,f);
+    let v=document.getElementById(id);
+    if(!v){v=el('g',{id});v.append(el('path',{d:SHIP,fill:'#fff',stroke:'#17201f','stroke-width':.7}));v.append(el('rect',{x:-5,y:-1.4,width:6,height:2.8,fill:'var(--acc)'}));g.append(v)}
+    v.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${a.toFixed(1)}) scale(${sc.toFixed(3)})`);
+  }
+  for(const c of [...g.children])if(!want.has(c.id))c.remove();
+}
+function lMarks(g,sc){
+  const o=hlO&&S.offers.find(x=>x.id===hlO);
+  const fr=new Set(S.offers.map(x=>x.from));
+  for(const n of fr){const[x,y]=P(lpos(n));g.append(el('circle',{cx:x,cy:y,r:(o&&o.from===n?5:3)*sc*1.6,fill:'#ffd2c6',stroke:o&&o.from===n?'#fff':'#17201f','stroke-width':(o&&o.from===n?1.4:.6)*sc}))}
+  if(o){for(const[n,lbl]of[[o.from,'Laden · '+o.from],[o.to,(o.see?'Hafen · ':'Ziel · ')+o.to]]){const[x,y]=P(lpos(n));if(n===o.to)g.append(el('circle',{cx:x,cy:y,r:4.5*sc*1.6,fill:'#fff',stroke:'#17201f','stroke-width':.8*sc}));
+    const t=el('text',{x:x+7*sc*1.6,y:y+4*sc*1.6,fill:'#fff','font-size':10*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.55)','stroke-width':2*sc});t.textContent=lbl;g.append(t)}}
+}
+function lRoutes(g){
+  for(const j of S.jobs){if(j.state==='see'){g.append(el('path',{d:polyPath(j.pts),class:'route'}));continue}
+    g.append(el('path',{d:polyPath([lpos(j.from),lpos(j.to)]),class:'route'}))}
+  const o=hlO&&S.offers.find(x=>x.id===hlO);
+  if(o){g.append(el('path',{d:polyPath([lpos(o.from),lpos(o.to)]),class:'route hl'}));
+    if(o.see)g.append(el('path',{d:polyPath(seaPts(o.see.reg,o.see.port).slice().reverse()),class:'route hl'}));
+    const b=lBest(o);if(b&&b.lk)g.append(el('path',{d:polyPath([lPlan(b.t).pos,lpos(o.from)]),class:'route'}))}
+}
+const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.cur||0)+':'+t.q.length).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel:'';
+const LBTN='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
+function lOfferCard(o){
+  const cl=lCl(o.cl),open=lSel===o.id,b=lBest(o);
+  let h=`<div class="card${hlO===o.id||open?' hl':''}" data-lo="${o.id}"><div class="gh"><b>${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}</b><span class="tag">${o.kuehl?'Kühlware':o.see?'Container':'Stückgut'}</span></div>
+    <div style="font-size:13px;color:var(--mute)">${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''} · ${esc(o.ware)} · Angebot gilt bis ${dstr(o.exp)}</div>
+    ${o.rush?'<div class="neg" style="font-size:13px;margin-top:2px"><b>Eilfracht</b> · 60 % Aufschlag, knapper Termin</div>':''}
+    ${o.see?`<div style="font-size:13px;margin-top:2px">Dein Lkw bringt den Container zum Hafen <b>${esc(o.to)}</b>, dann geht es ${o.see.days} Tage per Schiff nach ${esc(o.see.dest)}. Schiffsplatz ${eur.format(o.see.cost)}.</div>`:''}
+    <div class="kv" style="margin-top:6px"><span>Strecke${o.see?' bis zum Hafen':''}</span><span>${nf.format(o.km)} km</span><span>Frachtlohn</span><span>${eur.format(o.pay)}</span><span>Ankunft spätestens</span><span>${dstr(o.due)}</span></div>`;
+  if(b&&!open)h+=`<p style="margin:6px 0 0;font-size:13px" class="${b.ok?'':'neg'}">Bester Lkw: <b>Lkw ${b.t.no}</b> ${b.lk?`· ${nf.format(b.lk)} km Leerfahrt`:'· steht schon dort'} · ${b.ok?'pünktlich':'zu spät'} · Gewinn ca. <b class="${b.profit<0?'neg':''}">${eur.format(b.profit)}</b></p>`;
+  if(!b)h+=`<p class="neg" style="margin:6px 0 0;font-size:13px">Dafür brauchst du einen Kühl-Lkw.</p>`;
+  if(open){
+    h+=`<div style="margin-top:10px;font-weight:700;font-size:14px">Welcher Lkw fährt?</div><p style="margin:2px 0 6px;font-size:13px;color:var(--mute)">Ein Lkw kann mehrere Frachten hintereinander fahren. Je näher er nach seiner letzten Fracht am Ladeort ist, desto weniger Leerfahrt.</p>`+
+      S.trucks.map(t=>{const p=lPreview(t,o);return`<button data-assign="${t.id}" ${p.fit?'':'disabled'} style="display:block;width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;min-height:52px">
+        <b>Lkw ${t.no}</b> · ${LT[t.ty].n} · ${p.free<=S.day+.01?'jetzt frei':'frei ab '+dstr(p.free)} in ${esc(p.at)}<br>
+        <small>${p.fit?`${p.lk?nf.format(p.lk)+' km leer':'keine Leerfahrt'} · Ankunft ${dstr(p.arr)} <span class="${p.ok?'pos':'neg'}">${p.ok?'pünktlich':'zu spät'}</span> · Kosten ${eur.format(p.cost)} · Gewinn <b class="${p.profit<0?'neg':'pos'}">${eur.format(p.profit)}</b>`:'braucht Kühlung'}</small></button>`}).join('')+
+      `<div class="btnrow"><button data-lcancel="1">Abbrechen</button></div>`;
+  }else h+=`<div class="btnrow"><button data-lsel="${o.id}" ${LBTN}>Lkw zuteilen …</button><button data-ldec="${o.id}">Ablehnen</button></div>`;
+  return h+'</div>';
+}
+function lJobCards(){
+  const js=S.jobs.slice().sort((a,b)=>(a.end||9e9)-(b.end||9e9));
+  if(!js.length)return'<p class="m">Gerade ist keine Fracht unterwegs.</p>';
+  return`<div class="sgrid">${js.map(j=>{const cl=lCl(j.cl),t=S.trucks.find(x=>x.id===j.truck);
+    let st,f=0,eta;
+    if(j.state==='see'){f=(S.day-j.shipStart)/(j.shipEnd-j.shipStart);st=`auf dem Schiff nach ${esc(j.see.dest)}`;eta=j.shipEnd}
+    else if(j.ph){f=(S.day-j.ph[0].t0)/(j.end-j.ph[0].t0);st=t?'Lkw '+t.no+' · '+lStatus(t):'';eta=j.end+(j.see?j.see.days:0)}
+    else{const pos=t?t.q.indexOf(j.id)+1:0;st=t?`geplant für Lkw ${t.no} (${pos}. in der Reihe)`:'';eta=null}
+    return`<div class="card"><div class="gh"><b>${esc(j.from)} → ${esc(j.see?j.see.dest:j.to)}</b><span class="tag">${eur.format(j.pay)}</span></div>
+    <div style="font-size:13px;color:var(--mute)">${esc(cl.n)} · ${esc(j.ware)}</div><div style="font-size:13px;margin-top:2px">${st}</div>
+    <div class="bar"><i style="width:${(Math.max(0,Math.min(1,f))*100).toFixed(1)}%"></i></div>
+    <div class="kv" style="margin-top:6px">${eta!=null?`<span>Ankunft</span><span class="${eta>j.due?'neg':''}">${dstr(eta)}</span>`:''}<span>Termin</span><span>${dstr(j.due)}</span></div>
+    ${j.ph?'':`<div class="btnrow"><button data-lunq="${j.id}">Fracht zurückgeben …</button></div>`}</div>`}).join('')}</div>`;
+}
+function lTruckCard(t){
+  const pl=t.q.map(id=>lJob(id)).filter(Boolean),idle=!t.cur&&!t.q.length&&!(t.shop>S.day),rep=Math.round((100-t.zust)*50/10)*10;
+  const val=Math.round(LT[t.ty].buy*.7*t.zust/100/100)*100;
+  return`<div class="card"><div class="gh"><b>Lkw ${t.no}</b><span class="tag">${LT[t.ty].n} · ${t.own==='lease'?'geleast':'gekauft'}</span></div>
+    <div style="font-size:13px;color:var(--mute)">Fahrer ${esc(t.drv)}</div><div style="font-size:14px;margin-top:4px">${lStatus(t)}</div>
+    <div class="kv" style="margin-top:6px"><span>Zustand</span><span class="${t.zust<55?'neg':''}">${Math.round(t.zust)} %</span></div><div class="bar"><i style="width:${t.zust.toFixed(0)}%;background:${t.zust<55?'var(--bad)':t.zust<75?'#e0a43a':'var(--good)'}"></i></div>
+    <div class="kv" style="margin-top:6px"><span>Gefahren</span><span>${nf.format(Math.round(t.kmTot))} km</span><span>Kosten je km</span><span>${eur2.format(kmCost(S,t.ty))}</span><span>Monatlich</span><span>${eur.format((t.own==='lease'?LT[t.ty].lease:0)+lWage(S)+350)}</span></div>
+    ${pl.length?`<div style="font-size:13px;margin-top:6px"><b>Danach geplant:</b> ${pl.map(j=>esc(j.from)+' → '+esc(j.to)).join(', ')}</div>`:''}
+    <div class="btnrow">${!t.cur&&!(t.shop>S.day)&&t.zust<95?`<button data-shop="${t.id}" ${S.money<rep?'disabled':''}>Werkstatt (${eur.format(rep)}, 1 Tag)</button>`:''}
+    ${idle&&S.trucks.length>1?`<button data-ret="${t.id}">${t.own==='lease'?`Zurückgeben (${eur.format(LT[t.ty].lease)} Gebühr)`:`Verkaufen (${eur.format(val)})`}</button>`:''}</div></div>`;
+}
+function renderLog(p){
+  const city=esc(CITY[S.city].n),m=S.mon,fc=lFix(S),int=intr(S),pr=m.ums-m.cogs-fc-int,open=S.recv.reduce((a,r)=>a+r.amt,0);
+  const used=S.store.reduce((a,c)=>a+c.pal,0),cap=S.hall.cap;
+  if(tab==='depot'){
+    const run=S.trucks.filter(t=>t.cur).length,util=m.km?Math.round(m.kmL/m.km*100):0;
+    p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
+    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+      <div class="kv"><span>Frachten und Lager</span><span>${eur.format(m.ums)}</span><span>Diesel, Maut, Schiffe</span><span>−${eur.format(m.cogs)}</span><span>Leasing, Fahrer, Depot</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
+      <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen). Lagererlöse werden am Monatsende gebucht.</small></div></div>
+    ${S.see?'':`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Nächstes Ziel: Erste internationale Route</b><span class="tag">Ruf ${Math.round(S.ruf)} von 45</span></div><p class="m" style="margin:4px 0 0">Ab einem Ruf von 45 bieten dir Reedereien Containerplätze an. Dann fährst du Frachten bis nach Übersee.</p><div class="bar"><i style="width:${Math.min(100,S.ruf/45*100).toFixed(0)}%"></i></div></div>`}
+    <div class="ggrid">
+      <div class="gcard"><b>Ruf</b><div class="st">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Pünktliche Lieferungen heben den Ruf, Verspätungen senken ihn. Mehr Ruf bringt mehr und besser bezahlte Frachten.</div></div>
+      <div class="gcard"><b>Auslastung</b><div class="st">${util} <small>%</small></div><div class="bar"><i style="width:${util}%"></i></div><div class="m2">Anteil der Kilometer mit Ladung in diesem Monat. Jeder leere Kilometer kostet Diesel und Maut, bringt aber nichts.</div></div>
+      <div class="gcard"><b>Fuhrpark</b><div class="st">${S.trucks.length} <small>Lkw</small></div><div class="m2">${run} unterwegs, ${S.trucks.length-run} frei. Diesel ${evOn(S,'oil')?'teuer (+40 %)':'normal'}.</div><button class="linkbtn" data-go="fuhrpark" style="text-align:left;padding:0">Zum Fuhrpark</button></div>
+      <div class="gcard"><b>Lager</b><div class="st">${used} <small>von ${cap} Plätzen</small></div><div class="bar"><i style="width:${(used/cap*100).toFixed(0)}%"></i></div><div class="m2">${S.sOffers.length===1?'1 Anfrage für Lagerplatz':S.sOffers.length?S.sOffers.length+' Anfragen für Lagerplatz':'Keine offenen Anfragen'}</div><button class="linkbtn" data-go="lager" style="text-align:left;padding:0">Zum Lager</button></div>
+      <div class="gcard"><b>Frachtbörse</b><div class="st">${S.offers.length}</div><div class="m2">Frachten sind nur 1 bis 4 Tage zu haben. Schnell zugreifen!</div><button class="go" data-go="fracht" style="margin-top:auto">Frachten ansehen</button></div>
+    </div>
+    <div class="h2row"><h2>Deine Lkw</h2><button class="linkbtn" data-go="fuhrpark">Fuhrpark</button></div><div class="sgrid">${S.trucks.map(t=>`<div class="card"><div class="gh"><b>Lkw ${t.no}</b><span class="tag">${LT[t.ty].n}</span></div><div style="font-size:14px">${lStatus(t)}</div>${t.q.length?`<div style="font-size:13px;color:var(--mute)">+ ${t.q.length} geplant</div>`:''}</div>`).join('')}</div>`;
+  }else if(tab==='fracht'){
+    p.innerHTML=`<div class="split"><div><h2>Frachtbörse</h2><p class="m">Klicke eine Fracht für ihre Route auf der Karte. Achte auf Leerfahrten: Am meisten verdienst du, wenn ein Lkw dort lädt, wo er gerade abgeladen hat.</p>`+
+      (S.offers.length?S.offers.slice().sort((a,b)=>a.exp-b.exp).map(lOfferCard).join(''):'<p class="m">Gerade keine Frachten. Neue kommen laufend herein.</p>')+
+      `<h2 style="margin-top:20px">Unterwegs und geplant</h2>${lJobCards()}</div><div class="mapslot" id="mslot"></div></div>`;
+  }else if(tab==='fuhrpark'){
+    p.innerHTML=`<div class="sgrid">${S.trucks.map(lTruckCard).join('')}</div>
+    <h2 style="margin-top:20px">Neuer Lkw</h2><div class="cols">${['plane','kuehl'].map(ty=>`<div class="card"><div class="gh"><b>${LT[ty].n}</b></div>
+      <p class="m" style="margin:4px 0">${ty==='kuehl'?'Fährt alle Frachten, auch Lebensmittel und Medikamente. Etwas höherer Verbrauch.':'Für Möbel, Kleidung, Autoteile, Pakete und Baustoffe. Keine Kühlware.'}</p>
+      <div class="kv"><span>Leasing</span><span>${eur.format(LT[ty].lease)} / Monat</span><span>Kauf</span><span>${eur.format(LT[ty].buy)}</span><span>Fahrer</span><span>${eur.format(lWage(S))} / Monat</span><span>Versicherung</span><span>350 € / Monat</span><span>Diesel und Maut</span><span>${eur2.format(kmCost(S,ty))} je km</span></div>
+      <div class="btnrow"><button data-newt="${ty}:lease" ${S.money<2000?'disabled':''} ${LBTN}>Leasen (2.000 € Fahrersuche)</button><button data-newt="${ty}:buy" ${S.money<LT[ty].buy+2000?'disabled':''}>Kaufen</button></div></div>`).join('')}</div>
+    <p class="m" style="margin-top:10px">Ein gekaufter Lkw spart die Leasingrate, bindet aber viel Geld. Ein Lkw in schlechtem Zustand hat öfter Pannen und fällt bei Kontrollen auf.</p>`;
+  }else if(tab==='lager'){
+    const inc=S.store.reduce((a,c)=>a+c.pal*c.price,0),cost=Math.round(used*2.4);
+    p.innerHTML=`<div class="cols"><div><h2>Deine Halle in ${city}</h2><div class="card"><div class="kv"><span>Belegt</span><span>${used} von ${cap} Stellplätzen</span></div><div class="bar"><i style="width:${(used/cap*100).toFixed(0)}%"></i></div>
+      <div class="kv" style="margin-top:8px"><span>Mieteinnahmen</span><span>${eur.format(inc)} / Monat</span><span>Personal für Ein- und Auslagern</span><span>−${eur.format(cost)} / Monat</span><span class="t">Ergebnis Lager</span><span class="t ${inc-cost<0?'neg':'pos'}">${eur.format(inc-cost)} / Monat</span></div>
+      <div class="btnrow"><button data-hall="1" ${S.money<30000?'disabled':''}>Halle erweitern (+400 Plätze, 30.000 €, Miete +1.800 €)</button></div></div>
+      <h2 style="margin-top:18px">Lagerverträge</h2>${S.store.length?S.store.map(c=>`<div class="card"><div class="gh"><b>${esc(lCl(c.cl).n)}</b><span class="tag">${c.pal} Plätze</span></div><div class="kv"><span>Preis</span><span>${eur.format(c.price)} je Platz und Monat</span><span>Läuft bis</span><span>${dstr(c.until)}</span></div></div>`).join(''):'<p class="m">Noch keine Verträge.</p>'}</div>
+      <div><h2>Anfragen</h2><p class="m">Lagerkunden bringen jeden Monat sicheres Geld, ganz ohne Lkw.</p>${S.sOffers.length?S.sOffers.map(o=>{const cl=lCl(o.cl),fits=used+o.pal<=cap;return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${esc(cl.ind)}</span></div>
+        <div class="kv" style="margin-top:6px"><span>Stellplätze</span><span>${o.pal}</span><span>Preis</span><span>${eur.format(o.price)} je Platz und Monat</span><span>Laufzeit</span><span>${o.months} Monate</span><span>Einnahmen</span><span>${eur.format(o.pal*o.price)} / Monat</span></div>
+        ${fits?'':'<p class="neg" style="margin:6px 0 0;font-size:13px">Dafür ist in der Halle zu wenig Platz.</p>'}
+        <div class="btnrow"><button data-sacc="${o.id}" ${fits?'':'disabled'} ${LBTN}>Annehmen</button><button data-sdec="${o.id}">Ablehnen</button></div></div>`}).join(''):'<p class="m">Gerade keine Anfragen.</p>'}</div></div>`;
+  }
+}
+function lCard(e,b){
+  if(b)return false;const c=e.target.closest('[data-lo]');if(!c)return false;
+  hlO=+c.dataset.lo;lastSig='';render();drawRoutes();drawMarks();
+  const o=S.offers.find(x=>x.id===hlO);if(o&&o.see&&view==='europa')setView('welt');return true;
+}
+function lClick(b){
+  const d=Math.floor(S.day),re=()=>{lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true};
+  if(b.dataset.lsel){lSel=+b.dataset.lsel;hlO=lSel;return re()}
+  if(b.dataset.lcancel){lSel=null;return re()}
+  if(b.dataset.ldec){S.offers=S.offers.filter(o=>o.id!==+b.dataset.ldec);if(hlO===+b.dataset.ldec)hlO=null;return re()}
+  if(b.dataset.assign){
+    const o=S.offers.find(x=>x.id===lSel),t=S.trucks.find(x=>x.id===+b.dataset.assign);lSel=null;
+    if(!o||!t||(o.kuehl&&t.ty!=='kuehl'))return re();
+    S.offers=S.offers.filter(x=>x!==o);hlO=null;const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);
+    if(!t.cur&&!t.q.length&&!(t.shop>S.day))lStart(t,j,S.day);else t.q.push(j.id);
+    return re()}
+  if(b.dataset.lunq){
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich? Ruf −3';b.style.background='var(--bad)';b.style.color='#fff';return true}
+    const j=lJob(+b.dataset.lunq);if(j&&!j.ph){for(const t of S.trucks)t.q=t.q.filter(x=>x!==j.id);S.jobs=S.jobs.filter(x=>x!==j);S.ruf=Math.max(0,S.ruf-3);news(`Fracht ${j.from} → ${j.to} zurückgegeben. ${lCl(j.cl).n} ist verärgert.`)}return re()}
+  if(b.dataset.shop){const t=S.trucks.find(x=>x.id===+b.dataset.shop);if(!t||t.cur)return true;const c=Math.round((100-t.zust)*50/10)*10;if(S.money<c)return true;
+    S.money-=c;S.mon.cogs+=c;t.zust=100;t.shop=S.day+1;news(`Lkw ${t.no} ist einen Tag in der Werkstatt (${eur.format(c)}).`);return re()}
+  if(b.dataset.ret){const t=S.trucks.find(x=>x.id===+b.dataset.ret);if(!t||t.cur||t.q.length||S.trucks.length<2)return true;
+    if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich?';b.style.background='var(--bad)';b.style.color='#fff';return true}
+    if(t.own==='lease'){S.money-=LT[t.ty].lease;S.mon.cogs+=LT[t.ty].lease;news(`Lkw ${t.no} zurückgegeben. ${t.drv} verlässt die Firma.`)}
+    else{const v=Math.round(LT[t.ty].buy*.7*t.zust/100/100)*100;S.money+=v;news(`Lkw ${t.no} für ${eur.format(v)} verkauft. ${t.drv} verlässt die Firma.`)}
+    S.trucks=S.trucks.filter(x=>x!==t);return re()}
+  if(b.dataset.newt){const[ty,own]=b.dataset.newt.split(':'),c=2000+(own==='buy'?LT[ty].buy:0);if(S.money<c)return true;
+    S.money-=c;lNewTruck(S,ty,own);const t=S.trucks[S.trucks.length-1];news(`Neuer ${LT[ty].n} (${own==='buy'?'gekauft':'geleast'}): Lkw ${t.no} mit ${t.drv} steht in ${CITY[S.city].n} bereit.`);return re()}
+  if(b.dataset.hall){if(S.money<30000)return true;S.money-=30000;S.hall.cap+=400;S.hall.extra+=1800;news('Halle erweitert: 400 Stellplätze mehr.');return re()}
+  if(b.dataset.sacc){const o=S.sOffers.find(x=>x.id===+b.dataset.sacc),used=S.store.reduce((a,c)=>a+c.pal,0);if(!o||used+o.pal>S.hall.cap)return true;
+    S.sOffers=S.sOffers.filter(x=>x!==o);S.store.push({id:o.id,cl:o.cl,pal:o.pal,price:o.price,until:d+o.months*30});news(`Lagervertrag mit ${lCl(o.cl).n}: ${o.pal} Stellplätze für ${o.months} Monate.`);return re()}
+  if(b.dataset.sdec){S.sOffers=S.sOffers.filter(x=>x.id!==+b.dataset.sdec);return re()}
+  return false;
+}
+
+function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':'Handel'}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
@@ -1179,7 +1539,7 @@ function frame(now){
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
   drawVehicles();drawTravel();
   if(now-uiT>500){uiT=now;hud();drawMarks();dAskNext();
-    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length;
+    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length+'|'+lSig();
     if(sig!==lastSig&&!pdown&&!(a&&a.tagName==='INPUT'&&$('#pane').contains(a))){lastSig=sig;render()}
     if(toastT&&now-toastT>9000){$('#toast').style.display='none';toastT=0}}
   requestAnimationFrame(frame);
