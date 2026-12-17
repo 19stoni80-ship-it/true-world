@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .gb{position:absolute;top:7px;bottom:7px;border-radius:6px;padding:0 6px;display:flex;align-items:center;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 .gfahrt,.glegend i.gfahrt{background:var(--acc)}.gleer,.glegend i.gleer{background:repeating-linear-gradient(45deg,rgba(255,138,107,.45) 0 5px,rgba(255,138,107,.2) 5px 10px);color:var(--ink)}
 .gplan,.glegend i.gplan{background:color-mix(in srgb,var(--acc) 30%,transparent);border:1px dashed var(--acc);color:var(--ink);cursor:grab}.gplan.glate{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 30%,transparent)}
+.gstop{padding:0;justify-content:center;font-size:11px;cursor:grab;color:#fff}.gstop.gL{background:#2f8f62}.gstop.gE{background:#3c6fb0}.gstop.glate{background:var(--bad)}.gb.gfut{opacity:.6;border:1px dashed rgba(255,255,255,.7)}.glegend i.gstop{background:#2f8f62}.glegend i.gfut{opacity:.6;border:1px dashed var(--ink)}
 .gshop,.glegend i.gshop{background:#6b7f7d}
 .lqrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.lqrow button,.lqrow select{min-height:36px;min-width:36px}.lqrow select{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 6px}
 .llock small{margin-left:auto;color:var(--mute)}
@@ -1202,26 +1203,40 @@ const LC=[['Wien',[16.37,48.21],'westeuropa'],['Graz',[15.44,47.07],'westeuropa'
 const lci=n=>LC.find(x=>x[0]===n)||LC[0];
 const lpos=n=>lci(n)[1];
 const roadKm=(a,b)=>Math.round(hav(a,b)*1.22);
-const LT={plane:{n:'Planen-Lkw',lease:1900,buy:95000,km:.52},kuehl:{n:'Kühl-Lkw',lease:2500,buy:125000,km:.60}};
-const MAUT=.19,DRIVE=650,LOADT=.3;
 const LPORTS={Hamburg:'hamburg',Rotterdam:'rotterdam',Triest:'triest',Genua:'genua'};
 const OV=[['New York','usa'],['Santos','brasilien'],['Shanghai','china'],['Singapur','suedostasien'],['Mumbai','suedasien'],['Busan','ostasien']];
 const LSUF=[['Foods','Lebensmittel'],['Frischdienst','Lebensmittel'],['Pharma','Gesundheit'],['Möbelwerk','Möbel'],['Textil','Mode'],['Autoteile','Autohandel'],['Versand','Onlinehandel'],['Baustoffe','Bauwesen'],['Anlagenbau','Energie']];
 const LGOOD={Lebensmittel:['Lebensmittel',true],Gesundheit:['Medikamente',true],'Möbel':['Möbel',false],Mode:['Kleidung',false],Autohandel:['Autoteile',false],Onlinehandel:['Pakete',false],Bauwesen:['Baustoffe',false],Energie:['Anlagenteile',false]};
 const LSPOT=['am Brenner','vor dem Gotthard','auf der Westautobahn','an der Grenze','im Großraum Mailand','rund um Frankfurt','auf der A9'];
-const lWage=s=>Math.round(3400*CITY[s.city].lohn*(evOn(s,'fahrer')?1.12:1)/10)*10;
-const lDisp=s=>Math.round(4200*CITY[s.city].lohn/10)*10;
-const kmCost=(s,ty)=>LT[ty].km*fuel(s)+MAUT*(evOn(s,'maut')?1.25:1);
-const lFix=s=>s.miete+s.hall.extra+lDisp(s)+s.trucks.reduce((a,t)=>a+(t.own==='lease'?LT[t.ty].lease:0)+lWage(s)+350,0);
 const lJob=id=>S.jobs.find(j=>j.id===id);
 const lCl=id=>S.clients.find(c=>c.id===id);
 let lSel=null,hlO=null;
+// Fahrzeugklassen: s = Kurzname, cap = Paletten, kue = Kühlung, km = Diesel je km, maut je km, spd = km am Tag
+const LT={
+  van:{n:'Kastenwagen',s:'Kastenwagen',cap:6,kue:false,lease:700,buy:45000,km:.22,maut:.03,spd:750,wage:2800,ins:200},
+  vank:{n:'Kühl-Kastenwagen',s:'Kastenwagen',cap:5,kue:true,lease:950,buy:58000,km:.28,maut:.03,spd:750,wage:2800,ins:220},
+  plane:{n:'Planen-Lkw',s:'Lkw',cap:18,kue:false,lease:1900,buy:95000,km:.52,maut:.19,spd:650,wage:3400,ins:350},
+  kuehl:{n:'Kühl-Lkw',s:'Lkw',cap:16,kue:true,lease:2500,buy:125000,km:.60,maut:.19,spd:650,wage:3400,ins:350},
+  sattel:{n:'Sattelzug',s:'Sattelzug',cap:33,kue:false,lease:2700,buy:140000,km:.62,maut:.24,spd:620,wage:3600,ins:450},
+  sattelk:{n:'Kühl-Sattelzug',s:'Sattelzug',cap:33,kue:true,lease:3400,buy:175000,km:.72,maut:.24,spd:620,wage:3600,ins:480}};
+const LTK=Object.keys(LT),LOADT=.3;
+const LCLS=[['van','vank','Kastenwagen','Bis 6 Paletten, schnell, kaum Maut. Ideal für Kleinfrachten, Pakete und Eilfahrten.'],
+  ['plane','kuehl','Lkw','Bis 18 Paletten. Der Allrounder für Teilladungen.'],
+  ['sattel','sattelk','Sattelzug','33 Paletten. Fährt Komplettladungen oder sammelt mehrere Frachten auf einer Tour.']];
+const lName=t=>LT[t.ty].s+' '+t.no;
+const jPal=j=>j.pal||18;
+const lWage=(s,ty)=>Math.round(((LT[ty]||LT.plane).wage)*CITY[s.city].lohn*(evOn(s,'fahrer')?1.12:1)/10)*10;
+const lDisp=s=>Math.round(4200*CITY[s.city].lohn/10)*10;
+const kmCost=(s,ty)=>LT[ty].km*fuel(s)+LT[ty].maut*(evOn(s,'maut')?1.25:1);
+const lFix=s=>s.miete+s.hall.extra+lDisp(s)+s.trucks.reduce((a,t)=>a+(t.own==='lease'?LT[t.ty].lease:0)+lWage(s,t.ty)+LT[t.ty].ins,0);
+let lTmp=null;const lJ=id=>(lTmp&&lTmp[id])||lJob(id);
+const lSizeOf=p=>p<=6?'klein':p<=18?'teil':'komplett';
 
 function freshLog(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*1.6/50)*50;
   const s={...cfg,day:0,money:180000-10000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
-    mon:{ums:0,cogs:0,buy:0,sold:{},km:0,kmL:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
-    ruf:30,trucks:[],offers:[],jobs:[],recv:[],clients:[],projects:[],ask:[],hall:{cap:400,extra:0},store:[],sOffers:[],done:0,see:false,
+    mon:{ums:0,cogs:0,buy:0,sold:{},km:0,kmL:0,palKm:0,capKm:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
+    ruf:30,trucks:[],offers:[],jobs:[],recv:[],clients:[],projects:[],ask:[],hall:{cap:400,extra:0},store:[],sOffers:[],done:0,see:false,lv:2,
     eco:Object.fromEntries(Object.keys(ZW).map(k=>[k,1]))};
   for(const ty of ['plane','plane','plane','kuehl'])lNewTruck(s,ty,'lease');
   const hq=lpos(c.n),used=new Set();
@@ -1231,163 +1246,189 @@ function freshLog(cfg){
     const pre=pick(CL_PRE),[suf,ind]=pick(LSUF),nm=pre+' '+suf;if(used.has(nm))continue;used.add(nm);
     s.clients.push({id:s.nextId++,n:nm,ind,city:k.x[0],reg:k.x[2],c:k.x[1],ok:0,stamm:false});
   }
-  const keep=S;S=s;for(let i=0;i<6;i++)lOffer(s,i<4?{from:i<2?c.n:lFar(c.n,100,450)}:{});lStoreOffer(s);S=keep;
-  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat ihr Depot in ${c.n} eröffnet. Vier geleaste Lkw stehen bereit, drei mit Plane und einer mit Kühlung. In der Frachtbörse warten die ersten Aufträge.`});
+  const keep=S;S=s;for(let i=0;i<7;i++)lOffer(s,i<4?{from:i<2?c.n:lFar(c.n,100,450)}:{});lStoreOffer(s);S=keep;
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat ihr Depot in ${c.n} eröffnet. Vier geleaste Lkw stehen bereit, drei mit Plane und einer mit Kühlung. Im Fuhrpark kannst du später auch Kastenwagen und Sattelzüge dazunehmen.`});
   return s;
 }
 function lNewTruck(s,ty,own){
   const no=s.trucks.length?Math.max(...s.trucks.map(t=>t.no))+1:1;
-  s.trucks.push({id:s.nextId++,no,ty,own,pos:lpos(CITY[s.city].n),at:CITY[s.city].n,cur:null,q:[],zust:own==='buy'?100:96,kmTot:0,drv:pick(FN)+' '+pick(LN),shop:0});
+  s.trucks.push({id:s.nextId++,no,ty,own,pos:lpos(CITY[s.city].n),at:CITY[s.city].n,stops:[],tl:[],load:0,zust:own==='buy'?100:96,kmTot:0,drv:pick(FN)+' '+pick(LN),shop:0});
 }
-function lFar(from,minK=120,maxK=1700){
-  const a=lpos(from),c=LC.filter(x=>x[0]!==from).map(x=>({n:x[0],k:roadKm(a,x[1])})).filter(x=>x.k>=minK&&x.k<=maxK);
-  if(!c.length)return LC.find(x=>x[0]!==from)[0];
-  const w=c.map(x=>x.k<300?.6:x.k<1100?1.4:.7);let t=Math.random()*w.reduce((p,q)=>p+q,0);
-  for(let i=0;i<c.length;i++){t-=w[i];if(t<=0)return c[i].n}return c[0].n;
+// alte Spielstände: eine Fracht nach der anderen -> Stopps
+function lMigrate(s){
+  if(s.lv===2)return;const keep=S;S=s;
+  for(const t of s.trucks){if(t.stops)continue;t.stops=[];t.tl=[];t.load=0;
+    if(t.cur){const j=lJob(t.cur);if(j){const ld=j.ph&&j.ph.find(p=>p.k==='laden');
+      if(ld&&s.day>=ld.t1){j.state='geladen';t.load=jPal(j);t.stops.push({j:j.id,k:'E'})}else{j.state='plan';t.stops.push({j:j.id,k:'L'},{j:j.id,k:'E'})}}}
+    for(const id of t.q||[])if(lJob(id)){lJob(id).state='plan';t.stops.push({j:id,k:'L'},{j:id,k:'E'})}
+    delete t.cur;delete t.q;lReplan(t)}
+  s.lv=2;S=keep;
 }
-const lNear=pos=>LC.reduce((b,x)=>hav(x[1],pos)<hav(b[1],pos)?x:b)[0];
-function lPickCl(s){const w=s.clients.map(c=>(1+c.ok*.6+(c.stamm?3:0))*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return s.clients[i]}return s.clients[0]}
+function lSize(g,o){
+  if(o.see)return 14;if(o.rush)return 1+Math.floor(Math.random()*(o.maxPal?Math.min(6,o.maxPal):6));
+  const small=['Medikamente','Pakete','Autoteile'].includes(g[0]),big=['Baustoffe','Möbel','Anlagenteile'].includes(g[0]),r=Math.random();
+  if(r<(small?.55:big?.15:.3))return 1+Math.floor(Math.random()*6);
+  if(r<(small?.9:big?.55:.72))return 7+Math.floor(Math.random()*12);
+  return 19+Math.floor(Math.random()*15);
+}
 function lOffer(s,o={}){
-  if(s.offers.length>=10)return null;
+  if(s.offers.length>=14)return null;
   const cl=o.cl||lPickCl(s),g=LGOOD[cl.ind]||['Stückgut',false];
   let from,to;
   if(o.from){from=o.from;to=lFar(from)}else if(Math.random()<.6){from=cl.city;to=lFar(from)}else{to=cl.city;from=lFar(to)}
-  const ruf=.92+s.ruf/600,eco=Math.min(1.12,Math.max(.88,ecoCl(s,cl)));
+  const ruf=.92+s.ruf/600,eco=Math.min(1.12,Math.max(.88,ecoCl(s,cl))),pal=lSize(g,o);
   if(o.see){
     const pt=Object.keys(LPORTS).reduce((b,k)=>hav(lpos(k),lpos(from))<hav(lpos(b),lpos(from))?k:b);
     if(pt===from)from=lFar(pt,150,700);
     const[dest,reg]=pick(OV),pts=seaPts(reg,LPORTS[pt]).slice().reverse(),days=Math.round(plen(pts)/SPEED.ship+HANDLE.ship);
     const shipCost=Math.round((700+plen(pts)*.09)/10)*10,km=roadKm(lpos(from),lpos(pt));
     const pay=Math.round((km*1.85*ruf+180+shipCost*1.4+700)*eco/10)*10;
-    const need=km/DRIVE+2*LOADT;
-    s.offers.push({id:s.nextId++,cl:cl.id,from,to:pt,km,ware:g[0],kuehl:false,pay,due:Math.ceil(Math.floor(s.day)+3+need+days+4+Math.random()*4),exp:Math.floor(s.day)+3,border:false,see:{dest,reg,port:LPORTS[pt],days,cost:shipCost}});
+    const need=km/650+2*LOADT;
+    s.offers.push({id:s.nextId++,cl:cl.id,from,to:pt,km,pal,ware:g[0],kuehl:false,pay,due:Math.ceil(Math.floor(s.day)+3+need+days+4+Math.random()*4),exp:Math.floor(s.day)+3,border:false,see:{dest,reg,port:LPORTS[pt],days,cost:shipCost}});
     return s.offers[s.offers.length-1];
   }
   const km=roadKm(lpos(from),lpos(to)),border=!!(lci(from)[3]||lci(to)[3]),ferry=from==='London'||to==='London';
-  const rate=(g[1]?1.32:1)*(1.62+Math.random()*.38)*(cl.stamm?1.05:1)*ruf*eco*(o.rush?1.6:1);
-  const pay=Math.round((km*rate+180+(border?220:0)+(ferry?250:0))/10)*10;
-  const need=km/DRIVE+2*LOADT+(border?.3:0)+(ferry?.3:0);
+  const rate=(.9+.05*pal)*(g[1]?1.32:1)*(.9+Math.random()*.22)*(cl.stamm?1.05:1)*ruf*eco*(o.rush?1.6:1);
+  const pay=Math.round((km*rate+100+8*pal+(border?150:0)+(ferry?150:0))/10)*10;
+  const need=km/(pal<=6?750:650)+2*LOADT+(border?.3:0)+(ferry?.3:0);
   const exp=Math.floor(s.day)+(o.rush?1:2+Math.floor(Math.random()*3));
-  s.offers.push({id:s.nextId++,cl:cl.id,from,to,km,ware:g[0],kuehl:g[1],pay,due:Math.ceil(o.rush?s.day+need+1.3:exp+need+1+Math.random()*3),exp,border,ferry,rush:!!o.rush});
+  s.offers.push({id:s.nextId++,cl:cl.id,from,to,km,pal,ware:g[0],kuehl:g[1],pay,due:Math.ceil(o.rush?s.day+need+1.3:exp+need+1+Math.random()*3),exp,border,ferry,rush:!!o.rush});
   return s.offers[s.offers.length-1];
 }
-function lStoreOffer(s){
-  if(s.sOffers.length>=3)return;const cl=pick(s.clients);
-  s.sOffers.push({id:s.nextId++,cl:cl.id,pal:pick([40,60,80,100,120,160,200]),price:pick([9,10,11,12,13,14]),months:pick([3,4,6,6,9,12]),exp:Math.floor(s.day)+5});
+/* ---- Touren aus Stopps ---- */
+function lBuild(t,stops,time,pos,load){
+  const segs=[],arr={},L=LT[t.ty];let p=pos,ld=load,km=0,leer=0,ferry=0,ship=0;
+  for(const st of stops){const j=lJ(st.j);if(!j)continue;const city=st.k==='L'?j.from:j.to,c=lpos(city);
+    if(hav(p,c)>5){const k=roadKm(p,c),d=k/L.spd;segs.push({k:'drive',a:p,b:c,t0:time,t1:time+d,km:k,load:ld,to:city});time+=d;km+=k;if(!ld)leer+=k;p=c}
+    const sv=LOADT+(lci(city)[3]?.3:0)+(city==='London'?.3:0);if(city==='London')ferry+=150;
+    segs.push({k:'stop',a:c,b:c,t0:time,t1:time+sv,st:{j:st.j,k:st.k},city});time+=sv;
+    ld+=st.k==='L'?jPal(j):-jPal(j);
+    if(st.k==='E'){arr[st.j]=time+(j.see?j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0):0);if(j.see)ship+=j.see.cost}
+  }
+  return{segs,end:time,pos:p,load:ld,km,leer,ferry,ship,arr};
 }
-// Fahrplan eines Auftrags ab einem Zeitpunkt und Ort
-function lPhases(j,start,pos){
-  const A=lpos(j.from),B=lpos(j.to),lk=hav(pos,A)<5?0:roadKm(pos,A),ph=[];let t=start;
-  if(lk){const d=lk/DRIVE;ph.push({k:'leer',a:pos,b:A,t0:t,t1:t+d});t+=d}
-  ph.push({k:'laden',a:A,b:A,t0:t,t1:t+LOADT});t+=LOADT;
-  const d=j.km/DRIVE+(j.border?.3:0)+(j.ferry?.3:0);ph.push({k:'fahrt',a:A,b:B,t0:t,t1:t+d});t+=d;
-  ph.push({k:'entladen',a:B,b:B,t0:t,t1:t+LOADT});t+=LOADT;
-  return{ph,end:t,endPos:B,lk};
+function lAnchor(t){
+  const tl=t.tl||[];
+  if(tl.length&&tl[0].t0<=S.day+1e-6){const i=tl.findIndex(s=>s.k==='stop');if(i>=0){const st=tl[i].st,j=lJob(st.j);
+    return{locked:tl.slice(0,i+1),time:tl[i].t1,pos:tl[i].a,load:t.load+(j?(st.k==='L'?jPal(j):-jPal(j)):0),rest:t.stops.slice(1),lock:t.stops[0]}}}
+  return{locked:[],time:Math.max(S.day,t.shop||0),pos:t.pos,load:t.load,rest:t.stops.slice(),lock:null};
 }
-// Wann und wo ist der Lkw frei, wenn er alles Geplante erledigt hat?
-function lPlan(t){
-  let time=S.day,pos=t.pos;
-  if(t.cur){const j=lJob(t.cur);if(j){time=j.end;pos=j.endPos}}
-  if(t.shop>time)time=t.shop;
-  for(const id of t.q){const j=lJob(id);if(!j)continue;const r=lPhases(j,time,pos);time=r.end;pos=r.endPos}
-  return{time,pos};
+function lReplan(t){const a=lAnchor(t),r=lBuild(t,a.rest,a.time,a.pos,a.load);t.tl=[...a.locked,...r.segs]}
+function lPlan(t){const tl=t.tl||[];if(tl.length){const l=tl[tl.length-1];return{time:Math.max(l.t1,S.day),pos:l.b}}return{time:Math.max(S.day,t.shop||0),pos:t.pos}}
+function lLoadedOn(t,id,a){const j=lJ(id);if(j&&j.state==='geladen'&&j.truck===t.id)return true;return!!(a.lock&&a.lock.j===id&&a.lock.k==='L')}
+function lCheck(t,st,a){
+  a=a||lAnchor(t);const cap=LT[t.ty].cap,seen=new Set();let ld=a.load;
+  for(const s of st){const j=lJ(s.j);if(!j)return'Fracht fehlt';
+    if(s.k==='L'){if(seen.has(s.j))return'doppelt';seen.add(s.j);if(j.kuehl&&!LT[t.ty].kue)return'braucht Kühlung';ld+=jPal(j);if(ld>cap)return`Ladefläche voll (${ld} von ${cap} Paletten)`}
+    else{if(!seen.has(s.j)&&!lLoadedOn(t,s.j,a))return'Erst laden, dann abladen';ld-=jPal(j)}}
+  for(const id of seen){const iL=st.findIndex(x=>x.j===id&&x.k==='L'),iE=st.findIndex(x=>x.j===id&&x.k==='E');if(iE<iL)return'Erst laden, dann abladen'}
+  return'';
+}
+function lEval(t,rest,a){
+  a=a||lAnchor(t);const r=lBuild(t,rest,a.time,a.pos,a.load);
+  const cost=r.km*kmCost(S,t.ty)+r.ferry+r.ship;let pay=0;const late={};
+  for(const id in r.arr){const j=lJ(+id);late[id]=r.arr[id]>j.due+.001;pay+=j.pay*(late[id]?.8:1)}
+  return{...r,cost,pay,profit:pay-cost,late};
+}
+function lInsert(t,o){
+  if(LT[t.ty].cap<jPal(o)||(o.kuehl&&!LT[t.ty].kue))return null;
+  const prev=lTmp;lTmp={...(prev||{}),[o.id]:o};
+  const a=lAnchor(t),rest=a.rest.filter(s=>s.j!==o.id),base=lEval(t,rest,a),n=rest.length;let best=null;
+  for(let i=0;i<=n;i++)for(let k=i;k<=n;k++){
+    const st=rest.slice(0,i).concat([{j:o.id,k:'L'}],rest.slice(i,k),[{j:o.id,k:'E'}],rest.slice(k));
+    if(lCheck(t,st,a))continue;
+    const e=lEval(t,st,a),sc=e.profit-base.profit;
+    if(!best||sc>best.sc+.01)best={st,sc,e,i}}
+  lTmp=prev;if(!best)return null;
+  const e=best.e;let beil=false,on=false;
+  for(const s of e.segs){if(s.k==='stop'&&s.st.j===o.id){on=s.st.k==='L';continue}if(on&&s.k==='drive'&&s.load>jPal(o))beil=true}
+  const newLate=Object.keys(e.late).filter(id=>+id!==o.id&&e.late[id]&&!base.late[id]).length;
+  return{stops:best.st,profit:Math.round(best.sc),extra:Math.max(0,Math.round(e.km-base.km-o.km)),arr:e.arr[o.id],ok:!e.late[o.id],newLate,beil,cost:Math.round(e.cost-base.cost),lock:a.lock};
 }
 function lPreview(t,o){
-  const pl=lPlan(t),r=lPhases(o,pl.time,pl.pos),cost=(r.lk+o.km)*kmCost(S,t.ty)+(o.ferry?250:0)+(o.see?o.see.cost:0);
-  const arr=r.end+(o.see?o.see.days+(ASIA[o.see.reg]&&evOn(S,'suez')?14:0):0);
-  return{lk:r.lk,arr,ok:arr<=o.due,cost:Math.round(cost),profit:Math.round(o.pay-cost),fit:!o.kuehl||t.ty==='kuehl',free:pl.time,at:lNear(pl.pos)};
+  const pl=lPlan(t),why=LT[t.ty].cap<jPal(o)?`zu klein (${LT[t.ty].cap} Pal.)`:o.kuehl&&!LT[t.ty].kue?'braucht Kühlung':'';
+  const ins=why?null:lInsert(t,o);
+  if(!ins)return{fit:false,why:why||'passt nicht in die Tour',free:pl.time,at:lNear(pl.pos)};
+  return{fit:true,lk:ins.extra,arr:ins.arr,ok:ins.ok,cost:ins.cost,profit:ins.profit,beil:ins.beil,newLate:ins.newLate,free:pl.time,at:lNear(pl.pos),ins};
 }
 function lBest(o){let b=null;for(const t of S.trucks){const p=lPreview(t,o);if(!p.fit)continue;p.t=t;if(!b||(p.ok&&!b.ok)||(p.ok===b.ok&&p.profit>b.profit))b=p}return b}
-function lStart(t,j,start){
-  const r=lPhases(j,start,t.pos);j.ph=r.ph;j.end=r.end;j.endPos=r.endPos;j.lk=r.lk;j.state='fahrt';t.cur=j.id;
-  const km=r.lk+j.km,c=Math.round(km*kmCost(S,t.ty)+(j.ferry?250:0));
-  S.money-=c;S.mon.cogs+=c;S.mon.km+=km;S.mon.kmL+=j.km;
-  if(Math.random()<.012+(100-t.zust)/100*.25){const f=r.ph.find(p=>p.k==='fahrt');j.panne=f.t0+(f.t1-f.t0)*(.2+Math.random()*.6)}
+function lAssign(t,o){
+  const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);const ins=lInsert(t,j);
+  if(!ins){S.jobs=S.jobs.filter(x=>x!==j);return false}
+  t.stops=(ins.lock?[ins.lock]:[]).concat(ins.stops);lReplan(t);return true;
 }
-function lDelay(j,dd){for(const p of j.ph){if(p.t0>S.day){p.t0+=dd;p.t1+=dd}else if(p.t1>S.day)p.t1+=dd}j.end+=dd}
-function lPay(j,when){
-  const s=S,cl=lCl(j.cl),late=when>j.due+.001,amt=Math.round(j.pay*(late?.8:1)),d=Math.floor(s.day);
-  s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;s.done++;
-  s.jobs=s.jobs.filter(x=>x!==j);
-  const dest=j.see?j.see.dest:j.to;
-  if(late){s.ruf=Math.max(0,s.ruf-3);news(`${cl.n}: Fracht nach ${dest} zu spät geliefert. 20 % Abzug, der Ruf leidet.`)}
-  else{s.ruf=Math.min(100,s.ruf+(j.see?2.5:j.kuehl||j.rush?1.4:.7)*(1-s.ruf/130));cl.ok++;news(`${cl.n}: Fracht nach ${dest} pünktlich geliefert. ${eur.format(amt)} kommen in 14 Tagen.`);
-    if(cl.ok>=3&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde: mehr Frachten und 5 % bessere Preise.`)}}
-}
-function lFinish(t,j){
-  t.pos=j.endPos;t.at=j.to;t.cur=null;const km=j.lk+j.km;t.kmTot+=km;t.zust=Math.max(0,t.zust-km/1200);
-  if(j.see){
-    j.state='see';j.shipStart=j.end;j.shipEnd=j.end+j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0);j.pts=seaPts(j.see.reg,j.see.port).slice().reverse();
-    S.money-=j.see.cost;S.mon.cogs+=j.see.cost;
-    news(`Container in ${j.to} aufs Schiff verladen. Er erreicht ${j.see.dest} am ${dstr(j.shipEnd)}${j.shipEnd>j.due?' – das wird zu spät':''}.`);
-  }else lPay(j,j.end);
+function lShift(t,dd){for(const s of t.tl){if(s.t0>S.day){s.t0+=dd;s.t1+=dd}else if(s.t1>S.day)s.t1+=dd}}
+function lCurSeg(t){return(t.tl||[]).find(s=>S.day<s.t1)}
+function lTick(t){
+  let g=0;
+  while(t.tl.length&&t.tl[0].t1<=S.day&&g++<60){const s=t.tl.shift();
+    if(s.k==='drive'){const c=Math.round(s.km*kmCost(S,t.ty));S.money-=c;S.mon.cogs+=c;S.mon.km=(S.mon.km||0)+s.km;if(s.load)S.mon.kmL=(S.mon.kmL||0)+s.km;
+      S.mon.palKm=(S.mon.palKm||0)+s.load*s.km;S.mon.capKm=(S.mon.capKm||0)+LT[t.ty].cap*s.km;t.kmTot+=s.km;t.zust=Math.max(0,t.zust-s.km/1200);t.pos=s.b;continue}
+    t.stops.shift();t.pos=s.a;t.at=s.city;if(s.city==='London'){S.money-=150;S.mon.cogs+=150}
+    const j=lJob(s.st.j);if(!j)continue;
+    if(s.st.k==='L'){j.state='geladen';t.load+=jPal(j)}
+    else{t.load=Math.max(0,t.load-jPal(j));
+      if(j.see){j.state='see';j.shipStart=s.t1;j.shipEnd=s.t1+j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0);j.pts=seaPts(j.see.reg,j.see.port).slice().reverse();
+        S.money-=j.see.cost;S.mon.cogs+=j.see.cost;news(`Container in ${j.to} aufs Schiff verladen. Er erreicht ${j.see.dest} am ${dstr(j.shipEnd)}${j.shipEnd>j.due?' – das wird zu spät':''}.`)}
+      else lPay(j,s.t1)}}
+  if(!t.tl.length&&t.stops.length)lReplan(t);
 }
 function lDay(){
-  const s=S,d=Math.floor(s.day);
+  const s=S,d=Math.floor(s.day);lMigrate(s);
   if(!s.eco)s.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
   s.offers=s.offers.filter(o=>o.exp>=d);s.sOffers=s.sOffers.filter(o=>o.exp>=d);
-  let lam=.9*(.6+s.ruf/100)*(1+s.trucks.length/12);if(evOn(s,'recession'))lam*=.7;
-  for(let k=0;k<3;k++)if(Math.random()<lam/2){
+  let lam=.9*(.6+s.ruf/100)*(1+s.trucks.length/10);if(evOn(s,'recession'))lam*=.7;
+  for(let k=0;k<5;k++)if(Math.random()<lam/2){
     if(Math.random()<.45&&s.trucks.length){const t=pick(s.trucks);lOffer(s,{from:lNear(lPlan(t).pos)})}
-    else lOffer(s,{see:s.see&&Math.random()<.18})}
+    else lOffer(s,{see:s.see&&Math.random()<.15})}
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.04)lOffer(s,{cl});
-  if(Math.random()<.06){const t=s.trucks.find(t=>!t.cur&&!t.q.length);if(t){const o=lOffer(s,{from:t.at,rush:true});if(o)news(`Eilfracht ab ${o.from}: ${eur.format(o.pay)} für ${o.km} km, aber nur bis ${dstr(o.due)}. Das Angebot gilt nur einen Tag!`)}}
+  if(Math.random()<.07){const t=s.trucks.find(t=>!t.stops.length);if(t){const o=lOffer(s,{from:t.at,rush:true,maxPal:LT[t.ty].cap});if(o)news(`Eilfracht ab ${o.from}: ${o.pal} Paletten, ${eur.format(o.pay)} für ${o.km} km, aber nur bis ${dstr(o.due)}. Das Angebot gilt nur einen Tag!`)}}
   if(Math.random()<.07)lStoreOffer(s);
   for(const t of s.trucks){
-    let guard=0;
-    while(guard++<5){
-      if(t.cur){const j=lJob(t.cur);if(!j){t.cur=null;continue}
-        if(j.panne&&!j.panned&&s.day>=j.panne){j.panned=true;s.ask.push({t:'panne',tid:t.id,jid:j.id})}
-        if(s.day>=j.end){const end=j.end;lFinish(t,j);if(t.q.length&&!(t.shop>end)){const n=lJob(t.q.shift());if(n)lStart(t,n,end)}continue}
-        break}
-      if(t.q.length&&!(t.shop>s.day)){const n=lJob(t.q.shift());if(n)lStart(t,n,Math.max(t.shop||0,s.day-1));continue}
-      break}
-    if(t.zust<55&&t.cur&&Math.random()<.012){s.money-=600;s.mon.cogs+=600;news(`Polizeikontrolle: Lkw ${t.no} ist in schlechtem Zustand. 600 € Strafe. Ab in die Werkstatt!`)}
+    lTick(t);
+    const cs=lCurSeg(t);
+    if(cs&&cs.k==='drive'&&cs.t0<=s.day&&!cs.pan&&Math.random()<.006+(100-t.zust)/100*.05){cs.pan=true;s.ask.push({t:'panne',tid:t.id})}
+    if(t.zust<55&&cs&&cs.k==='drive'&&Math.random()<.012){s.money-=600;s.mon.cogs+=600;news(`Polizeikontrolle: ${lName(t)} ist in schlechtem Zustand. 600 € Strafe. Ab in die Werkstatt!`)}
   }
-  const moving=s.jobs.filter(j=>j.state==='fahrt'&&j.ph&&j.ph.some(p=>p.k==='fahrt'&&p.t1>s.day));
-  if(moving.length&&Math.random()<.05){const j=pick(moving),t=s.trucks.find(x=>x.cur===j.id);if(t){const dd=.3+Math.random()*.5;lDelay(j,dd);news(`Stau ${pick(LSPOT)}: Lkw ${t.no} verliert etwa ${Math.round(dd*24)} Stunden.`)}}
+  const moving=s.trucks.filter(t=>{const c=lCurSeg(t);return c&&c.k==='drive'&&c.t0<=s.day});
+  if(moving.length&&Math.random()<.05){const t=pick(moving),dd=.3+Math.random()*.5;lShift(t,dd);news(`Stau ${pick(LSPOT)}: ${lName(t)} verliert etwa ${Math.round(dd*24)} Stunden.`)}
   for(const j of s.jobs.filter(j=>j.state==='see'&&s.day>=j.shipEnd))lPay(j,j.shipEnd);
   for(const r of s.recv.filter(r=>r.due<=d)){s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}
   if(!s.see&&s.ruf>=45){s.see=true;s.ask.push({t:'see'});news('Meilenstein: Reedereien bieten dir Containerplätze an. Ab jetzt gibt es Frachten nach Übersee.')}
 }
-function lStoreMonth(){
-  for(const c of S.store){const inc=c.pal*c.price,cost=Math.round(c.pal*2.4);S.money+=inc-cost;S.mon.ums+=inc;S.mon.cogs+=cost}
-}
-function lMonth(){
-  const d=Math.floor(S.day);
-  for(const c of [...S.store])if(c.until<=d){S.store=S.store.filter(x=>x!==c);news(`Lagervertrag mit ${lCl(c.cl).n} ausgelaufen: ${c.pal} Stellplätze sind wieder frei.`)}
-  for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen verschicken mehr Ware.':b==='Krise'?'Krise. Es gibt weniger Frachten aus dieser Branche.':'Die Lage beruhigt sich wieder.'}`)}
-}
 function lAsk(a,btns){
   if(a.t==='panne'){
-    const t=S.trucks.find(x=>x.id===a.tid),j=lJob(a.jid);if(!t||!j||j.state!=='fahrt')return null;
-    return{html:`<h2>Panne bei Lkw ${t.no}</h2><p class="sub">${esc(t.drv)} steht mit ${esc(j.ware)} auf dem Weg von ${esc(j.from)} nach ${esc(j.to)} am Straßenrand. Liefertermin ist der ${dstr(j.due)}. Zustand des Lkw: ${Math.round(t.zust)} %${t.zust<70?' – regelmäßige Werkstattbesuche machen Pannen seltener':''}.</p>`+
-      btns([['quick','Pannendienst rufen','1.200 € · in etwa 12 Stunden geht es weiter',true],['tow','Abschleppen in die Werkstatt','600 € · 2 Tage Verzögerung · der Lkw wird dabei gründlich überholt (Zustand +20)']]),
-      act:{quick:()=>{S.money-=1200;S.mon.cogs+=1200;lDelay(j,.5);news(`Der Pannendienst hilft Lkw ${t.no}. Weiter geht es.`)},
-        tow:()=>{S.money-=600;S.mon.cogs+=600;lDelay(j,2);t.zust=Math.min(100,t.zust+20);news(`Lkw ${t.no} wird abgeschleppt und repariert. 2 Tage Verzögerung.`)}}};
+    const t=S.trucks.find(x=>x.id===a.tid),cs=t&&lCurSeg(t);if(!t||!cs||cs.k!=='drive')return null;
+    return{html:`<h2>Panne: ${esc(lName(t))}</h2><p class="sub">${esc(t.drv)} steht auf dem Weg nach ${esc(cs.to)} am Straßenrand${cs.load?`, mit ${cs.load} Paletten an Bord`:''}. Zustand des Fahrzeugs: ${Math.round(t.zust)} %${t.zust<70?' – regelmäßige Werkstattbesuche machen Pannen seltener':''}.</p>`+
+      btns([['quick','Pannendienst rufen','1.200 € · in etwa 12 Stunden geht es weiter',true],['tow','Abschleppen in die Werkstatt','600 € · 2 Tage Verzögerung · das Fahrzeug wird dabei gründlich überholt (Zustand +20)']]),
+      act:{quick:()=>{S.money-=1200;S.mon.cogs+=1200;lShift(t,.5);news(`Der Pannendienst hilft ${lName(t)}. Weiter geht es.`)},
+        tow:()=>{S.money-=600;S.mon.cogs+=600;lShift(t,2);t.zust=Math.min(100,t.zust+20);news(`${lName(t)} wird abgeschleppt und repariert. 2 Tage Verzögerung.`)}}};
   }
-  if(a.t==='see')return{html:`<h2>Meilenstein: Erste internationale Route</h2><p class="sub">Dein guter Ruf spricht sich herum. Reedereien bieten dir Plätze für Container an. In der Frachtbörse erscheinen jetzt auch Frachten nach Übersee: Dein Lkw bringt den Container zum Hafen, das Schiff übernimmt den Rest.</p><div class="pwbox">Achtung: Ist der Suezkanal blockiert, brauchen Schiffe nach Asien 14 Tage länger.</div>`+btns([['ok','Weiter','',true]]),act:{ok:()=>{}}};
+  if(a.t==='see')return{html:`<h2>Meilenstein: Erste internationale Route</h2><p class="sub">Dein guter Ruf spricht sich herum. Reedereien bieten dir Plätze für Container an. In der Frachtbörse erscheinen jetzt auch Frachten nach Übersee: Dein Fahrzeug bringt den Container zum Hafen, das Schiff übernimmt den Rest.</p><div class="pwbox">Achtung: Ist der Suezkanal blockiert, brauchen Schiffe nach Asien 14 Tage länger.</div>`+btns([['ok','Weiter','',true]]),act:{ok:()=>{}}};
   return null;
 }
 function lStatus(t){
   if(t.shop>S.day)return`in der Werkstatt bis ${dstr(t.shop)}`;
-  const j=t.cur&&lJob(t.cur);if(!j)return`frei in ${esc(t.at)}`;
-  const p=j.ph.find(p=>S.day<p.t1)||j.ph[j.ph.length-1];
-  return p.k==='leer'?`fährt leer nach ${esc(j.from)}`:p.k==='laden'?`lädt in ${esc(j.from)}`:p.k==='fahrt'?`unterwegs nach ${esc(j.to)} · Ankunft ${dstr(j.end)}`:`entlädt in ${esc(j.to)}`;
+  const s=lCurSeg(t);if(!s)return`frei in ${esc(t.at)}`;
+  if(s.k==='drive')return s.t0>S.day?`wartet in ${esc(lNear(s.a))}`:s.load?`unterwegs nach ${esc(s.to)} · ${s.load} Pal.`:`fährt leer nach ${esc(s.to)}`;
+  return s.st.k==='L'?`lädt in ${esc(s.city)}`:`entlädt in ${esc(s.city)}`;
 }
 function lTruckPos(t){
-  const j=t.cur&&lJob(t.cur);if(!j||!j.ph)return{p:t.pos,ang:0,move:false};
-  const p=j.ph.find(p=>S.day<p.t1)||j.ph[j.ph.length-1];
-  if(p.k==='leer'||p.k==='fahrt'){const f=Math.max(0,Math.min(1,(S.day-p.t0)/(p.t1-p.t0)));return{p:[p.a[0]+(p.b[0]-p.a[0])*f,p.a[1]+(p.b[1]-p.a[1])*f],a:p.a,b:p.b,move:true}}
-  return{p:p.a,move:false};
+  const s=lCurSeg(t);if(!s)return{p:t.pos,move:false};
+  if(s.k==='drive'&&s.t0<=S.day){const f=Math.max(0,Math.min(1,(S.day-s.t0)/(s.t1-s.t0)));return{p:[s.a[0]+(s.b[0]-s.a[0])*f,s.a[1]+(s.b[1]-s.a[1])*f],a:s.a,b:s.b,move:true}}
+  return{p:s.a,move:false};
 }
 function lFleet(g){
   const sc=scl()*1.6,want=new Set();
   for(const t of S.trucks){
-    const id='lt'+t.id;want.add(id);want.add(id+'n');const r=lTruckPos(t),[x,y]=P(r.p);
+    const cls=LT[t.ty].s,id='lt'+t.id+cls[0];want.add(id);want.add(id+'n');const r=lTruckPos(t),[x,y]=P(r.p);
     let ang=0;if(r.move){const A=P(r.a),B=P(r.b);ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI}
     let v=document.getElementById(id);
-    if(!v){v=el('g',{id});v.append(el('rect',{x:-6,y:-2.2,width:8,height:4.4,rx:.6,fill:t.ty==='kuehl'?'#bfe6ff':'#fff',stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:2.4,y:-2,width:3.4,height:4,rx:.8,fill:'var(--acc)',stroke:'#17201f','stroke-width':.5}));g.append(v)}
+    if(!v){v=el('g',{id});const body=LT[t.ty].kue?'#bfe6ff':'#fff';
+      if(cls==='Kastenwagen'){v.append(el('rect',{x:-4.5,y:-1.8,width:6,height:3.6,rx:.8,fill:body,stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:1.5,y:-1.6,width:2.6,height:3.2,rx:.9,fill:'var(--acc)',stroke:'#17201f','stroke-width':.5}))}
+      else if(cls==='Sattelzug'){v.append(el('rect',{x:-9,y:-2.3,width:11,height:4.6,rx:.5,fill:body,stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:2.6,y:-2,width:3.6,height:4,rx:.8,fill:'var(--acc)',stroke:'#17201f','stroke-width':.5}))}
+      else{v.append(el('rect',{x:-6,y:-2.2,width:8,height:4.4,rx:.6,fill:body,stroke:'#17201f','stroke-width':.6}));v.append(el('rect',{x:2.4,y:-2,width:3.4,height:4,rx:.8,fill:'var(--acc)',stroke:'#17201f','stroke-width':.5}))}
+      g.append(v)}
     const flip=Math.abs(ang)>90;
     v.setAttribute('transform',`translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(3)}${flip?','+(-sc).toFixed(3):''})`);
     let n=document.getElementById(id+'n');
@@ -1402,6 +1443,56 @@ function lFleet(g){
   }
   for(const c of [...g.children])if(!want.has(c.id))c.remove();
 }
+function lRoutes(g){
+  for(const t of S.trucks)for(const s of t.tl||[])if(s.k==='drive'&&s.t1>S.day)g.append(el('path',{d:polyPath([s.a,s.b]),class:'route',style:s.load?'':'opacity:.4'}));
+  for(const j of S.jobs)if(j.state==='see')g.append(el('path',{d:polyPath(j.pts),class:'route'}));
+  const o=hlO&&S.offers.find(x=>x.id===hlO);
+  if(o){g.append(el('path',{d:polyPath([lpos(o.from),lpos(o.to)]),class:'route hl'}));
+    if(o.see)g.append(el('path',{d:polyPath(seaPts(o.see.reg,o.see.port).slice().reverse()),class:'route hl'}))}
+}
+const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.stops||[]).length+':'+((t.tl||[])[0]||{}).k).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel+'/'+lTruckF+lSortK+lSizeF+lPlanT+(lPend?JSON.stringify(lPend):''):'';
+const LBTN='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
+function lTruckCard(t){
+  const idle=!t.stops.length&&!(t.shop>S.day),rep=Math.round((100-t.zust)*50/10)*10,L=LT[t.ty];
+  const val=Math.round(L.buy*.7*t.zust/100/100)*100,nE=t.stops.filter(s=>s.k==='E').length;
+  return`<div class="card"><div class="gh"><b>${esc(lName(t))}</b><span class="tag">${L.n} · ${t.own==='lease'?'geleast':'gekauft'}</span></div>
+    <div style="font-size:13px;color:var(--mute)">Fahrer ${esc(t.drv)} · Ladefläche ${L.cap} Paletten${L.kue?' · gekühlt':''}</div><div style="font-size:14px;margin-top:4px">${lStatus(t)}</div>
+    <div class="kv" style="margin-top:6px"><span>An Bord</span><span>${t.load} von ${L.cap} Paletten</span><span>Zustand</span><span class="${t.zust<55?'neg':''}">${Math.round(t.zust)} %</span></div><div class="bar"><i style="width:${t.zust.toFixed(0)}%;background:${t.zust<55?'var(--bad)':t.zust<75?'#e0a43a':'var(--good)'}"></i></div>
+    <div class="kv" style="margin-top:6px"><span>Gefahren</span><span>${nf.format(Math.round(t.kmTot))} km</span><span>Kosten je km</span><span>${eur2.format(kmCost(S,t.ty))}</span><span>Monatlich</span><span>${eur.format((t.own==='lease'?L.lease:0)+lWage(S,t.ty)+L.ins)}</span>${nE?`<span>Tour</span><span>${nE} ${nE===1?'Fracht':'Frachten'}, frei ab ${dstr(lPlan(t).time)}</span>`:''}</div>
+    <div class="btnrow">${idle&&t.zust<95?`<button data-shop="${t.id}" ${S.money<rep?'disabled':''}>Werkstatt (${eur.format(rep)}, 1 Tag)</button>`:''}
+    ${idle&&S.trucks.length>1?`<button data-ret="${t.id}">${t.own==='lease'?`Zurückgeben (${eur.format(L.lease)} Gebühr)`:`Verkaufen (${eur.format(val)})`}</button>`:''}</div></div>`;
+}
+
+function lFar(from,minK=120,maxK=1700){
+  const a=lpos(from),c=LC.filter(x=>x[0]!==from).map(x=>({n:x[0],k:roadKm(a,x[1])})).filter(x=>x.k>=minK&&x.k<=maxK);
+  if(!c.length)return LC.find(x=>x[0]!==from)[0];
+  const w=c.map(x=>x.k<300?.6:x.k<1100?1.4:.7);let t=Math.random()*w.reduce((p,q)=>p+q,0);
+  for(let i=0;i<c.length;i++){t-=w[i];if(t<=0)return c[i].n}return c[0].n;
+}
+const lNear=pos=>LC.reduce((b,x)=>hav(x[1],pos)<hav(b[1],pos)?x:b)[0];
+function lPickCl(s){const w=s.clients.map(c=>(1+c.ok*.6+(c.stamm?3:0))*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return s.clients[i]}return s.clients[0]}
+function lStoreOffer(s){
+  if(s.sOffers.length>=3)return;const cl=pick(s.clients);
+  s.sOffers.push({id:s.nextId++,cl:cl.id,pal:pick([40,60,80,100,120,160,200]),price:pick([9,10,11,12,13,14]),months:pick([3,4,6,6,9,12]),exp:Math.floor(s.day)+5});
+}
+
+function lPay(j,when){
+  const s=S,cl=lCl(j.cl),late=when>j.due+.001,amt=Math.round(j.pay*(late?.8:1)),d=Math.floor(s.day);
+  s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;s.done++;
+  s.jobs=s.jobs.filter(x=>x!==j);
+  const dest=j.see?j.see.dest:j.to;
+  if(late){s.ruf=Math.max(0,s.ruf-3);news(`${cl.n}: Fracht nach ${dest} zu spät geliefert. 20 % Abzug, der Ruf leidet.`)}
+  else{s.ruf=Math.min(100,s.ruf+(j.see?2.5:j.kuehl||j.rush?1.4:.7)*(1-s.ruf/130));cl.ok++;news(`${cl.n}: Fracht nach ${dest} pünktlich geliefert. ${eur.format(amt)} kommen in 14 Tagen.`);
+    if(cl.ok>=3&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde: mehr Frachten und 5 % bessere Preise.`)}}
+}
+function lStoreMonth(){
+  for(const c of S.store){const inc=c.pal*c.price,cost=Math.round(c.pal*2.4);S.money+=inc-cost;S.mon.ums+=inc;S.mon.cogs+=cost}
+}
+function lMonth(){
+  const d=Math.floor(S.day);
+  for(const c of [...S.store])if(c.until<=d){S.store=S.store.filter(x=>x!==c);news(`Lagervertrag mit ${lCl(c.cl).n} ausgelaufen: ${c.pal} Stellplätze sind wieder frei.`)}
+  for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen verschicken mehr Ware.':b==='Krise'?'Krise. Es gibt weniger Frachten aus dieser Branche.':'Die Lage beruhigt sich wieder.'}`)}
+}
 function lMarks(g,sc){
   const o=hlO&&S.offers.find(x=>x.id===hlO);
   const fr=new Set(S.offers.map(x=>x.from));
@@ -1409,64 +1500,138 @@ function lMarks(g,sc){
   if(o){for(const[n,lbl]of[[o.from,'Laden · '+o.from],[o.to,(o.see?'Hafen · ':'Ziel · ')+o.to]]){const[x,y]=P(lpos(n));if(n===o.to)g.append(el('circle',{cx:x,cy:y,r:4.5*sc*1.6,fill:'#fff',stroke:'#17201f','stroke-width':.8*sc}));
     const t=el('text',{x:x+7*sc*1.6,y:y+4*sc*1.6,fill:'#fff','font-size':10*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.55)','stroke-width':2*sc});t.textContent=lbl;g.append(t)}}
 }
-function lRoutes(g){
-  for(const j of S.jobs){if(j.state==='see'){g.append(el('path',{d:polyPath(j.pts),class:'route'}));continue}
-    g.append(el('path',{d:polyPath([lpos(j.from),lpos(j.to)]),class:'route'}))}
-  const o=hlO&&S.offers.find(x=>x.id===hlO);
-  if(o){g.append(el('path',{d:polyPath([lpos(o.from),lpos(o.to)]),class:'route hl'}));
-    if(o.see)g.append(el('path',{d:polyPath(seaPts(o.see.reg,o.see.port).slice().reverse()),class:'route hl'}));
-    const b=lBest(o);if(b&&b.lk)g.append(el('path',{d:polyPath([lPlan(b.t).pos,lpos(o.from)]),class:'route'}))}
+/* ---- Frachtbörse: Liste, Filter, Zeitplan mit Stopps, Verschieben ---- */
+let lTruckF=null,lSortK='gewinn',lSizeF='alle',lPlanT=null,lPend=null,lDrag=null;
+const stKey=st=>st.map(s=>s.j+s.k).join(',');
+function lStopTxt(s){const j=lJob(s.j);if(!j)return'';return s.k==='L'?`Laden in ${esc(j.from)}`:`Abladen in ${esc(j.to)}`}
+function lMkPend(title,chg){
+  // chg: {truckId: neue Reihenfolge der freien Stopps}
+  const base={};for(const id in chg){const t=S.trucks.find(x=>x.id===+id);base[id]=stKey(lAnchor(t).rest)}
+  lPend={title,chg,base};
 }
-const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.cur||0)+':'+t.q.length).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel+'/'+lTruckF+lSortK+lPlanT+(lPend?lPend.jid+':'+lPend.to+':'+lPend.idx:''):'';
-const LBTN='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
-function lOfferCard(o){
-  const cl=lCl(o.cl),open=lSel===o.id,b=lBest(o);
-  let h=`<div class="card${hlO===o.id||open?' hl':''}" data-lo="${o.id}"><div class="gh"><b>${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}</b><span class="tag">${o.kuehl?'Kühlware':o.see?'Container':'Stückgut'}</span></div>
-    <div style="font-size:13px;color:var(--mute)">${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''} · ${esc(o.ware)} · Angebot gilt bis ${dstr(o.exp)}</div>
-    ${o.rush?'<div class="neg" style="font-size:13px;margin-top:2px"><b>Eilfracht</b> · 60 % Aufschlag, knapper Termin</div>':''}
-    ${o.see?`<div style="font-size:13px;margin-top:2px">Dein Lkw bringt den Container zum Hafen <b>${esc(o.to)}</b>, dann geht es ${o.see.days} Tage per Schiff nach ${esc(o.see.dest)}. Schiffsplatz ${eur.format(o.see.cost)}.</div>`:''}
-    <div class="kv" style="margin-top:6px"><span>Strecke${o.see?' bis zum Hafen':''}</span><span>${nf.format(o.km)} km</span><span>Frachtlohn</span><span>${eur.format(o.pay)}</span><span>Ankunft spätestens</span><span>${dstr(o.due)}</span></div>`;
-  if(b&&!open)h+=`<p style="margin:6px 0 0;font-size:13px" class="${b.ok?'':'neg'}">Bester Lkw: <b>Lkw ${b.t.no}</b> ${b.lk?`· ${nf.format(b.lk)} km Leerfahrt`:'· steht schon dort'} · ${b.ok?'pünktlich':'zu spät'} · Gewinn ca. <b class="${b.profit<0?'neg':''}">${eur.format(b.profit)}</b></p>`;
-  if(!b)h+=`<p class="neg" style="margin:6px 0 0;font-size:13px">Dafür brauchst du einen Kühl-Lkw.</p>`;
-  if(open){
-    h+=`<div style="margin-top:10px;font-weight:700;font-size:14px">Welcher Lkw fährt?</div><p style="margin:2px 0 6px;font-size:13px;color:var(--mute)">Ein Lkw kann mehrere Frachten hintereinander fahren. Je näher er nach seiner letzten Fracht am Ladeort ist, desto weniger Leerfahrt.</p>`+
-      S.trucks.map(t=>{const p=lPreview(t,o);return`<button data-assign="${t.id}" ${p.fit?'':'disabled'} style="display:block;width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;min-height:52px">
-        <b>Lkw ${t.no}</b> · ${LT[t.ty].n} · ${p.free<=S.day+.01?'jetzt frei':'frei ab '+dstr(p.free)} in ${esc(p.at)}<br>
-        <small>${p.fit?`${p.lk?nf.format(p.lk)+' km leer':'keine Leerfahrt'} · Ankunft ${dstr(p.arr)} <span class="${p.ok?'pos':'neg'}">${p.ok?'pünktlich':'zu spät'}</span> · Kosten ${eur.format(p.cost)} · Gewinn <b class="${p.profit<0?'neg':'pos'}">${eur.format(p.profit)}</b>`:'braucht Kühlung'}</small></button>`}).join('')+
-      `<div class="btnrow"><button data-lcancel="1">Abbrechen</button></div>`;
-  }else h+=`<div class="btnrow"><button data-lsel="${o.id}" ${LBTN}>Lkw zuteilen …</button><button data-ldec="${o.id}">Ablehnen</button></div>`;
-  return h+'</div>';
+function lMoveJob(jid,toId){
+  const j=lJob(jid),from=S.trucks.find(t=>t.stops.some(s=>s.j===jid)),to=S.trucks.find(t=>t.id===toId);
+  if(!j||!from||!to||from===to)return;
+  if(j.state!=='plan'||lLoadedOn(from,jid,lAnchor(from))||lAnchor(from).lock&&lAnchor(from).lock.j===jid){lPend={title:'Verschieben',err:'Diese Fracht ist schon geladen oder wird gerade geladen. Sie bleibt auf '+lName(from)+'.'};return}
+  const nf=lAnchor(from).rest.filter(s=>s.j!==jid),ins=lInsert(to,j);
+  if(!ins){lPend={title:`${j.from} → ${j.to} auf ${lName(to)}`,err:LT[to.ty].cap<jPal(j)?`${lName(to)} ist zu klein (${LT[to.ty].cap} Paletten, die Fracht hat ${jPal(j)}).`:j.kuehl&&!LT[to.ty].kue?`Das ist Kühlware, ${lName(to)} hat keine Kühlung.`:`Die Fracht passt nicht in die Tour von ${lName(to)}.`};return}
+  lMkPend(`${j.from} → ${j.to} auf ${lName(to)}`,{[from.id]:nf,[to.id]:ins.stops});lPend.move={jid,to:to.id};
 }
-function lJobCards(){
-  const js=S.jobs.slice().sort((a,b)=>(a.end||9e9)-(b.end||9e9));
-  if(!js.length)return'<p class="m">Gerade ist keine Fracht unterwegs.</p>';
-  return`<div class="sgrid">${js.map(j=>{const cl=lCl(j.cl),t=S.trucks.find(x=>x.id===j.truck);
-    let st,f=0,eta;
-    if(j.state==='see'){f=(S.day-j.shipStart)/(j.shipEnd-j.shipStart);st=`auf dem Schiff nach ${esc(j.see.dest)}`;eta=j.shipEnd}
-    else if(j.ph){f=(S.day-j.ph[0].t0)/(j.end-j.ph[0].t0);st=t?'Lkw '+t.no+' · '+lStatus(t):'';eta=j.end+(j.see?j.see.days:0)}
-    else{const pos=t?t.q.indexOf(j.id)+1:0;st=t?`geplant für Lkw ${t.no} (${pos}. in der Reihe)`:'';eta=null}
-    return`<div class="card"><div class="gh"><b>${esc(j.from)} → ${esc(j.see?j.see.dest:j.to)}</b><span class="tag">${eur.format(j.pay)}</span></div>
-    <div style="font-size:13px;color:var(--mute)">${esc(cl.n)} · ${esc(j.ware)}</div><div style="font-size:13px;margin-top:2px">${st}</div>
-    <div class="bar"><i style="width:${(Math.max(0,Math.min(1,f))*100).toFixed(1)}%"></i></div>
-    <div class="kv" style="margin-top:6px">${eta!=null?`<span>Ankunft</span><span class="${eta>j.due?'neg':''}">${dstr(eta)}</span>`:''}<span>Termin</span><span>${dstr(j.due)}</span></div>
-    ${j.ph?'':`<div class="btnrow"><button data-lunq="${j.id}">Fracht zurückgeben …</button></div>`}</div>`}).join('')}</div>`;
+function lPendView(){
+  if(!lPend)return'';
+  if(lPend.err)return`<div class="card lpend"><b style="font-size:15px">${esc(lPend.title)}</b><p class="neg" style="margin:6px 0 0">${lPend.err}</p><div class="btnrow"><button data-lno="1">OK</button></div></div>`;
+  let b={leer:0,profit:0,arr:{},late:{}},a={leer:0,profit:0,arr:{},late:{}},err='';
+  for(const id in lPend.chg){const t=S.trucks.find(x=>x.id===+id),an=lAnchor(t);
+    if(!t||stKey(an.rest)!==lPend.base[id]){lPend=null;return''}
+    const e=lCheck(t,lPend.chg[id],an);if(e)err=`${lName(t)}: ${e}`;
+    const x=lEval(t,an.rest,an),y=lEval(t,lPend.chg[id],an);
+    b.leer+=x.leer;b.profit+=x.profit;Object.assign(b.arr,x.arr);Object.assign(b.late,x.late);a.leer+=y.leer;a.profit+=y.profit;Object.assign(a.arr,y.arr);Object.assign(a.late,y.late)}
+  if(err)return`<div class="card lpend"><b style="font-size:15px">Vorschau: ${esc(lPend.title)}</b><p class="neg" style="margin:6px 0 0">Geht nicht – ${esc(err)}.</p><div class="btnrow"><button data-lno="1">Abbrechen</button></div></div>`;
+  const dl=Math.round(a.leer-b.leer),dp=Math.round(a.profit-b.profit);
+  const ch=Object.keys(a.arr).map(id=>{const j=lJob(+id);if(!j||b.arr[id]===undefined)return'';const lbl=`<span>${esc(j.from)} → ${esc(j.see?j.see.dest:j.to)}</span>`;
+    if(a.late[id]&&!b.late[id])return lbl+`<b class="neg">wird zu spät (${dstr(a.arr[id])})</b>`;
+    if(!a.late[id]&&b.late[id])return lbl+'<b class="pos">wieder pünktlich</b>';
+    const dd=Math.round(b.arr[id]-a.arr[id]);if(dd)return lbl+`<b class="${dd>0?'pos':''}">${Math.abs(dd)} Tag${Math.abs(dd)===1?'':'e'} ${dd>0?'früher':'später'}</b>`;return''}).join('');
+  return`<div class="card lpend"><b style="font-size:15px">Vorschau: ${esc(lPend.title)}</b>
+    <div class="kv" style="margin-top:8px"><span>Leerfahrt</span><b class="${dl>0?'neg':dl<0?'pos':''}">${dl>0?'+ ':dl<0?'− ':''}${nf.format(Math.abs(dl))} km</b><span>Gewinn gesamt</span><b class="${dp<0?'neg':dp>0?'pos':''}">${dp<0?'− ':dp>0?'+ ':'± '}${eur.format(Math.abs(dp))}</b>${ch}</div>
+    <div class="btnrow"><button data-lok="1" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Übernehmen</button><button data-lno="1">Abbrechen</button></div></div>`;
 }
-function lTruckCard(t){
-  const pl=t.q.map(id=>lJob(id)).filter(Boolean),idle=!t.cur&&!t.q.length&&!(t.shop>S.day),rep=Math.round((100-t.zust)*50/10)*10;
-  const val=Math.round(LT[t.ty].buy*.7*t.zust/100/100)*100;
-  return`<div class="card"><div class="gh"><b>Lkw ${t.no}</b><span class="tag">${LT[t.ty].n} · ${t.own==='lease'?'geleast':'gekauft'}</span></div>
-    <div style="font-size:13px;color:var(--mute)">Fahrer ${esc(t.drv)}</div><div style="font-size:14px;margin-top:4px">${lStatus(t)}</div>
-    <div class="kv" style="margin-top:6px"><span>Zustand</span><span class="${t.zust<55?'neg':''}">${Math.round(t.zust)} %</span></div><div class="bar"><i style="width:${t.zust.toFixed(0)}%;background:${t.zust<55?'var(--bad)':t.zust<75?'#e0a43a':'var(--good)'}"></i></div>
-    <div class="kv" style="margin-top:6px"><span>Gefahren</span><span>${nf.format(Math.round(t.kmTot))} km</span><span>Kosten je km</span><span>${eur2.format(kmCost(S,t.ty))}</span><span>Monatlich</span><span>${eur.format((t.own==='lease'?LT[t.ty].lease:0)+lWage(S)+350)}</span></div>
-    ${pl.length?`<div style="font-size:13px;margin-top:6px"><b>Danach geplant:</b> ${pl.map(j=>esc(j.from)+' → '+esc(j.to)).join(', ')}</div>`:''}
-    <div class="btnrow">${!t.cur&&!(t.shop>S.day)&&t.zust<95?`<button data-shop="${t.id}" ${S.money<rep?'disabled':''}>Werkstatt (${eur.format(rep)}, 1 Tag)</button>`:''}
-    ${idle&&S.trucks.length>1?`<button data-ret="${t.id}">${t.own==='lease'?`Zurückgeben (${eur.format(LT[t.ty].lease)} Gebühr)`:`Verkaufen (${eur.format(val)})`}</button>`:''}</div></div>`;
+function lGantt(){
+  const d0=Math.floor(S.day),D=10,X=t=>Math.max(0,Math.min(100,(t-d0)/D*100));
+  const seg=(t0,t1,cls,txt,extra='',minW=.6)=>{if(t1<=d0||t0>=d0+D)return'';const l=X(t0),w=Math.max(minW,X(t1)-l);return`<div class="gb ${cls}" style="left:${l}%;width:${w}%"${extra}>${txt}</div>`};
+  let h=`<div class="gantt"><div class="grow ghead"><div class="glab"></div><div class="gtrack">${Array.from({length:D},(_,i)=>`<span style="left:${i*10}%">${((d0+i)%30)+1}.${i===0?' heute':''}</span>`).join('')}</div></div>`;
+  for(const t of S.trucks){
+    const a=lAnchor(t),nl=a.locked.length,off=a.lock?1:0;let bars='',k=0;
+    if(t.shop>S.day)bars+=seg(S.day,t.shop,'gshop','Werkstatt');
+    (t.tl||[]).forEach((s,i)=>{const fut=i>=nl?' gfut':'';
+      if(s.k==='drive'){bars+=seg(s.t0,s.t1,(s.load?'gfahrt':'gleer')+fut,s.load?`→ ${esc(s.to)} · ${s.load}/${LT[t.ty].cap}`:'leer')}
+      else{const j=lJob(s.st.j),ri=k-off,late=s.st.k==='E'&&j&&s.t1>j.due;
+        bars+=seg(s.t0,s.t1,'gstop '+(s.st.k==='L'?'gL':'gE')+(late?' glate':'')+fut,s.st.k==='L'?'▲':'▼',` title="${s.st.k==='L'?'Laden':'Abladen'} in ${esc(s.city)}${j?': '+esc(j.ware)+', '+jPal(j)+' Pal.':''}"`+(fut?` draggable="true" data-gs="${t.id}:${ri}"`:''),2.2);k++}});
+    const pl=lPlan(t),free=pl.time<=S.day+.01&&!t.stops.length;
+    h+=`<div class="grow${lPlanT===t.id?' gsel':''}"><button class="glab" data-lplan="${t.id}"><b>${esc(lName(t))}${LT[t.ty].kue?' ❄':''}</b><small class="${free?'pos':''}">${free?'jetzt frei':'frei ab '+dstr(pl.time).replace(/ 20\d\d$/,'')} · ${esc(lNear(pl.pos))}</small></button><div class="gtrack" data-gdrop="${t.id}">${bars}</div></div>`;
+  }
+  return h+`<p class="m" style="margin:8px 12px;font-size:13px">▲ Laden · ▼ Abladen · die Zahl im Balken ist die Ladung (belegt/Platz). Geplante Stopps kannst du mit der Maus ziehen: in der Zeile nach vorne oder hinten, oder in die Zeile eines anderen Fahrzeugs (dann wandert die ganze Fracht mit). Klick auf ein Fahrzeug öffnet seine Planung mit Pfeilen – praktisch am Handy.</p></div>`;
+}
+function lPlanPanel(){
+  const t=S.trucks.find(x=>x.id===lPlanT);if(!t)return'';
+  const a=lAnchor(t),cap=LT[t.ty].cap,stopSegs=(t.tl||[]).filter(s=>s.k==='stop'),off=a.lock?1:0;
+  let ld=a.load;
+  const rows=a.rest.map((s,i)=>{const j=lJob(s.j);if(!j)return'';ld+=s.k==='L'?jPal(j):-jPal(j);const sg=stopSegs[i+off],late=s.k==='E'&&sg&&sg.t1>j.due;
+    const canMove=j.state==='plan';
+    return`<div class="lqrow"><span aria-hidden="true" class="m">⠿</span><span class="${s.k==='L'?'pos':''}" style="width:16px">${s.k==='L'?'▲':'▼'}</span><span style="flex:1;min-width:0"><b>${lStopTxt(s)}</b><br><small class="m">${esc(j.ware)} · ${jPal(j)} Pal. · ${esc(lCl(j.cl).n)}${sg?' · '+(s.k==='L'?'an':'fertig')+' '+dstr(sg.t1).replace(/ 20\d\d$/,''):''}${s.k==='E'?` · <span class="${late?'neg':'pos'}">${late?'zu spät':'pünktlich'}</span>`:''} · danach ${ld}/${cap} Pal. an Bord</small></span>
+      <button aria-label="Nach oben" data-lmv="${t.id}:${i}:-1" ${i===0?'disabled':''}>↑</button><button aria-label="Nach unten" data-lmv="${t.id}:${i}:1" ${i===a.rest.length-1?'disabled':''}>↓</button>
+      ${canMove?`<select data-lmvt="${j.id}" aria-label="Auf anderes Fahrzeug"><option value="">Anderes Fahrzeug …</option>${S.trucks.filter(x=>x!==t).map(x=>{const bad=LT[x.ty].cap<jPal(j)?' (zu klein)':j.kuehl&&!LT[x.ty].kue?' (keine Kühlung)':'';return`<option value="${x.id}" ${bad?'disabled':''}>${esc(lName(x))}${bad}</option>`}).join('')}</select>
+      <button aria-label="Fracht zurückgeben" data-lunq="${j.id}" title="Fracht zurückgeben (Ruf −3)">✕</button>`:'<small class="m">geladen</small>'}</div>`}).join('');
+  return`<div class="card"><div class="gh"><b>Planung ${esc(lName(t))} · ${LT[t.ty].n}, ${cap} Paletten</b><button class="linkbtn" data-lplan="0">Schließen</button></div>
+    ${a.lock?`<div class="lqrow llock"><span aria-hidden="true">🔒</span><span><b>Läuft gerade:</b> ${lStopTxt(a.lock)}</span><small>nicht verschiebbar</small></div>`:''}
+    ${rows||'<p class="m" style="margin:6px 0 0">Nichts weiter geplant.</p>'}</div>`;
+}
+function lFracht(p){
+  const ts=S.trucks,tf=lTruckF&&ts.find(t=>t.id===lTruckF);
+  let rows=S.offers.filter(o=>lSizeF==='alle'||lSizeOf(jPal(o))===lSizeF).map(o=>{const b=tf?Object.assign(lPreview(tf,o),{t:tf}):lBest(o);return{o,b}});
+  const pv=r=>r.b&&r.b.fit!==false?r.b.profit:-1e9;
+  rows.sort(lSortK==='termin'?(x,y)=>x.o.due-y.o.due:lSortK==='exp'?(x,y)=>x.o.exp-y.o.exp:(x,y)=>pv(y)-pv(x));
+  const chip=(attr,val,lbl,on)=>`<button class="chip${on?' on':''}" ${attr}="${val}">${lbl}</button>`;
+  const bestTxt=b=>`${esc(lName(b.t))} · ${b.beil?'Beiladung, '+(b.lk?nf.format(b.lk)+' km Umweg':'ohne Umweg'):b.lk?nf.format(b.lk)+' km leer':'ohne Leerfahrt'}${b.ok?'':' · <span class="neg">zu spät</span>'}${b.newLate?` · <span class="neg">${b.newLate} andere zu spät</span>`:''}`;
+  const tr=r=>{const o=r.o,b=r.b,cl=lCl(o.cl),fit=b&&b.fit!==false,open=lSel===o.id,d=Math.floor(S.day),left=o.exp-d;
+    let h=`<tr class="${hlO===o.id||open?'hl':''}${fit?'':' dim'}" data-lo="${o.id}"><th scope="row">${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}${cl.stamm?' <span class="tag st">Stammkunde</span>':''}${o.rush?' <span class="tag rush">Eil</span>':''}<br><small class="${left<=0?'neg':'m'}">${nf.format(o.km)} km${o.see?' bis '+esc(o.to):''} · <b>${jPal(o)} Pal.</b> · gilt ${left<=0?'nur heute':'noch '+left+' T'}</small></th>
+      <td><span class="tag ${o.kuehl?'kue':o.see?'con':''}">${o.kuehl?'Kühlware':o.see?'Container':esc(o.ware)}</span></td><td class="r"><b>${eur.format(o.pay)}</b></td><td class="nw">${dstr(o.due).replace(/ 20\d\d$/,'').replace(/(\. [A-Z][a-zä]{2})[a-zä]+/,'$1')}</td>
+      <td class="m">${fit?bestTxt(b):tf?esc(b.why):'kein passendes Fahrzeug'}</td>
+      <td class="r"><b class="${fit?(b.profit<0?'neg':'pos'):''}">${fit?(b.profit<0?'− ':'+ ')+eur.format(Math.abs(b.profit)):'–'}</b></td>
+      <td class="r">${fit?(tf?`<button class="zb" data-assign1="${o.id}">${esc(lName(tf))}</button>`:`<button class="zb" data-lsel="${o.id}">Zuteilen</button>`):''}</td></tr>`;
+    if(open&&!tf)h+=`<tr class="hl"><td colspan="7"><div class="lpick">${ts.map(t=>{const q=lPreview(t,o);return`<button data-assign="${t.id}" ${q.fit?'':'disabled'}><b>${esc(lName(t))}</b> <small class="m">${LT[t.ty].n}, ${LT[t.ty].cap} Pal.</small><br><small>${q.free<=S.day+.01?'jetzt frei':'frei ab '+dstr(q.free).replace(/ 20\d\d$/,'')} in ${esc(q.at)}</small><br><small>${q.fit?(q.beil?'Beiladung · '+(q.lk?nf.format(q.lk)+' km Umweg':'ohne Umweg'):q.lk?nf.format(q.lk)+' km leer':'ohne Leerfahrt')+` · <span class="${q.ok?'pos':'neg'}">${q.ok?'pünktlich':'zu spät'}</span>${q.newLate?` · <span class="neg">${q.newLate} andere zu spät</span>`:''}`:esc(q.why)}</small><br><b class="${q.fit?(q.profit<0?'neg':'pos'):''}">${q.fit?(q.profit<0?'− ':'+ ')+eur.format(Math.abs(q.profit)):'–'}</b></button>`}).join('')}<button data-lcancel="1">Abbrechen</button></div></td></tr>`;
+    return h};
+  const sea=S.jobs.filter(j=>j.state==='see');
+  p.innerHTML=`<div class="fbar"><span class="m">Frachten für</span>${chip('data-ltf','0','Alle',!tf)}${ts.map(t=>chip('data-ltf',t.id,esc(lName(t)),tf===t)).join('')}</div>
+    <div class="fbar"><span class="m">Größe</span>${[['alle','Alle'],['klein','Klein · bis 6 Pal.'],['teil','Teil · 7–18'],['komplett','Komplett · 19–33']].map(([k,l])=>chip('data-lsize',k,l,lSizeF===k)).join('')}<span class="fgap"></span><span class="m">Sortieren</span>${chip('data-lsort','gewinn','Gewinn',lSortK==='gewinn')}${chip('data-lsort','termin','Termin',lSortK==='termin')}${chip('data-lsort','exp','Läuft ab',lSortK==='exp')}</div>
+    ${tf?`<p class="m" style="margin:0 0 8px">${esc(lName(tf))} (${LT[tf.ty].n}, ${LT[tf.ty].cap} Paletten) ist ${lPlan(tf).time<=S.day+.01?'jetzt':'ab '+dstr(lPlan(tf).time)} frei in ${esc(lNear(lPlan(tf).pos))}. Gewinn und Umweg sind für dieses Fahrzeug gerechnet, auch als Beiladung zu seiner Tour.</p>`:''}
+    <div class="fsplit"><div class="ftabw">${rows.length?`<table class="ftab"><thead><tr><th scope="col" style="width:27%">Route</th><th scope="col" style="width:11%">Ware</th><th scope="col" class="r" style="width:9%">Lohn</th><th scope="col" style="width:8%">Termin</th><th scope="col" style="width:24%">${tf?esc(lName(tf)):'Bestes Fahrzeug'}</th><th scope="col" class="r" style="width:9%">Gewinn</th><th scope="col" style="width:12%"></th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>`:'<p class="m" style="padding:12px">Gerade keine passenden Frachten. Neue kommen laufend herein.</p>'}</div>
+    <div class="mapslot" id="mslot"></div></div>
+    <h2 style="margin:18px 0 8px">Zeitplan der Fahrzeuge</h2>
+    <div class="glegend m"><span><i class="gfahrt"></i>mit Ladung</span><span><i class="gleer"></i>Leerfahrt</span><span><i class="gfahrt gfut"></i>geplant</span><span><i class="gstop gL"></i>Laden / Abladen</span><span><i class="gshop"></i>Werkstatt</span></div>
+    ${lGantt()}${lPendView()}${lPlanPanel()}
+    ${sea.length?`<h2 style="margin:18px 0 8px">Container auf See</h2>${sea.map(j=>`<div class="kv"><span>${esc(j.from)} → ${esc(j.see.dest)} · ${esc(lCl(j.cl).n)}</span><span class="${j.shipEnd>j.due?'neg':''}">Ankunft ${dstr(j.shipEnd)}</span></div>`).join('')}`:''}`;
+}
+function lDnD(){
+  const pane=$('#pane'),clr=()=>{for(const x of document.querySelectorAll('.gtrack.gover'))x.classList.remove('gover')};
+  pane.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('[data-gs]');if(!b||!isL())return;const[tid,ri]=b.dataset.gs.split(':').map(Number);lDrag={tid,ri};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',b.dataset.gs)}catch(_){}pdown=true});
+  pane.addEventListener('dragend',()=>{pdown=false;lDrag=null;clr()});
+  pane.addEventListener('dragover',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();clr();tr.classList.add('gover')});
+  pane.addEventListener('drop',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();clr();
+    const to=+tr.dataset.gdrop,t=S.trucks.find(x=>x.id===lDrag.tid),a=t&&lAnchor(t),s=a&&a.rest[lDrag.ri];
+    if(s){if(to!==t.id){lMoveJob(s.j,to);lPlanT=to}
+      else{const others=[...tr.querySelectorAll('[data-gs]')].filter(b=>b.dataset.gs!==`${t.id}:${lDrag.ri}`);let idx=0;
+        for(const b of others){const r=b.getBoundingClientRect();if(r.left+r.width/2<e.clientX)idx++}
+        const nr=a.rest.filter((_,i)=>i!==lDrag.ri);nr.splice(idx,0,s);
+        if(stKey(nr)!==stKey(a.rest)){lMkPend(`${lStopTxt(s).replace(/<[^>]+>/g,'')} auf Platz ${idx+1}`,{[t.id]:nr})}lPlanT=t.id}}
+    lDrag=null;pdown=false;lastSig='';render()});
+  pane.addEventListener('change',e=>{const s=e.target;if(!isL()||!s.dataset||!s.dataset.lmvt||!s.value)return;lMoveJob(+s.dataset.lmvt,+s.value);lastSig='';render()});
+}
+function lFrachtClick(b){
+  const re=()=>{lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true};
+  if(b.dataset.ltf!==undefined){lTruckF=+b.dataset.ltf||null;lSel=null;return re()}
+  if(b.dataset.lsort){lSortK=b.dataset.lsort;return re()}
+  if(b.dataset.lsize){lSizeF=b.dataset.lsize;return re()}
+  if(b.dataset.lplan!==undefined){lPlanT=+b.dataset.lplan||null;lPend=null;return re()}
+  if(b.dataset.lmv){const[tid,i,dir]=b.dataset.lmv.split(':').map(Number),t=S.trucks.find(x=>x.id===tid);if(!t)return true;
+    const r=lAnchor(t).rest.slice(),k=i+dir;if(k<0||k>=r.length)return true;const s=r[i];[r[i],r[k]]=[r[k],r[i]];
+    lMkPend(`${lStopTxt(s).replace(/<[^>]+>/g,'')} ${dir<0?'nach vorne':'nach hinten'}`,{[t.id]:r});return re()}
+  if(b.dataset.lno){lPend=null;return re()}
+  if(b.dataset.lok){const p=lPend;lPend=null;if(!p||p.err)return re();
+    for(const id in p.chg){const t=S.trucks.find(x=>x.id===+id),an=lAnchor(t);if(stKey(an.rest)!==p.base[id]||lCheck(t,p.chg[id],an))return re()}
+    for(const id in p.chg){const t=S.trucks.find(x=>x.id===+id),an=lAnchor(t);t.stops=(an.lock?[an.lock]:[]).concat(p.chg[id]);lReplan(t)}
+    if(p.move){const j=lJob(p.move.jid);if(j)j.truck=p.move.to}
+    news(`Planung geändert: ${p.title}.`);return re()}
+  if(b.dataset.assign1){const o=S.offers.find(x=>x.id===+b.dataset.assign1),t=S.trucks.find(x=>x.id===lTruckF);if(!o||!t)return true;
+    if(lAssign(t,o)){S.offers=S.offers.filter(x=>x!==o);hlO=null}return re()}
+  return false;
 }
 function renderLog(p){
+  lMigrate(S);
   const city=esc(CITY[S.city].n),m=S.mon,fc=lFix(S),int=intr(S),pr=m.ums-m.cogs-fc-int,open=S.recv.reduce((a,r)=>a+r.amt,0);
   const used=S.store.reduce((a,c)=>a+c.pal,0),cap=S.hall.cap;
   if(tab==='depot'){
-    const run=S.trucks.filter(t=>t.cur).length,util=m.km?Math.round(m.kmL/m.km*100):0;
+    const run=S.trucks.filter(t=>t.stops.length).length,util=m.km?Math.round(m.kmL/m.km*100):0,fill=m.capKm?Math.round(m.palKm/m.capKm*100):0;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
     <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Frachten und Lager</span><span>${eur.format(m.ums)}</span><span>Diesel, Maut, Schiffe</span><span>−${eur.format(m.cogs)}</span><span>Leasing, Fahrer, Depot</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
@@ -1474,162 +1639,32 @@ function renderLog(p){
     ${S.see?'':`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Nächstes Ziel: Erste internationale Route</b><span class="tag">Ruf ${Math.round(S.ruf)} von 45</span></div><p class="m" style="margin:4px 0 0">Ab einem Ruf von 45 bieten dir Reedereien Containerplätze an. Dann fährst du Frachten bis nach Übersee.</p><div class="bar"><i style="width:${Math.min(100,S.ruf/45*100).toFixed(0)}%"></i></div></div>`}
     <div class="ggrid">
       <div class="gcard"><b>Ruf</b><div class="st">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Pünktliche Lieferungen heben den Ruf, Verspätungen senken ihn. Mehr Ruf bringt mehr und besser bezahlte Frachten.</div></div>
-      <div class="gcard"><b>Auslastung</b><div class="st">${util} <small>%</small></div><div class="bar"><i style="width:${util}%"></i></div><div class="m2">Anteil der Kilometer mit Ladung in diesem Monat. Jeder leere Kilometer kostet Diesel und Maut, bringt aber nichts.</div></div>
-      <div class="gcard"><b>Fuhrpark</b><div class="st">${S.trucks.length} <small>Lkw</small></div><div class="m2">${run} unterwegs, ${S.trucks.length-run} frei. Diesel ${evOn(S,'oil')?'teuer (+40 %)':'normal'}.</div><button class="linkbtn" data-go="fuhrpark" style="text-align:left;padding:0">Zum Fuhrpark</button></div>
+      <div class="gcard"><b>Auslastung</b><div class="st">${fill} <small>% der Ladefläche</small></div><div class="bar"><i style="width:${fill}%"></i></div><div class="m2">${util} % der Kilometer mit Ladung. Leere Kilometer und halb leere Fahrzeuge kosten Diesel und Maut, bringen aber nichts. Beiladungen füllen die Lücken.</div></div>
+      <div class="gcard"><b>Fuhrpark</b><div class="st">${S.trucks.length} <small>Fahrzeuge</small></div><div class="m2">${run} unterwegs, ${S.trucks.length-run} frei. Diesel ${evOn(S,'oil')?'teuer (+40 %)':'normal'}.</div><button class="linkbtn" data-go="fuhrpark" style="text-align:left;padding:0">Zum Fuhrpark</button></div>
       <div class="gcard"><b>Lager</b><div class="st">${used} <small>von ${cap} Plätzen</small></div><div class="bar"><i style="width:${(used/cap*100).toFixed(0)}%"></i></div><div class="m2">${S.sOffers.length===1?'1 Anfrage für Lagerplatz':S.sOffers.length?S.sOffers.length+' Anfragen für Lagerplatz':'Keine offenen Anfragen'}</div><button class="linkbtn" data-go="lager" style="text-align:left;padding:0">Zum Lager</button></div>
       <div class="gcard"><b>Frachtbörse</b><div class="st">${S.offers.length}</div><div class="m2">Frachten sind nur 1 bis 4 Tage zu haben. Schnell zugreifen!</div><button class="go" data-go="fracht" style="margin-top:auto">Frachten ansehen</button></div>
     </div>
-    <div class="h2row"><h2>Deine Lkw</h2><button class="linkbtn" data-go="fuhrpark">Fuhrpark</button></div><div class="sgrid">${S.trucks.map(t=>`<div class="card"><div class="gh"><b>Lkw ${t.no}</b><span class="tag">${LT[t.ty].n}</span></div><div style="font-size:14px">${lStatus(t)}</div>${t.q.length?`<div style="font-size:13px;color:var(--mute)">+ ${t.q.length} geplant</div>`:''}</div>`).join('')}</div>`;
+    <div class="h2row"><h2>Deine Fahrzeuge</h2><button class="linkbtn" data-go="fuhrpark">Fuhrpark</button></div><div class="sgrid">${S.trucks.map(t=>`<div class="card"><div class="gh"><b>${esc(lName(t))}</b><span class="tag">${LT[t.ty].n}</span></div><div style="font-size:14px">${lStatus(t)}</div><div style="font-size:13px;color:var(--mute)">${t.load} von ${LT[t.ty].cap} Paletten an Bord${t.stops.length?` · noch ${t.stops.length} ${t.stops.length===1?'Stopp':'Stopps'}`:''}</div></div>`).join('')}</div>`;
   }else if(tab==='fracht'){lFracht(p);
-  }else if(tab==='frachtalt'){
-    p.innerHTML=`<div class="split"><div><h2>Frachtbörse</h2><p class="m">Klicke eine Fracht für ihre Route auf der Karte. Achte auf Leerfahrten: Am meisten verdienst du, wenn ein Lkw dort lädt, wo er gerade abgeladen hat.</p>`+
-      (S.offers.length?S.offers.slice().sort((a,b)=>a.exp-b.exp).map(lOfferCard).join(''):'<p class="m">Gerade keine Frachten. Neue kommen laufend herein.</p>')+
-      `<h2 style="margin-top:20px">Unterwegs und geplant</h2>${lJobCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='fuhrpark'){
     p.innerHTML=`<div class="sgrid">${S.trucks.map(lTruckCard).join('')}</div>
-    <h2 style="margin-top:20px">Neuer Lkw</h2><div class="cols">${['plane','kuehl'].map(ty=>`<div class="card"><div class="gh"><b>${LT[ty].n}</b></div>
-      <p class="m" style="margin:4px 0">${ty==='kuehl'?'Fährt alle Frachten, auch Lebensmittel und Medikamente. Etwas höherer Verbrauch.':'Für Möbel, Kleidung, Autoteile, Pakete und Baustoffe. Keine Kühlware.'}</p>
-      <div class="kv"><span>Leasing</span><span>${eur.format(LT[ty].lease)} / Monat</span><span>Kauf</span><span>${eur.format(LT[ty].buy)}</span><span>Fahrer</span><span>${eur.format(lWage(S))} / Monat</span><span>Versicherung</span><span>350 € / Monat</span><span>Diesel und Maut</span><span>${eur2.format(kmCost(S,ty))} je km</span></div>
-      <div class="btnrow"><button data-newt="${ty}:lease" ${S.money<2000?'disabled':''} ${LBTN}>Leasen (2.000 € Fahrersuche)</button><button data-newt="${ty}:buy" ${S.money<LT[ty].buy+2000?'disabled':''}>Kaufen</button></div></div>`).join('')}</div>
-    <p class="m" style="margin-top:10px">Ein gekaufter Lkw spart die Leasingrate, bindet aber viel Geld. Ein Lkw in schlechtem Zustand hat öfter Pannen und fällt bei Kontrollen auf.</p>`;
+    <h2 style="margin-top:20px">Neues Fahrzeug</h2><p class="m">Jedes Fahrzeug braucht einen Fahrer (2.000 € für die Suche). Gekühlte Fahrzeuge fahren auch normale Ware.</p>
+    <div class="sgrid">${LCLS.map(([a,b,n,txt])=>[a,b].map(ty=>{const L=LT[ty];return`<div class="card"><div class="gh"><b>${L.n}</b><span class="tag">${L.cap} Paletten</span></div>
+      <p class="m" style="margin:4px 0">${ty===a?txt:'Wie der '+n+', aber mit Kühlung: auch für Lebensmittel und Medikamente.'}</p>
+      <div class="kv"><span>Leasing</span><span>${eur.format(L.lease)} / Monat</span><span>Kauf</span><span>${eur.format(L.buy)}</span><span>Fahrer</span><span>${eur.format(lWage(S,ty))} / Monat</span><span>Versicherung</span><span>${eur.format(L.ins)} / Monat</span><span>Diesel und Maut</span><span>${eur2.format(kmCost(S,ty))} je km</span><span>Fährt am Tag</span><span>${L.spd} km</span></div>
+      <div class="btnrow"><button data-newt="${ty}:lease" ${S.money<2000?'disabled':''} ${LBTN}>Leasen</button><button data-newt="${ty}:buy" ${S.money<L.buy+2000?'disabled':''}>Kaufen</button></div></div>`}).join('')).join('')}</div>
+    <p class="m" style="margin-top:10px">Ein gekauftes Fahrzeug spart die Leasingrate, bindet aber viel Geld. Ein Fahrzeug in schlechtem Zustand hat öfter Pannen und fällt bei Kontrollen auf.</p>`;
   }else if(tab==='lager'){
     const inc=S.store.reduce((a,c)=>a+c.pal*c.price,0),cost=Math.round(used*2.4);
     p.innerHTML=`<div class="cols"><div><h2>Deine Halle in ${city}</h2><div class="card"><div class="kv"><span>Belegt</span><span>${used} von ${cap} Stellplätzen</span></div><div class="bar"><i style="width:${(used/cap*100).toFixed(0)}%"></i></div>
       <div class="kv" style="margin-top:8px"><span>Mieteinnahmen</span><span>${eur.format(inc)} / Monat</span><span>Personal für Ein- und Auslagern</span><span>−${eur.format(cost)} / Monat</span><span class="t">Ergebnis Lager</span><span class="t ${inc-cost<0?'neg':'pos'}">${eur.format(inc-cost)} / Monat</span></div>
       <div class="btnrow"><button data-hall="1" ${S.money<30000?'disabled':''}>Halle erweitern (+400 Plätze, 30.000 €, Miete +1.800 €)</button></div></div>
       <h2 style="margin-top:18px">Lagerverträge</h2>${S.store.length?S.store.map(c=>`<div class="card"><div class="gh"><b>${esc(lCl(c.cl).n)}</b><span class="tag">${c.pal} Plätze</span></div><div class="kv"><span>Preis</span><span>${eur.format(c.price)} je Platz und Monat</span><span>Läuft bis</span><span>${dstr(c.until)}</span></div></div>`).join(''):'<p class="m">Noch keine Verträge.</p>'}</div>
-      <div><h2>Anfragen</h2><p class="m">Lagerkunden bringen jeden Monat sicheres Geld, ganz ohne Lkw.</p>${S.sOffers.length?S.sOffers.map(o=>{const cl=lCl(o.cl),fits=used+o.pal<=cap;return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${esc(cl.ind)}</span></div>
+      <div><h2>Anfragen</h2><p class="m">Lagerkunden bringen jeden Monat sicheres Geld, ganz ohne Fahrzeuge.</p>${S.sOffers.length?S.sOffers.map(o=>{const cl=lCl(o.cl),fits=used+o.pal<=cap;return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${esc(cl.ind)}</span></div>
         <div class="kv" style="margin-top:6px"><span>Stellplätze</span><span>${o.pal}</span><span>Preis</span><span>${eur.format(o.price)} je Platz und Monat</span><span>Laufzeit</span><span>${o.months} Monate</span><span>Einnahmen</span><span>${eur.format(o.pal*o.price)} / Monat</span></div>
         ${fits?'':'<p class="neg" style="margin:6px 0 0;font-size:13px">Dafür ist in der Halle zu wenig Platz.</p>'}
         <div class="btnrow"><button data-sacc="${o.id}" ${fits?'':'disabled'} ${LBTN}>Annehmen</button><button data-sdec="${o.id}">Ablehnen</button></div></div>`}).join(''):'<p class="m">Gerade keine Anfragen.</p>'}</div></div>`;
   }
-}
-/* ---- Frachtbörse Variante C: Liste, Filter, Zeitplan, Verschieben ---- */
-let lTruckF=null,lSortK='gewinn',lPlanT=null,lPend=null,lDrag=null;
-function lQEval(t,q){
-  let time=S.day,pos=t.pos;
-  if(t.cur){const j=lJob(t.cur);if(j){time=j.end;pos=j.endPos}}
-  if(t.shop>time)time=t.shop;
-  let leer=0,profit=0;const rows=[];
-  for(const id of q){const j=lJob(id);if(!j)continue;const r=lPhases(j,time,pos);
-    const cost=(r.lk+j.km)*kmCost(S,t.ty)+(j.ferry?250:0)+(j.see?j.see.cost:0);
-    const arr=r.end+(j.see?j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0):0),late=arr>j.due;
-    leer+=r.lk;profit+=j.pay*(late?.8:1)-cost;rows.push({id,lk:r.lk,arr,late,t0:r.ph[0].t0,tl:r.ph.find(p=>p.k==='laden').t0,end:r.end});
-    time=r.end;pos=r.endPos}
-  return{leer,profit,rows};
-}
-function lPendQ(){
-  // neue Warteschlangen für die betroffenen Lkw
-  const p=lPend,from=S.trucks.find(t=>t.id===p.from),to=S.trucks.find(t=>t.id===p.to);if(!from||!to)return null;
-  const fq=from.q.filter(x=>x!==p.jid),tq=(from===to?fq:to.q.slice());
-  tq.splice(Math.max(0,Math.min(p.idx,tq.length)),0,p.jid);
-  return from===to?{[from.id]:tq}:{[from.id]:fq,[to.id]:tq};
-}
-function lPendView(){
-  if(!lPend)return'';
-  {const jj=lJob(lPend.jid);if(!jj||jj.ph){lPend=null;return''}}
-  const nq=lPendQ();if(!nq)return'';
-  const ts=Object.keys(nq).map(k=>S.trucks.find(t=>t.id===+k));
-  let b={leer:0,profit:0,rows:[]},a={leer:0,profit:0,rows:[]};
-  for(const t of ts){const x=lQEval(t,t.q),y=lQEval(t,nq[t.id]);b.leer+=x.leer;b.profit+=x.profit;b.rows.push(...x.rows);a.leer+=y.leer;a.profit+=y.profit;a.rows.push(...y.rows)}
-  const j=lJob(lPend.jid),to=S.trucks.find(t=>t.id===lPend.to);if(!j||j.ph||!to){lPend=null;return''}const fit=!j.kuehl||to.ty==='kuehl';
-  const dl=a.leer-b.leer,dp=Math.round(a.profit-b.profit);
-  const changes=a.rows.map(r=>{const o=b.rows.find(x=>x.id===r.id),jj=lJob(r.id);if(!o)return'';
-    if(r.late&&!o.late)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="neg">wird zu spät (${dstr(r.arr)})</b>`;
-    if(!r.late&&o.late)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="pos">wieder pünktlich</b>`;
-    const dd=Math.round((o.arr-r.arr)*10)/10;if(Math.abs(dd)>=.5)return`<span>${esc(jj.from)} → ${esc(jj.to)}</span><b class="${dd>0?'pos':''}">${dd>0?nf.format(Math.round(dd))+' Tag'+(Math.round(dd)===1?'':'e')+' früher':nf.format(Math.round(-dd))+' Tag'+(Math.round(-dd)===1?'':'e')+' später'}</b>`;return''}).join('');
-  return`<div class="card lpend"><b style="font-size:15px">Vorschau: ${esc(j.from)} → ${esc(j.to)} ${lPend.from===lPend.to?'auf Platz '+(lPend.idx+1):'auf Lkw '+to.no+', Platz '+(lPend.idx+1)}</b>
-    ${fit?`<div class="kv" style="margin-top:8px"><span>Leerfahrt</span><b class="${dl>0?'neg':dl<0?'pos':''}">${dl>0?'+ ':dl<0?'− ':''}${nf.format(Math.abs(dl))} km</b><span>Gewinn gesamt</span><b class="${dp<0?'neg':dp>0?'pos':''}">${dp<0?'− ':dp>0?'+ ':''}${eur.format(Math.abs(dp))}</b>${changes}</div>
-    <div class="btnrow"><button data-lok="1" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Übernehmen</button><button data-lno="1">Abbrechen</button></div>`:
-    `<p class="neg" style="margin:6px 0 0">Das ist Kühlware. Lkw ${to.no} hat keine Kühlung.</p><div class="btnrow"><button data-lno="1">Abbrechen</button></div>`}</div>`;
-}
-function lGantt(){
-  const d0=Math.floor(S.day),D=10,X=t=>Math.max(0,Math.min(100,(t-d0)/D*100));
-  const seg=(t0,t1,cls,txt,extra='')=>{if(t1<=d0||t0>=d0+D)return'';const l=X(t0),w=Math.max(.8,X(t1)-l);return`<div class="gb ${cls}" style="left:${l}%;width:${w}%"${extra}>${txt}</div>`};
-  let h=`<div class="gantt"><div class="grow ghead"><div class="glab"></div><div class="gtrack">${Array.from({length:D},(_,i)=>{const dd=d0+i;return`<span style="left:${i*10}%">${(dd%30)+1}.${i===0?' heute':''}</span>`}).join('')}</div></div>`;
-  for(const t of S.trucks){
-    let bars='';const j=t.cur&&lJob(t.cur);
-    if(t.shop>S.day)bars+=seg(S.day,t.shop,'gshop','Werkstatt');
-    if(j&&j.ph){const lp=j.ph.find(p=>p.k==='leer');if(lp)bars+=seg(lp.t0,lp.t1,'gleer','leer');const l0=j.ph.find(p=>p.k==='laden').t0;bars+=seg(l0,j.end,'gfahrt',`${esc(j.from)} → ${esc(j.to)}`)}
-    const ev=lQEval(t,t.q);
-    ev.rows.forEach((r,i)=>{const jj=lJob(r.id);if(r.lk)bars+=seg(r.t0,r.tl,'gleer','leer');
-      bars+=seg(r.tl,r.end,'gplan'+(r.late?' glate':''),`⠿ ${i+1} · ${esc(jj.from)} → ${esc(jj.to)}`,` draggable="true" data-gj="${r.id}" data-gt="${t.id}" title="Ziehen zum Verschieben"`)});
-    const pl=lPlan(t),fr=pl.time<=S.day+.01?`jetzt frei · ${esc(lNear(pl.pos))}`:`frei ab ${dstr(pl.time)} · ${esc(lNear(pl.pos))}`;
-    h+=`<div class="grow${lPlanT===t.id?' gsel':''}" data-gtrow="${t.id}"><button class="glab" data-lplan="${t.id}"><b>Lkw ${t.no}${t.ty==='kuehl'?' ❄':''}</b><small class="${pl.time<=S.day+.01?'pos':''}">${fr}</small></button><div class="gtrack" data-gdrop="${t.id}">${bars}</div></div>`;
-  }
-  return h+`<p class="m" style="margin:8px 0 0;font-size:13px">Geplante Fahrten (gestrichelt, mit ⠿) kannst du mit der Maus ziehen: in der Zeile nach vorne oder hinten, oder in die Zeile eines anderen Lkw. Am Handy: auf den Lkw tippen und mit den Pfeilen sortieren.</p></div>`;
-}
-function lPlanPanel(){
-  const t=S.trucks.find(x=>x.id===lPlanT);if(!t)return'';
-  const j=t.cur&&lJob(t.cur),ev=lQEval(t,t.q);
-  return`<div class="card"><div class="gh"><b>Planung Lkw ${t.no}</b><button class="linkbtn" data-lplan="0">Schließen</button></div>
-    ${j?`<div class="lqrow llock"><span aria-hidden="true">🔒</span><span><b>Läuft gerade:</b> ${esc(j.from)} → ${esc(j.to)}</span><small>nicht verschiebbar</small></div>`:''}
-    ${ev.rows.length?ev.rows.map((r,i)=>{const jj=lJob(r.id);return`<div class="lqrow"><span aria-hidden="true" class="m">⠿</span><b>${i+1}</b><span style="flex:1;min-width:0"><b>${esc(jj.from)} → ${esc(jj.to)}</b><br><small class="m">${esc(jj.ware)} · ${r.lk?nf.format(r.lk)+' km leer':'keine Leerfahrt'} · Ankunft ${dstr(r.arr)} · <span class="${r.late?'neg':'pos'}">${r.late?'zu spät':'pünktlich'}</span></small></span>
-      <button aria-label="Nach oben" data-lmv="${r.id}:${t.id}:${i-1}" ${i===0?'disabled':''}>↑</button><button aria-label="Nach unten" data-lmv="${r.id}:${t.id}:${i+1}" ${i===ev.rows.length-1?'disabled':''}>↓</button>
-      <select data-lmvt="${r.id}" aria-label="Auf anderen Lkw"><option value="">Anderer Lkw …</option>${S.trucks.filter(x=>x!==t).map(x=>`<option value="${x.id}" ${jj.kuehl&&x.ty!=='kuehl'?'disabled':''}>Lkw ${x.no}${jj.kuehl&&x.ty!=='kuehl'?' (keine Kühlung)':''}</option>`).join('')}</select>
-      <button aria-label="Fracht zurückgeben" data-lunq="${r.id}" title="Fracht zurückgeben (Ruf −3)">✕</button></div>`}).join(''):'<p class="m" style="margin:6px 0 0">Nichts geplant.</p>'}</div>`;
-}
-function lFracht(p){
-  const ts=S.trucks,tf=lTruckF&&ts.find(t=>t.id===lTruckF);
-  let rows=S.offers.map(o=>{const b=tf?Object.assign(lPreview(tf,o),{t:tf}):lBest(o);return{o,b}});
-  const pv=r=>r.b&&r.b.fit!==false?r.b.profit:-1e9;
-  rows.sort(lSortK==='termin'?(x,y)=>x.o.due-y.o.due:lSortK==='exp'?(x,y)=>x.o.exp-y.o.exp:(x,y)=>pv(y)-pv(x));
-  const chip=(attr,val,lbl,on)=>`<button class="chip${on?' on':''}" ${attr}="${val}">${lbl}</button>`;
-  const tr=r=>{const o=r.o,b=r.b,cl=lCl(o.cl),fit=b&&b.fit!==false,open=lSel===o.id,d=Math.floor(S.day),left=o.exp-d;
-    let h=`<tr class="${hlO===o.id||open?'hl':''}${fit?'':' dim'}" data-lo="${o.id}"><th scope="row">${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}${cl.stamm?' <span class="tag st">Stammkunde</span>':''}${o.rush?' <span class="tag rush">Eil</span>':''}<br><small class="${left<=0?'neg':'m'}">${nf.format(o.km)} km${o.see?' bis '+esc(o.to):''} · gilt ${left<=0?'nur heute':'noch '+left+' T'}</small></th>
-      <td><span class="tag ${o.kuehl?'kue':o.see?'con':''}">${o.kuehl?'Kühlware':o.see?'Container':esc(o.ware)}</span></td><td class="r"><b>${eur.format(o.pay)}</b></td><td class="nw">${dstr(o.due).replace(/ 20\d\d$/,'').replace(/(\. [A-Z][a-zä]{2})[a-zä]+/,'$1')}</td>
-      <td class="m">${fit?`Lkw ${b.t.no} · ${b.lk?nf.format(b.lk)+' km leer':'steht dort'}${b.ok?'':' · <span class="neg">zu spät</span>'}`:tf?'braucht Kühlung':'braucht Kühl-Lkw'}</td>
-      <td class="r"><b class="${fit?(b.profit<0?'neg':'pos'):''}">${fit?(b.profit<0?'− ':'+ ')+eur.format(Math.abs(b.profit)):'–'}</b></td>
-      <td class="r">${fit?(tf?`<button class="zb" data-assign1="${o.id}">Lkw ${tf.no}</button>`:`<button class="zb" data-lsel="${o.id}">Zuteilen</button>`):''}</td></tr>`;
-    if(open&&!tf)h+=`<tr class="hl"><td colspan="7"><div class="lpick">${ts.map(t=>{const q=lPreview(t,o);return`<button data-assign="${t.id}" ${q.fit?'':'disabled'}><b>Lkw ${t.no}</b> <small class="m">${LT[t.ty].n}</small><br><small>${q.free<=S.day+.01?'jetzt frei':'frei ab '+dstr(q.free)} in ${esc(q.at)}</small><br><small>${q.fit?(q.lk?nf.format(q.lk)+' km leer':'keine Leerfahrt')+` · <span class="${q.ok?'pos':'neg'}">${q.ok?'pünktlich':'zu spät'}</span>`:'braucht Kühlung'}</small><br><b class="${q.fit?(q.profit<0?'neg':'pos'):''}">${q.fit?(q.profit<0?'− ':'+ ')+eur.format(Math.abs(q.profit)):'–'}</b></button>`}).join('')}<button data-lcancel="1">Abbrechen</button></div></td></tr>`;
-    return h};
-  const sea=S.jobs.filter(j=>j.state==='see');
-  p.innerHTML=`<div class="fbar"><span class="m">Frachten für</span>${chip('data-ltf','0','Alle Lkw',!tf)}${ts.map(t=>chip('data-ltf',t.id,'Lkw '+t.no,tf===t)).join('')}<span class="fgap"></span><span class="m">Sortieren</span>${chip('data-lsort','gewinn','Gewinn',lSortK==='gewinn')}${chip('data-lsort','termin','Termin',lSortK==='termin')}${chip('data-lsort','exp','Läuft ab',lSortK==='exp')}</div>
-    ${tf?`<p class="m" style="margin:0 0 8px">Lkw ${tf.no} ist ${lPlan(tf).time<=S.day+.01?'jetzt':'ab '+dstr(lPlan(tf).time)} frei in ${esc(lNear(lPlan(tf).pos))}. Gewinn und Leerfahrt sind für diesen Lkw gerechnet, „Lkw ${tf.no}“ teilt sofort zu.</p>`:''}
-    <div class="fsplit"><div class="ftabw">${rows.length?`<table class="ftab"><thead><tr><th scope="col" style="width:27%">Route</th><th scope="col" style="width:12%">Ware</th><th scope="col" class="r" style="width:10%">Lohn</th><th scope="col" style="width:9%">Termin</th><th scope="col" style="width:20%">${tf?'Lkw '+tf.no:'Bester Lkw'}</th><th scope="col" class="r" style="width:10%">Gewinn</th><th scope="col" style="width:12%"></th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>`:'<p class="m" style="padding:12px">Gerade keine Frachten. Neue kommen laufend herein.</p>'}</div>
-    <div class="mapslot" id="mslot"></div></div>
-    <h2 style="margin:18px 0 8px">Zeitplan der Lkw</h2>
-    <div class="glegend m"><span><i class="gfahrt"></i>mit Ladung</span><span><i class="gleer"></i>Leerfahrt</span><span><i class="gplan"></i>geplant</span><span><i class="gshop"></i>Werkstatt</span></div>
-    ${lGantt()}${lPendView()}${lPlanPanel()}
-    ${sea.length?`<h2 style="margin:18px 0 8px">Container auf See</h2>${sea.map(j=>`<div class="kv"><span>${esc(j.from)} → ${esc(j.see.dest)} · ${esc(lCl(j.cl).n)}</span><span class="${j.shipEnd>j.due?'neg':''}">Ankunft ${dstr(j.shipEnd)}</span></div>`).join('')}`:''}`;
-}
-function lDnD(){
-  const pane=$('#pane');
-  pane.addEventListener('dragstart',e=>{const b=e.target.closest&&e.target.closest('[data-gj]');if(!b)return;lDrag={jid:+b.dataset.gj,from:+b.dataset.gt};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',b.dataset.gj)}catch(_){}pdown=true});
-  pane.addEventListener('dragend',()=>{pdown=false;lDrag=null;for(const x of document.querySelectorAll('.gtrack.gover'))x.classList.remove('gover')});
-  pane.addEventListener('dragover',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();for(const x of document.querySelectorAll('.gtrack.gover'))if(x!==tr)x.classList.remove('gover');tr.classList.add('gover')});
-  pane.addEventListener('drop',e=>{const tr=e.target.closest&&e.target.closest('[data-gdrop]');if(!tr||!lDrag)return;e.preventDefault();
-    const to=+tr.dataset.gdrop,x=e.clientX,bars=[...tr.querySelectorAll('[data-gj]')].filter(b=>+b.dataset.gj!==lDrag.jid);
-    let idx=0;for(const b of bars){const r=b.getBoundingClientRect();if(r.left+r.width/2<x)idx++}
-    const t=S.trucks.find(q=>q.id===lDrag.from);
-    if(t&&(to!==lDrag.from||t.q.indexOf(lDrag.jid)!==idx)){lPend={jid:lDrag.jid,from:lDrag.from,to,idx};lPlanT=to}
-    lDrag=null;pdown=false;lastSig='';render()});
-  pane.addEventListener('change',e=>{const s=e.target;if(!isL()||!s.dataset||!s.dataset.lmvt||!s.value)return;const jid=+s.dataset.lmvt,from=S.trucks.find(t=>t.q.includes(jid));if(!from)return;
-    const to=S.trucks.find(t=>t.id===+s.value);lPend={jid,from:from.id,to:to.id,idx:to.q.length};lastSig='';render()});
-}
-function lFrachtClick(b){
-  const re=()=>{lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true};
-  if(b.dataset.ltf!==undefined){lTruckF=+b.dataset.ltf||null;lSel=null;return re()}
-  if(b.dataset.lsort){lSortK=b.dataset.lsort;return re()}
-  if(b.dataset.lplan!==undefined){lPlanT=+b.dataset.lplan||null;lPend=null;return re()}
-  if(b.dataset.lmv){const[jid,tid,idx]=b.dataset.lmv.split(':').map(Number);lPend={jid,from:tid,to:tid,idx};return re()}
-  if(b.dataset.lno){lPend=null;return re()}
-  if(b.dataset.lok){const nq=lPendQ(),j=lJob(lPend.jid),to=S.trucks.find(t=>t.id===lPend.to);
-    if(nq&&j&&!j.ph&&(!j.kuehl||to.ty==='kuehl')){for(const k in nq){const t=S.trucks.find(x=>x.id===+k);t.q=nq[k]}j.truck=to.id;
-      if(!to.cur&&!(to.shop>S.day)&&to.q[0]===j.id){to.q.shift();lStart(to,j,S.day)}
-      news(`Planung geändert: ${j.from} → ${j.to} fährt jetzt Lkw ${to.no} als ${lPend.idx+1}. Fracht.`)}
-    lPend=null;return re()}
-  if(b.dataset.assign1){const o=S.offers.find(x=>x.id===+b.dataset.assign1),t=S.trucks.find(x=>x.id===lTruckF);if(!o||!t||(o.kuehl&&t.ty!=='kuehl'))return true;
-    S.offers=S.offers.filter(x=>x!==o);hlO=null;const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);
-    if(!t.cur&&!t.q.length&&!(t.shop>S.day))lStart(t,j,S.day);else t.q.push(j.id);return re()}
-  return false;
-}
-
-lDnD();
-function lCard(e,b){
-  if(b)return false;const c=e.target.closest('[data-lo]');if(!c)return false;
-  hlO=+c.dataset.lo;lastSig='';render();drawRoutes();drawMarks();
-  const o=S.offers.find(x=>x.id===hlO);if(o&&o.see&&view==='europa')setView('welt');return true;
 }
 function lClick(b){
   if(lFrachtClick(b))return true;
@@ -1639,22 +1674,20 @@ function lClick(b){
   if(b.dataset.ldec){S.offers=S.offers.filter(o=>o.id!==+b.dataset.ldec);if(hlO===+b.dataset.ldec)hlO=null;return re()}
   if(b.dataset.assign){
     const o=S.offers.find(x=>x.id===lSel),t=S.trucks.find(x=>x.id===+b.dataset.assign);lSel=null;
-    if(!o||!t||(o.kuehl&&t.ty!=='kuehl'))return re();
-    S.offers=S.offers.filter(x=>x!==o);hlO=null;const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);
-    if(!t.cur&&!t.q.length&&!(t.shop>S.day))lStart(t,j,S.day);else t.q.push(j.id);
-    return re()}
+    if(!o||!t)return re();if(lAssign(t,o)){S.offers=S.offers.filter(x=>x!==o);hlO=null}return re()}
   if(b.dataset.lunq){
     if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich? Ruf −3';b.style.background='var(--bad)';b.style.color='#fff';return true}
-    const j=lJob(+b.dataset.lunq);if(j&&!j.ph){for(const t of S.trucks)t.q=t.q.filter(x=>x!==j.id);S.jobs=S.jobs.filter(x=>x!==j);S.ruf=Math.max(0,S.ruf-3);news(`Fracht ${j.from} → ${j.to} zurückgegeben. ${lCl(j.cl).n} ist verärgert.`)}return re()}
-  if(b.dataset.shop){const t=S.trucks.find(x=>x.id===+b.dataset.shop);if(!t||t.cur)return true;const c=Math.round((100-t.zust)*50/10)*10;if(S.money<c)return true;
-    S.money-=c;S.mon.cogs+=c;t.zust=100;t.shop=S.day+1;news(`Lkw ${t.no} ist einen Tag in der Werkstatt (${eur.format(c)}).`);return re()}
-  if(b.dataset.ret){const t=S.trucks.find(x=>x.id===+b.dataset.ret);if(!t||t.cur||t.q.length||S.trucks.length<2)return true;
+    const j=lJob(+b.dataset.lunq),t=j&&S.trucks.find(x=>x.stops.some(s=>s.j===j.id));
+    if(j&&j.state==='plan'&&t&&!(lAnchor(t).lock&&lAnchor(t).lock.j===j.id)){t.stops=t.stops.filter(s=>s.j!==j.id);lReplan(t);S.jobs=S.jobs.filter(x=>x!==j);S.ruf=Math.max(0,S.ruf-3);lPend=null;news(`Fracht ${j.from} → ${j.to} zurückgegeben. ${lCl(j.cl).n} ist verärgert.`)}return re()}
+  if(b.dataset.shop){const t=S.trucks.find(x=>x.id===+b.dataset.shop);if(!t||t.stops.length)return true;const c=Math.round((100-t.zust)*50/10)*10;if(S.money<c)return true;
+    S.money-=c;S.mon.cogs+=c;t.zust=100;t.shop=S.day+1;news(`${lName(t)} ist einen Tag in der Werkstatt (${eur.format(c)}).`);return re()}
+  if(b.dataset.ret){const t=S.trucks.find(x=>x.id===+b.dataset.ret);if(!t||t.stops.length||S.trucks.length<2)return true;
     if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich?';b.style.background='var(--bad)';b.style.color='#fff';return true}
-    if(t.own==='lease'){S.money-=LT[t.ty].lease;S.mon.cogs+=LT[t.ty].lease;news(`Lkw ${t.no} zurückgegeben. ${t.drv} verlässt die Firma.`)}
-    else{const v=Math.round(LT[t.ty].buy*.7*t.zust/100/100)*100;S.money+=v;news(`Lkw ${t.no} für ${eur.format(v)} verkauft. ${t.drv} verlässt die Firma.`)}
-    S.trucks=S.trucks.filter(x=>x!==t);return re()}
-  if(b.dataset.newt){const[ty,own]=b.dataset.newt.split(':'),c=2000+(own==='buy'?LT[ty].buy:0);if(S.money<c)return true;
-    S.money-=c;lNewTruck(S,ty,own);const t=S.trucks[S.trucks.length-1];news(`Neuer ${LT[ty].n} (${own==='buy'?'gekauft':'geleast'}): Lkw ${t.no} mit ${t.drv} steht in ${CITY[S.city].n} bereit.`);return re()}
+    if(t.own==='lease'){S.money-=LT[t.ty].lease;S.mon.cogs+=LT[t.ty].lease;news(`${lName(t)} zurückgegeben. ${t.drv} verlässt die Firma.`)}
+    else{const v=Math.round(LT[t.ty].buy*.7*t.zust/100/100)*100;S.money+=v;news(`${lName(t)} für ${eur.format(v)} verkauft. ${t.drv} verlässt die Firma.`)}
+    S.trucks=S.trucks.filter(x=>x!==t);if(lTruckF===t.id)lTruckF=null;if(lPlanT===t.id)lPlanT=null;return re()}
+  if(b.dataset.newt){const[ty,own]=b.dataset.newt.split(':'),c=2000+(own==='buy'?LT[ty].buy:0);if(!LT[ty]||S.money<c)return true;
+    S.money-=c;lNewTruck(S,ty,own);const t=S.trucks[S.trucks.length-1];news(`Neu im Fuhrpark: ${LT[ty].n} (${own==='buy'?'gekauft':'geleast'}) als ${lName(t)}, Fahrer ${t.drv}. Steht in ${CITY[S.city].n} bereit.`);return re()}
   if(b.dataset.hall){if(S.money<30000)return true;S.money-=30000;S.hall.cap+=400;S.hall.extra+=1800;news('Halle erweitert: 400 Stellplätze mehr.');return re()}
   if(b.dataset.sacc){const o=S.sOffers.find(x=>x.id===+b.dataset.sacc),used=S.store.reduce((a,c)=>a+c.pal,0);if(!o||used+o.pal>S.hall.cap)return true;
     S.sOffers=S.sOffers.filter(x=>x!==o);S.store.push({id:o.id,cl:o.cl,pal:o.pal,price:o.price,until:d+o.months*30});news(`Lagervertrag mit ${lCl(o.cl).n}: ${o.pal} Stellplätze für ${o.months} Monate.`);return re()}
@@ -1662,6 +1695,12 @@ function lClick(b){
   return false;
 }
 
+lDnD();
+function lCard(e,b){
+  if(b)return false;const c=e.target.closest('[data-lo]');if(!c)return false;
+  hlO=+c.dataset.lo;lastSig='';render();drawRoutes();drawMarks();
+  const o=S.offers.find(x=>x.id===hlO);if(o&&o.see&&view==='europa')setView('welt');return true;
+}
 /* ===== Zweig Produktion ===== */
 const isP=()=>S&&S.zweig==='produktion';
 const nf2=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
