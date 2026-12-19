@@ -918,7 +918,11 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const isD=()=>S&&S.zweig==='dienst';
 const dSal=(s,skill)=>Math.round(4500*SKF[skill]*CITY[s.city].lohn/50)*50;
 function dEmp(s,art,skill){return{id:s.nextId++,name:pick(FN)+' '+pick(LN),art,skill,sal:dSal(s,skill),xp:0,mood:70}}
-function dApplicants(s){const n=evOn(s,'fachkraft')?1:3;s.apps=[];for(let i=0;i<n;i++){const r=Math.random(),sk=r<.35?1:r<.85?2:3;const e=dEmp(s,i===0&&aks(s).includes('personal')&&!s.team.some(x=>x.art==='personal')?'personal':pick(aks(s)),sk);if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;s.apps.push(e)}}
+function dNewApp(s){const ruf=s.ruf||0,r=Math.random(),sk=r<.42-ruf*.002?1:r<.9-ruf*.002?2:3;const pers=aks(s).includes('personal')&&!s.team.some(x=>x.art==='personal')&&!s.apps.some(x=>x.art==='personal');
+  const e=dEmp(s,pers&&Math.random()<.5?'personal':pick(aks(s)),sk);if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;e.until=Math.floor(s.day)+6+Math.floor(Math.random()*9);s.apps.push(e);return e}
+const dAppRate=s=>(4+(s.ruf||0)/8)*(evOn(s,'fachkraft')?.4:1)/30;
+const dAppMax=s=>Math.round(3+(s.ruf||0)/12);
+function dApplicants(s){s.apps=s.apps||[];const n=evOn(s,'fachkraft')?1:3;for(let i=0;i<n;i++)dNewApp(s)}
 function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
   const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
@@ -958,7 +962,9 @@ function dOffer(s,cl,rush,fol){
   s.offers.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*rate*(rush?2:1)),frist:rush?need+1:Math.ceil(need*1.3)+7+Math.floor(Math.random()*6),exp:Math.floor(s.day)+(rush?1:6),reise:dTravel(s,cl,art),rush:!!rush,fol:fol?fol.why:''});
   if(rush)news(`Eilauftrag von ${cl.n}: doppeltes Honorar, aber nur ${need+1} Tage Zeit. Die Anfrage gilt nur einen Tag!`);
 }
-function dDay(){
+function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.until??d+7)>=d);for(const e of s.apps)if(e.until===undefined)e.until=d+7;
+  if(s.apps.length<dAppMax(s)&&Math.random()<dAppRate(s)){const e=dNewApp(s);if(e.skill===3)news(`Neue Bewerbung: ${e.name}, Senior im Fachgebiet ${ART[e.art].n}.`)}}
+function dDay(){dAppDay(S);
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
   const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
@@ -1024,7 +1030,7 @@ function dDay(){
     s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r);
   }
 }
-function dMonth(){if(Math.random()<.5||!S.apps.length)dApplicants(S);
+function dMonth(){
   if(!S.eco)S.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
   for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen investieren wieder und buchen mehr.':b==='Krise'?'Krise. Die Firmen dort brauchen jetzt vor allem Beratung.':'Die Lage beruhigt sich wieder.'}`)}}
 /* Dienstleistungen: Überraschungen während der Aufträge */
@@ -1273,7 +1279,7 @@ function renderDienst(p){
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div>
       <div class="card"><div class="gh"><b>Zweite Niederlassung</b>${S.branch?`<span class="tag">${esc(CITY[S.branch.city].n)}</span>`:''}</div>${S.branch?`<div class="kv" style="margin-top:6px"><span>Miete</span><span>${eur.format(S.branch.rent)} / Monat</span><span>Plätze</span><span>+4</span></div>`:lvl(S)<3?`<p class="m" style="margin:6px 0 0">Ab der Stufe Beratungshaus kannst du eine zweite Niederlassung eröffnen.</p>`:`<p class="m" style="margin:6px 0 8px">30.000 € einmalig. Bringt Platz für 4 weitere Leute, neue Kunden in der Umgebung und kürzere Reisen.</p><div class="btnrow"><select id="brcity" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${CK.filter(k=>k!==S.city).map(k=>`<option value="${k}">${CITY[k].n}</option>`).join('')}</select><button data-branch="1" ${S.money<30000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Niederlassung eröffnen</button></div>`}</div></div>
       <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${aks(S).map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(artRef(S,a))}</span></div><div class="price"><button data-rate="${a}" data-d="${a==='personal'?-500:-5}" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="${a==='personal'?500:5}" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">${a==='personal'?'€ pro Vermittlung':'€ pro Stunde'}</span></div>`).join('')}</div>
-      <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Neue Bewerbungen kommen mit dem Monatswechsel.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span></div>
+      <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Bewerbungen kommen laufend herein und bleiben nur ein bis zwei Wochen offen. Je besser dein Ruf, desto mehr und desto bessere Leute bewerben sich: gerade etwa ${Math.round(dAppRate(S)*30)} im Monat.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span><span>Verfügbar bis</span><span>${dstr(e.until??S.day)}</span></div>
       <div class="btnrow"><button class="go" data-hire="${e.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${S.team.length>=S.cap||S.money<1500?'disabled':''}>Einstellen</button></div></div>`).join(''):'<p class="m">Gerade keine Bewerbungen. Fachkräfte sind knapp.</p>'}</div></div>`;
   }
 }
