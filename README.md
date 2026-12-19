@@ -7,7 +7,9 @@ Logistik, Finanzen/Bank oder Dienstleistungen.
 Aktueller Stand: spielbar sind alle sieben Zweige: **Handel**, **Dienstleistungen**, **Logistik**, **Produktion**, **Industrie**, **Forschung & Entwicklung** und **Finanzen/Bank**. Firmensitz in 20 Städten weltweit (Europa, Amerika, Asien, Ozeanien, Afrika, Golf) mit Seewege-Netz über Suez, Panama und den Pazifik.
 Handel: (Laden z. B. in Wien, Einkauf aus
 20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und
-Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse).
+Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse, Jahreszeiten, Konkurrenz mit Preiskampf,
+verderbliche und veraltende Ware, Großaufträge und Entscheidungen, Filialen weltweit, Onlineshop, Umlagern,
+Mengenrabatte, Rahmenverträge, Lieferantenqualität, Lieferausfälle, Wechselkurse, drei Unternehmensstufen).
 Dienstleistungen: Agentur für Marketing, IT-Service und Beratung (Kundenanfragen aus ganz Europa und
 der Welt, Team einteilen, Stundensätze festlegen, Ruf und Stammkunden aufbauen, Fachkräfte einstellen).
 Logistik: Spedition mit eigenem Fuhrpark (Frachtbörse, Lkw einplanen und Leerfahrten vermeiden,
