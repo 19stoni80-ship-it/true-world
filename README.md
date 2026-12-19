@@ -4,7 +4,7 @@ Wirtschaftssimulation im Browser. Man gründet ein Unternehmen in einer Welt nac
 und wählt einen von sieben Zweigen: Industrie, Produktion, Handel, Forschung & Entwicklung,
 Logistik, Finanzen/Bank oder Dienstleistungen.
 
-Aktueller Stand: spielbar sind die Zweige **Handel**, **Dienstleistungen**, **Logistik**, **Produktion** und **Industrie**. Firmensitz in 20 Städten weltweit (Europa, Amerika, Asien, Ozeanien, Afrika, Golf) mit Seewege-Netz über Suez, Panama und den Pazifik.
+Aktueller Stand: spielbar sind alle sieben Zweige: **Handel**, **Dienstleistungen**, **Logistik**, **Produktion**, **Industrie**, **Forschung & Entwicklung** und **Finanzen/Bank**. Firmensitz in 20 Städten weltweit (Europa, Amerika, Asien, Ozeanien, Afrika, Golf) mit Seewege-Netz über Suez, Panama und den Pazifik.
 Handel: (Laden z. B. in Wien, Einkauf aus
 20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und
 Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse).
@@ -16,6 +16,10 @@ Produktion: Fabrik mit Fertigungsstraßen (Lebensmittel, Kleidung, später Möbe
 Effizienz, Wartung, Rohstoffe weltweit einkaufen, an Händler liefern oder an den Großhandel verkaufen).
 Industrie: Rohstoffkonzern (Förderstandorte weltweit, Fördermenge und Ausbau, Weltmarktpreise, Lieferverträge,
 Stahlwerk/Raffinerie/Chemiewerk, Umweltauflagen und Filteranlagen).
+Forschung & Entwicklung: Labor mit Forscherteam (Forschungsbaum mit vier Fachgebieten und drei Stufen, Erfolgschance,
+Wettlauf mit der Konkurrenz, Patente, Lizenzverhandlungen, Fördergeld und Förderprogramme, Patentverletzungen).
+Finanzen/Bank: Bank mit Filialen weltweit (Kreditanträge mit Bonitätsprüfung, Zinsen festlegen, Sparzins und Einlagen,
+Leitzins und Zinswende, Kreditausfälle, Eigenkapitalquote, Anleihen, Aktienfonds, Beteiligungen, Finanzkrisen).
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
