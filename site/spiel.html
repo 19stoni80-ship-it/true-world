@@ -555,7 +555,7 @@ function drawMarks(){
   if(isD()){
     for(const p of document.querySelectorAll('#land path'))p.classList.toggle('trend',!!(S.trend&&p.dataset.r===S.trend.reg));
     if(S.trend){const cs=S.clients.filter(c=>c.reg===S.trend.reg);if(cs.length){const[x,y]=P(cs[0].c);const t=el('text',{x:x+7*sc*1.6,y:y+12*sc*1.6,fill:'#ffd2c6','font-size':11*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.55)','stroke-width':2*sc});t.textContent='Trend: '+S.trend.n;g.append(t)}}
-    for(const r of S.rivals||[]){const[x,y]=P(r.c),k=4*sc*1.6;g.append(el('path',{d:`M${x},${y-k}L${x+k},${y}L${x},${y+k}L${x-k},${y}Z`,fill:'#2d3a3c',stroke:'#fff','stroke-width':.8*sc}));
+    for(const r of dRivAlive(S)){const[x,y]=P(r.c),k=4*sc*1.6;g.append(el('path',{d:`M${x},${y-k}L${x+k},${y}L${x},${y+k}L${x-k},${y}Z`,fill:'#2d3a3c',stroke:'#fff','stroke-width':.8*sc}));
       const t=el('text',{x:x+6*sc*1.6,y:y+3*sc*1.6,fill:'rgba(255,255,255,.8)','font-size':8*sc*1.6,'font-weight':600,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':1.6*sc});t.textContent=r.n;g.append(t)}
   }else for(const p of document.querySelectorAll('#land path.trend'))p.classList.remove('trend');
   if(isL())lMarks(g,sc);
@@ -663,9 +663,9 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={kzn:'Konzern',filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={konkurrenz:'Konkurrenz',kzn:'Konzern',filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const NICON={kzn:'<path d="M3 21h18"/><path d="M5 21V8l5-3v16M10 21V3l9 4v14"/><path d="M13 9h3M13 13h3M13 17h3"/>',filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+const NICON={konkurrenz:'<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',kzn:'<path d="M3 21h18"/><path d="M5 21V8l5-3v16M10 21V3l9 4v14"/><path d="M13 9h3M13 13h3M13 17h3"/>',filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
 bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
@@ -677,7 +677,7 @@ produktion:[['karte','Weltkarte'],['werk','Werk'],['fertigung','Fertigung'],['ro
 logistik:[['karte','Weltkarte'],['depot','Depot'],['fracht','Frachtbörse'],['vertraege','Verträge'],['fuhrpark','Fuhrpark'],['lager','Lager'],['bilanz','Bilanz'],['news','Nachrichten']],
 forschung:[['karte','Weltkarte'],['labor','Labor'],['projekte','Forschung'],['patente','Patente'],['forscher','Team'],['bilanz','Bilanz'],['news','Nachrichten']],
 bank:[['karte','Weltkarte'],['bank','Bank'],['kredite','Kredite'],['einlagen','Einlagen'],['anlagen','Anlagen'],['bilanz','Bilanz'],['news','Nachrichten']],
-dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
+dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['konkurrenz','Konkurrenz'],['bilanz','Bilanz'],['news','Nachrichten']]};
 const homeTab=()=>isD()?'buero':isL()?'depot':isP()?'werk':isI()?'konzern':isF()?'labor':isB()?'bank':'laden';
 function buildNav(){const nv=[...(NAV[S.zweig]||NAV.handel)];if((R&&R.subs&&R.subs.length)||kzStage(S)>=2)nv.splice(nv.length-2,0,['kzn','Konzern']);$('#navmain').innerHTML=kzBar()+nv.map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -700,6 +700,7 @@ function render(){
   if(isL()&&['depot','fracht','fuhrpark','lager'].includes(tab)){renderLog(p)}else
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='kzn'){kzRender(p)}else
+  if(isD()&&tab==='konkurrenz'){dRivRender(p)}else
   if(isH()&&tab==='laden'){hLaden(p)}else if(isH()&&tab==='filialen'){hFilialen(p)}else
   if(tab==='karte'){
     p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isF()?'Weiße Punkte sind Firmen, die deine Patente in Lizenz nutzen, rosa Punkte Firmen mit einer Lizenzanfrage.':isB()?'Orange Quadrate sind deine Filialen. Weiße Punkte sind Kreditkunden (je größer, desto mehr Geld), rosa Punkte neue Anträge, blaue Punkte deine Beteiligungen.':isI()?'Orange Kreise sind deine Förderstandorte, blaue Quadrate deine Werke. Helle Zeichen sind noch im Bau. Klicke einen Standort in der Liste, um ihn hervorzuheben.':isP()?'Rohstoffe kommen per Schiff und Lkw zu deinem Werk. Punkte sind Händler: hellrosa mit Anfrage, weiß mit laufendem Auftrag, orange sind Stammkunden. Lkw bringen deine Ware zu den Händlern.':isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
@@ -880,7 +881,7 @@ function showToast(m,r){if(BG)return;
 const ART={marketing:{n:'Marketing',ref:70},it:{n:'IT-Service',ref:85},beratung:{n:'Beratung',ref:95},personal:{n:'Personalvermittlung',ref:9000}};
 const AK=['marketing','it','beratung'];
 const aks=s=>s.arts||AK;
-const artRef=(s,a)=>Math.round(ART[a].ref*(.5+.5*(CITY[s.city]||CITY.wien).dem)/5)*5;
+const artRef=(s,a)=>Math.round(ART[a].ref*(.5+.5*(CITY[s.city]||CITY.wien).dem)*(s.rivals?dMktF(s):1)/5)*5;
 const LEVELS=[{n:'Startup-Agentur'},
  {n:'Etablierte Agentur',req:{ruf:40,stamm:2,ums:60000},un:'Neues Fachgebiet Personalvermittlung: Stellen besetzen und Provision kassieren.'},
  {n:'Beratungshaus',req:{ruf:60,stamm:4,ums:250000,team:5},un:'IT-Wartungsverträge mit festen monatlichen Einnahmen und eine zweite Niederlassung in einer anderen Stadt.'},
@@ -989,7 +990,7 @@ function dOffer(s,cl,rush,fol){
 }
 function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.until??d+7)>=d);for(const e of s.apps)if(e.until===undefined)e.until=d+7;
   if(s.apps.length<dAppMax(s)&&Math.random()<dAppRate(s)){const e=dNewApp(s);if(e.skill===3)news(`Neue Bewerbung: ${e.name}, Senior im Fachgebiet ${ART[e.art].n}.`)}}
-function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S);
+function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S);dRivDay(S);
   for(const e of S.team)if(!e.ldc&&dLrn(e).length+1>=4){e.ldc=true;news(`${e.name} beherrscht alle Fachgebiete und hat damit automatisch die Ausbildung zur Niederlassungsleitung.`)}
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
@@ -1056,7 +1057,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S)
     s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r);
   }
 }
-function dMonth(){
+function dMonth(){dRivMonth(S);
   if(!S.eco)S.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
   for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12));const a=ecoTxt(o)[0],b=ecoTxt(S.eco[k])[0];if(a!==b)news(`Branche ${ZW[k]}: ${b==='Aufschwung'?'Aufschwung! Die Firmen investieren wieder und buchen mehr.':b==='Krise'?'Krise. Die Firmen dort brauchen jetzt vor allem Beratung.':'Die Lage beruhigt sich wieder.'}`)}}
 /* Dienstleistungen: Überraschungen während der Aufträge */
@@ -1071,12 +1072,12 @@ function dEvents(d){
   }
   for(const e of s.team)if(e.sickUntil&&e.sickUntil<=d){if(e.sub||e.sickUntil===d)news(`${e.name} ist wieder gesund und zurück im Team.`);e.sickUntil=0;e.sub=false}
   if(s.offers.length<8&&s.ruf>=15&&Math.random()<.025)dOffer(s,null,true);
-  {const good=s.team.filter(e=>e.skill>=2&&!e.poached&&!(e.loyal>d));if(good.length&&Math.random()<.012){const e=pick(good.filter(x=>x.skill===3).length&&Math.random()<.6?good.filter(x=>x.skill===3):good);e.poached=true;s.ask.push({t:'poach',eid:e.id})}}
+  {const good=s.team.filter(e=>e.skill>=2&&!e.poached&&!(e.loyal>d));if(good.length&&Math.random()<.012*(1+s.team.length/20)){const e=pick(good.filter(x=>x.skill===3).length&&Math.random()<.6?good.filter(x=>x.skill===3):good);e.poached=true;s.ask.push({t:'poach',eid:e.id})}}
   if(!s.tenders)s.tenders=[];
   s.tenders=s.tenders.filter(t=>t.exp>=d||s.projects.some(p=>p.pitch===t.id));
   if(s.ruf>=25&&s.tenders.length<2&&Math.random()<.035){
     const cl=pick(s.clients),art=pick(s.team.filter(e=>e.art!=='personal').length?s.team.filter(e=>e.art!=='personal').map(e=>e.art):AK),hours=pick([240,320,400,480])*(lvl(s)>=5?3:lvl(s)>=4?1.5:1);
-    s.tenders.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*s.rates[art]*1.1/100)*100,frist:Math.ceil(hours/(HPD*2.5))+10,exp:d+10,comp:2+Math.floor(Math.random()*4),rivals:(s.rivals||[]).slice().sort(()=>Math.random()-.5).slice(0,2).map(r=>r.n)});
+    s.tenders.push({id:s.nextId++,cl:cl.id,art,hours,honorar:Math.round(hours*s.rates[art]*1.1/100)*100,frist:Math.ceil(hours/(HPD*2.5))+10,exp:d+10,comp:2+Math.floor(Math.random()*4),rivals:dRivAlive(s).slice().sort(()=>Math.random()-.5).slice(0,2).map(r=>r.n)});
     news(`Ausschreibung: ${cl.n} sucht eine Agentur für ${hours} Stunden ${ART[art].n}. Pitch bis ${dstr(d+10)}.`);
   }
   if((s.ruf>=40||s.clients.some(c=>c.stamm))&&Math.random()<.012){
@@ -1172,6 +1173,50 @@ const dLdBr=(s,loc)=>{if(!loc||!s||!s.branches)return null;const br=s.branches.f
 function dP(e,art){return PROD[e.skill]*(e.art===art?1:dKn(e,art)?dSecF(e):.5)*(moodOf(e)<35?.8:1)*(dLdBr(S,e.loc||0)?1.15:1)}
 /* Weltkarte: Konkurrenz, regionale Trends, Reisen */
 const RIVAL_N=['Brightline Consulting','Kobalt Agentur','Weitsicht Partners','Nordstern Digital','Fuchsbau Media','Quadrat Beratung'];
+/* Dienstleistungen: lebendige Konkurrenz */
+const RIVAL_X=['Lindwurm Partners','Silberstreif Consulting','Atlas Agentur','Polarstern IT','Brückner & Co.','Horizont Media','Vektor Systems','Leuchtturm Beratung','Kompass Digital','Ahorn Consulting','Zenit Partners','Falke Media'];
+const dRivAlive=s=>(s.rivals||[]).filter(r=>!r.dead);
+const dMktF=s=>{const rs=dRivAlive(s);return rs.length?rs.reduce((a,r)=>a+(r.rate||1),0)/rs.length:1};
+function dRivNew(s,loc,near,fresh){const used=new Set((s.rivals||[]).map(r=>r.n)),n=pick([...RIVAL_N,...RIVAL_X].filter(x=>!used.has(x)))||pick(RIVAL_X)+' '+(s.nextId%9+2);
+  const c=near||CITY[s.city].c,cs=CL_CITIES.filter(x=>hav(c,x[1])<400),q=cs.length?pick(cs):[CITY[s.city].n,c];
+  const r={id:s.nextId++,n,city:q[0],c:[q[1][0]+(Math.random()-.5)*.5,q[1][1]+(Math.random()-.5)*.4],loc,size:fresh?3+Math.floor(Math.random()*4):4+Math.floor(Math.random()*24),ruf:fresh?25+Math.random()*15:30+Math.random()*50,rate:.85+Math.random()*.3,spec:pick(AK),agg:.3+Math.random()*.5,won:0,since:Math.floor(s.day)};
+  (s.rivals=s.rivals||[]).push(r);return r}
+function dRivMig(s){if(!s.rivals)return;for(const r of s.rivals){if(r.size===undefined){r.size=6+Math.floor(Math.random()*20);r.ruf=35+Math.random()*45;r.rate=.88+Math.random()*.25;r.spec=pick(AK);r.agg=.3+Math.random()*.5;r.won=0;r.loc=0}}
+  for(const br of s.branches||[])if(!s.rivals.some(r=>r.loc===br.id)){dRivNew(s,br.id,CITY[br.city].c);dRivNew(s,br.id,CITY[br.city].c)}}
+const dStr=(r)=>r.size*(.6+r.ruf/100);
+function dShare(s){const me=s.team.length*(.6+s.ruf/100),rs=dRivAlive(s),tot=me+rs.reduce((a,r)=>a+dStr(r),0)||1;return{me:me/tot,of:r=>dStr(r)/tot}}
+const dMyF=(s,a)=>s.rates[a]/Math.max(1,ART[a].ref*(.5+.5*(CITY[s.city]||CITY.wien).dem));
+function dRivDay(s){const d=Math.floor(s.day);dRivMig(s);
+  // Konkurrenz schnappt liegen gebliebene Anfragen weg
+  for(const o of [...s.offers]){if(o.kzr||o.won||o.rush||o.kind==='wartung'||o.id===dAcc||o.id===dNeg)continue;const cl=dCl(o.cl);if(!cl||cl.kz)continue;
+    const near=dRivAlive(s).filter(r=>hav(r.c,cl.c)<1500);if(!near.length)continue;
+    let p=0;for(const r of near)p+=.008*(r.size/15)*(r.spec===o.art?1.5:1)*Math.pow(dMyF(s,o.art)/(r.rate||1),2);
+    if(Math.random()<Math.min(.25,p)){const w=near.reduce((b,r)=>(r.size*(r.spec===o.art?1.5:1)/(r.rate||1))>(b.size*(b.spec===o.art?1.5:1)/(b.rate||1))?r:b);w.won++;s.offers=s.offers.filter(x=>x!==o);news(`${w.n} hat sich die Anfrage von ${cl.n} geschnappt (${ART[o.art].n}). Du warst zu langsam${dMyF(s,o.art)>(w.rate||1)*1.05?' – und teurer':''}.`)}}
+  // wöchentliche Preisreaktion
+  if(d%7===0)for(const r of dRivAlive(s)){const mf=aks(s).reduce((a,k)=>a+dMyF(s,k),0)/aks(s).length;
+    if(mf<(r.rate||1)-.05&&Math.random()<r.agg){r.rate=Math.max(.72,r.rate-.03);if(Math.random()<.3)news(`${r.n} senkt die Preise, um mit dir mitzuhalten.`)}
+    else r.rate=Math.max(.72,Math.min(1.2,r.rate+(1-r.rate)*.05+(Math.random()-.5)*.02))}}
+function dRivMonth(s){dRivMig(s);
+  for(const r of dRivAlive(s)){const g=(r.won-1)*.6+(r.rate>.95?.3:-.6)+(Math.random()-.5)*2;r.size=Math.max(1,Math.round(r.size+g));r.ruf=Math.max(5,Math.min(95,r.ruf+(r.won?1:-.5)+(Math.random()-.5)*3));r.won=0;
+    if(r.size<=2||(r.rate<.78&&Math.random()<.25)){r.dead=true;news(`${r.n} gibt auf und schließt. Ein paar Kunden suchen jetzt eine neue Agentur.`);
+      const cs=CL_CITIES.filter(x=>hav(x[1],r.c)<600);for(let i=0;i<2;i++){const q=cs.length?pick(cs):[r.city,r.c,CITY[s.city].reg],[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:q[0],reg:q[2],c:[q[1][0]+(Math.random()-.5)*.6,q[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}}}
+  for(const loc of [0,...(s.branches||[]).map(b=>b.id)]){if(dRivAlive(s).filter(r=>r.loc===loc).length<(loc?2:4)&&Math.random()<.15){const c=loc?CITY[s.branches.find(b=>b.id===loc).city].c:CITY[s.city].c,r=dRivNew(s,loc,c,true);news(`Neue Konkurrenz: ${r.n} eröffnet in ${r.city} mit Kampfpreisen.`);r.rate=.82}}
+  s.rivals=s.rivals.filter(r=>!r.dead||r.since>Math.floor(s.day)-365)}
+const dRivPrice=r=>Math.round(r.size*45000*(.5+r.ruf/100)/10000)*10000;
+function dRivBuy(id){const s=S,r=dRivAlive(s).find(x=>x.id===id);if(!r)return'Diese Agentur gibt es nicht mehr.';const pr=dRivPrice(r);if(lvl(s)<3)return'Übernahmen von Konkurrenten sind ab der Stufe Beratungshaus möglich.';if(s.money<pr)return`Dafür braucht ${s.firm} ${eur.format(pr)}.`;
+  dMigBr(s);const loc=r.loc&&s.branches.some(b=>b.id===r.loc)?r.loc:0,n=Math.max(1,Math.round(r.size/3));
+  s.money-=pr;for(let i=0;i<n;i++){const e=dEmp(s,i%2?pick(AK):r.spec,1+Math.floor(Math.random()*3));e.loc=loc;s.team.push(e)}
+  while(dLocFree(s,loc)<0){if(loc===0&&!s.big){s.big=true;continue}const br=s.branches.find(b=>b.id===loc);if(br&&!br.big){br.big=true;continue}break}
+  const cs=CL_CITIES.filter(x=>hav(x[1],r.c)<700);for(let i=0;i<5;i++){const q=cs.length?pick(cs):[r.city,r.c,CITY[s.city].reg],[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:q[0],reg:q[2],c:[q[1][0]+(Math.random()-.5)*.6,q[1][1]+(Math.random()-.5)*.6],ok:2,stamm:i<2})}
+  r.dead=true;s.ruf=Math.min(100,s.ruf+3);news(`Übernahme: ${r.n} gehört jetzt dir (${eur.format(pr)}). Dazu kommen ${n} Leute und 5 Kunden, 2 davon Stammkunden.`);return null}
+function dRivRender(p){const s=S;dRivMig(s);const sh=dShare(s),rs=dRivAlive(s).sort((a,b)=>dStr(b)-dStr(a)),locs=[0,...(s.branches||[]).map(b=>b.id)];
+  const lvl3=lvl(s)>=3,rateTxt=f=>f<.9?'günstig':f<1.05?'marktüblich':'teuer';
+  p.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Dein Marktanteil</b><span class="tag">${Math.round(sh.me*100)} %</span></div>
+    <div class="bar" style="margin:8px 0"><i style="width:${Math.round(sh.me*100)}%"></i></div>
+    <p class="m" style="margin:0">Der Anteil hängt von Teamgröße und Ruf ab. Konkurrenten schnappen sich Anfragen, die du liegen lässt – vor allem, wenn du teurer bist. Senkst du die Preise stark, ziehen manche nach. Wer zu billig arbeitet oder keine Aufträge bekommt, geht irgendwann pleite. ${lvl3?'Ab der Stufe Beratungshaus kannst du Konkurrenten übernehmen.':'Ab der Stufe Beratungshaus kannst du Konkurrenten auch kaufen.'}</p></div>
+  ${locs.map(l=>{const list=rs.filter(r=>(r.loc||0)===l);if(!list.length)return'';return`<h2>${l?'Bei der Niederlassung '+esc(dLocN(s,l)):'Rund um '+esc(CITY[s.city].n)}</h2><div class="ftabw" style="margin-bottom:18px"><table class="ftab"><thead><tr><th scope="col">Agentur</th><th scope="col">Sitz</th><th scope="col">Schwerpunkt</th><th scope="col" class="r">Leute</th><th scope="col" class="r">Ruf</th><th scope="col">Preise</th><th scope="col" class="r">Marktanteil</th><th scope="col"></th></tr></thead><tbody>
+    ${list.map(r=>`<tr><th scope="row">${esc(r.n)}${Math.floor(s.day)-r.since<60?' <span class="tag">neu</span>':''}</th><td>${esc(r.city)}</td><td>${ART[r.spec].n}</td><td class="r">${r.size}</td><td class="r">${Math.round(r.ruf)}</td><td>${rateTxt(r.rate)} (${Math.round(r.rate*100)} %)</td><td class="r">${Math.round(sh.of(r)*100)} %</td><td>${lvl3?`<button data-rbuy="${r.id}" ${s.money<dRivPrice(r)?'disabled':''} style="min-height:32px;padding:0 10px">Kaufen · ${eur.format(dRivPrice(r))}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}).join('')}
+  <p class="m">Zum Vergleich deine Sätze: ${aks(s).map(a=>`${ART[a].n} ${Math.round(dMyF(s,a)*100)} %`).join(' · ')} des üblichen Marktpreises (100 %).</p>`}
 const TRENDS=[
  {reg:'nahost',art:'beratung',n:'Bauboom am Golf',t:'Bauboom am Golf: Firmen in Naher Osten & Türkei suchen dringend Beratung.'},
  {reg:'usa',art:'it',n:'KI-Welle in den USA',t:'KI-Welle in den USA: US-Firmen fragen massiv IT-Service an.'},
@@ -1192,7 +1237,7 @@ function dWorld(s,d){
       news(`Trend: ${tr.t} Das Honorar dort liegt 20 % höher, bis ${dstr(s.trend.until)}.`)}
   }
   const st=s.clients.filter(c=>c.stamm&&!c.guard);
-  if(st.length&&s.rivals.length&&Math.random()<.01){const c=pick(st),r=pick(s.rivals);c.guard=d+45;s.ask.push({t:'rival',cid:c.id,rid:r.id})}
+  if(st.length&&dRivAlive(s).length&&Math.random()<.01*(s.ruf>70?1.5:1)){const c=pick(st),r=pick(dRivAlive(s));c.guard=d+45;s.ask.push({t:'rival',cid:c.id,rid:r.id})}
   for(const c of s.clients)if(c.guard&&c.guard<d)c.guard=0;
   s.trips=(s.trips||[]).filter(t=>t.start+t.dur>s.day);
 }
@@ -1346,6 +1391,7 @@ function renderDienst(p){
 }
 let dFilt='alle';
 function dClick(b){
+  if(b.dataset.rbuy){const err=dRivBuy(+b.dataset.rbuy);if(err)note(err);lastSig='';render();drawMarks();hud();save(true);return true}
   if(b.dataset.dlocf){const v=b.dataset.dlocf;dLocF=v==='alle'?'alle':+v;lastSig='';render();return true}
   if(b.dataset.dhle){paOpen(+b.dataset.dhle);return true}
   if(b.dataset.pakte){paOpen(+b.dataset.pakte);return true}
