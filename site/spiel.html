@@ -404,7 +404,7 @@ const hubOf=r=>ASIA[r]?ASIA[r][0]:AMER[r]?AMER[r].med[0]:ROAD[r];
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
 
 /* Zweige */
-const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €',true],['produktion','Produktion','300.000 €',true],['industrie','Industrie','1,2 Mio. €'],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
+const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €',true],['produktion','Produktion','300.000 €',true],['industrie','Industrie','1,2 Mio. €',true],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
 
 /* Zustand */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -412,6 +412,7 @@ function fresh(cfg){
   if(cfg&&cfg.zweig==='dienst')return freshDienst(cfg);
   if(cfg&&cfg.zweig==='logistik')return freshLog(cfg);
   if(cfg&&cfg.zweig==='produktion')return freshProd(cfg);
+  if(cfg&&cfg.zweig==='industrie')return freshInd(cfg);
   cfg=cfg||{player:'Spieler',firm:'Mein Handel',city:'wien',zweig:'handel'};
   const c=CITY[cfg.city];
   const s={...cfg,day:0,money:60000-15000-3*c.miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
@@ -442,7 +443,7 @@ function mkOrder(s,g,reg,q){
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs};
 }
 const personal=s=>Math.round(7000*CITY[s.city].lohn*(s.itDone?.9:1));
-const fixCost=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.miete+personal(s)+500*energy(s);
+const fixCost=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.zweig==='industrie'?iFix(s):s.miete+personal(s)+500*energy(s);
 const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -486,6 +487,7 @@ function drawMarks(){
   }else for(const p of document.querySelectorAll('#land path.trend'))p.classList.remove('trend');
   if(isL())lMarks(g,sc);
   if(isP()&&tab==='vertrieb')pMarks(g,sc);
+  if(isI())iMarks(g,sc);
   if(isD()){const act=new Set(S.projects.map(p=>p.cl)),off=new Set(S.offers.map(o=>o.cl));
     for(const c of S.clients){const[x,y]=P(c.c),a=act.has(c.id),o=off.has(c.id),h=hlCl===c.id;
       g.append(el('circle',{cx:x,cy:y,r:(h?5.2:c.stamm||a||o?3.8:2.4)*sc*1.6,fill:c.stamm?'var(--acc)':a?'#fff':o?'#ffd2c6':'rgba(255,255,255,.45)',stroke:h?'#fff':'#17201f','stroke-width':(h?1.6:.6)*sc}))}}
@@ -499,13 +501,14 @@ function drawMarks(){
     const t=el('text',{x:x+9*sc*1.6,y:y+3*sc,fill:'#fff','font-size':11*sc*1.6,'font-weight':700});t.textContent='Suez blockiert';g.append(t)}
   const[wx,wy]=P(CITY[S.city].c);
   g.append(el('circle',{cx:wx,cy:wy,r:6*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));
-  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent=(isD()?'Dein Büro · ':isL()?'Dein Depot · ':isP()?'Dein Werk · ':'Dein Laden · ')+CITY[S.city].n;g.append(t);
+  const t=el('text',{x:wx+8*sc*1.6,y:wy-6*sc*1.6,fill:'#fff','font-size':12*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent=(isD()?'Dein Büro · ':isL()?'Dein Depot · ':isP()?'Dein Werk · ':isI()?'Zentrale · ':'Dein Laden · ')+CITY[S.city].n;g.append(t);
   if(isD()&&S.branch){const[bx,by]=P(CITY[S.branch.city].c);g.append(el('circle',{cx:bx,cy:by,r:5*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.5*sc}));const tb=el('text',{x:bx+8*sc*1.6,y:by-6*sc*1.6,fill:'#fff','font-size':11*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});tb.textContent='Niederlassung · '+CITY[S.branch.city].n;g.append(tb)}
 }
 function drawRoutes(){
   const g=$('#routes');g.replaceChildren();
   const set=new Map();
   if(isL()){lRoutes(g);return}
+  if(isI())return;
   if(isP())pRoutes(g);
   if(isD()){for(const p of S.projects){const c=dCl(p.cl);if(c)g.append(el('path',{d:polyPath([c.c,nearOff(S,c.c)]),class:'route'+(hlCl===c.id?' hl':'')}))}return}
   for(const o of S.orders)set.set(o.reg,false);
@@ -529,6 +532,7 @@ function drawTravel(){
   const g=$('#travel');
   if(isL()){lFleet(g);return}
   if(isP()){pFleet(g);return}
+  if(isI()){if(g.firstChild)g.replaceChildren();return}
   if(!isD()){if(g.firstChild)g.replaceChildren();return}
   const sc=scl()*1.6,home=CITY[S.city].c,items=[];
   for(const p of S.projects){if(!p.onsite||p.start==null)continue;const c=dCl(p.cl);if(!c)continue;const ho=nearOff(S,c.c),km=hav(ho,c.c),f=(S.day-p.start)/tripDur(km);
@@ -583,19 +587,20 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const NICON={vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+const NICON={konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
 bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
 auftraege:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/>',
 team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>'};
 const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['dienste','Dienstleister'],['bilanz','Bilanz'],['news','Nachrichten']],
+industrie:[['karte','Weltkarte'],['konzern','Konzern'],['standorte','Standorte'],['markt','Weltmarkt'],['ivert','Lieferverträge'],['bilanz','Bilanz'],['news','Nachrichten']],
 produktion:[['karte','Weltkarte'],['werk','Werk'],['fertigung','Fertigung'],['rohstoffe','Rohstoffe'],['vertrieb','Vertrieb'],['bilanz','Bilanz'],['news','Nachrichten']],
 logistik:[['karte','Weltkarte'],['depot','Depot'],['fracht','Frachtbörse'],['vertraege','Verträge'],['fuhrpark','Fuhrpark'],['lager','Lager'],['bilanz','Bilanz'],['news','Nachrichten']],
 dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
-const homeTab=()=>isD()?'buero':isL()?'depot':isP()?'werk':'laden';
+const homeTab=()=>isD()?'buero':isL()?'depot':isP()?'werk':isI()?'konzern':'laden';
 function buildNav(){$('#navmain').innerHTML=(NAV[S.zweig]||NAV.handel).map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   lastSig='';render();drawRoutes();drawMarks();$('#pane').scrollTop=0}
@@ -608,13 +613,14 @@ function shipCards(){
 }
 function render(){
   const p=$('#pane'),city=esc(CITY[S.city].n);
-  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:tab==='depot'?'Depot in '+CITY[S.city].n:tab==='werk'?'Werk in '+CITY[S.city].n:TITLES[tab];
+  $('#ptitle').textContent=tab==='laden'?'Laden in '+CITY[S.city].n:tab==='buero'?'Büro in '+CITY[S.city].n:tab==='depot'?'Depot in '+CITY[S.city].n:tab==='werk'?'Werk in '+CITY[S.city].n:tab==='konzern'?'Konzernzentrale in '+CITY[S.city].n:TITLES[tab];
+  if(isI()&&['konzern','standorte','markt','ivert'].includes(tab)){renderInd(p)}else
   if(isP()&&['werk','fertigung','rohstoffe','vertrieb'].includes(tab)){renderProd(p)}else
   if(isL()&&tab==='vertraege'){lMigrate(S);renderCon(p)}else
   if(isL()&&['depot','fracht','fuhrpark','lager'].includes(tab)){renderLog(p)}else
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='karte'){
-    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isP()?'Rohstoffe kommen per Schiff und Lkw zu deinem Werk. Punkte sind Händler: hellrosa mit Anfrage, weiß mit laufendem Auftrag, orange sind Stammkunden. Lkw bringen deine Ware zu den Händlern.':isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
+    p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isI()?'Orange Kreise sind deine Förderstandorte, blaue Quadrate deine Werke. Helle Zeichen sind noch im Bau. Klicke einen Standort in der Liste, um ihn hervorzuheben.':isP()?'Rohstoffe kommen per Schiff und Lkw zu deinem Werk. Punkte sind Händler: hellrosa mit Anfrage, weiß mit laufendem Auftrag, orange sind Stammkunden. Lkw bringen deine Ware zu den Händlern.':isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
   }else if(tab==='laden'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
@@ -658,17 +664,17 @@ function render(){
   }else if(tab==='bilanz'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
-    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':isL()?'Fahrtkosten (Diesel, Maut, Schiff, Werkstatt)':isP()?'Material, Energie, Fracht, Reparaturen':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
+    p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':isL()?'Fahrtkosten (Diesel, Maut, Schiff, Werkstatt)':isP()?'Material, Energie, Fracht, Reparaturen':isI()?'Förderung, Energie, Abgaben, Strafen':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
     <h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div></div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}</div>
-    <div><h2>Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −20.000 €</span></div>
-    <div class="btnrow"><button id="loanUp" ${S.loan>=60000?'disabled':''}>Kredit +20.000 €</button><button id="loanDn" ${S.loan<=0||S.money<10000?'disabled':''}>10.000 € tilgen</button></div></div>
+    <div><h2>Bank</h2><div class="card"><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Kreditrahmen</span><span>${eur.format(bankOf(S).max)}</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −${eur.format(bankOf(S).dispo)}</span></div>
+    <div class="btnrow"><button id="loanUp" ${S.loan+bankOf(S).step>bankOf(S).max?'disabled':''}>Kredit +${eur.format(bankOf(S).step)}</button><button id="loanDn" ${S.loan<=0||S.money<bankOf(S).step/2?'disabled':''}>${eur.format(Math.min(S.loan,bankOf(S).step/2))} tilgen</button></div></div>
     <h2 style="margin-top:18px">Spiel</h2><div class="card"><p class="m">Autosave plus bis zu 5 eigene Spielstände. Ein neues Spiel ersetzt den Autosave, eigene Spielstände bleiben erhalten.</p><div class="btnrow"><button id="slotsbtn">Spielstände</button><button id="newgame">Neues Spiel</button></div></div></div></div>`;
   }else{
     p.innerHTML=S.news.map(n=>`<div class="news"><time>${dstr(n.d)}</time>${esc(n.t)}</div>`).join('');
   }
   (document.getElementById('mslot')||$('#mapholder')).append(MAPBOX);
-  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length+(S.tenders||[]).length:0,fracht:isL()?S.offers.length:0,vertraege:isL()?(S.conOffers||[]).length:0,vertrieb:isP()?S.pOff.length:0,rohstoffe:isP()?RMK.filter(g=>{const n=pNeed(S,g);return n>0&&(S.stock[g]+pOnWay(S,g))/n<7}).length:0,lager:isL()?S.sOffers.length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
+  const bs={lief:S.orders.length,auftraege:isD()?S.offers.length+(S.tenders||[]).length:0,fracht:isL()?S.offers.length:0,vertraege:isL()?(S.conOffers||[]).length:0,vertrieb:isP()?S.pOff.length:0,ivert:isI()?S.cOffers.length:0,markt:isI()?IGK.filter(g=>S.stock[g]>=iCap(S,g)*.9).length:0,rohstoffe:isP()?RMK.filter(g=>{const n=pNeed(S,g);return n>0&&(S.stock[g]+pOnWay(S,g))/n<7}).length:0,lager:isL()?S.sOffers.length:0,news:tab!=='news'?S.unread:0};for(const k in bs){const e=document.getElementById('b'+k);if(e)e.textContent=bs[k]||''}
 }
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f).unit*q;
@@ -681,9 +687,11 @@ $('#pane').addEventListener('click',e=>{
   if(isD()&&cc&&!b&&!e.target.closest('label,input')){hlCl=+cc.dataset.cl;lastSig='';render();drawRoutes();drawMarks();return}
   if(isL()&&lCard(e,b))return;
   if(isP()&&pCard(e,b))return;
+  if(isI()&&iCard(e,b))return;
   if(!b)return;
   if(isL()&&lClick(b))return;
   if(isP()&&pClick(b))return;
+  if(isI()&&iClick(b))return;
   if(isD()&&dClick(b))return;
   if(b.dataset.go){setTab(b.dataset.go);return}
   if(b.dataset.g&&tab==='einkauf'){selGood=b.dataset.g;hlSup=null;render();drawRoutes();drawMarks();return}
@@ -699,8 +707,8 @@ $('#pane').addEventListener('click',e=>{
     S.money-=pr;S.mon.cogs+=pr;lastSig='';render();hud();save(true);return}
   if(b.id==='newgame'){openSetup(true);return}
   if(b.id==='slotsbtn'){showSlots();return}
-  if(b.id==='loanUp'){S.loan+=20000;S.money+=20000;news('Kredit über 20.000 € aufgenommen.');render();hud();return}
-  if(b.id==='loanDn'){S.loan-=10000;S.money-=10000;news('10.000 € Kredit getilgt.');render();hud();return}
+  if(b.id==='loanUp'){const k=bankOf(S);if(S.loan+k.step>k.max)return;S.loan+=k.step;S.money+=k.step;news(`Kredit über ${eur.format(k.step)} aufgenommen.`);lastSig='';render();hud();return}
+  if(b.id==='loanDn'){const a=Math.min(S.loan,bankOf(S).step/2);if(a<=0||S.money<a)return;S.loan-=a;S.money-=a;news(`${eur.format(a)} Kredit getilgt.`);lastSig='';render();hud();return}
 });
 $('#pane').addEventListener('input',e=>{const t=e.target;if(t.id?.startsWith('q-')){QTY[selGood+t.id.slice(2)]=t.value;updSum(t.id.slice(2))}
   if(t.id?.startsWith('pr-')){const v=+t.value;if(v>0)S.price[t.dataset.g]=v}});
@@ -727,6 +735,7 @@ function dayTick(){
   if(isD()){dDay();return}
   if(isL()){lDay();return}
   if(isP()){pDay();return}
+  if(isI()){iDay();return}
   if(S.svc&&S.svc.length){const d=Math.floor(S.day);for(const x of [...S.svc])if(x.until<=d){S.svc=S.svc.filter(y=>y!==x);news(x.k==='marketing'?`Die Kampagne für ${G[x.g].n} ist vorbei. Die Nachfrage normalisiert sich.`:'Die Einkaufsberatung ist abgeschlossen. Ab jetzt gelten wieder die normalen Einkaufspreise.')}}
   for(const g of GK){
     S.acc[g]+=demand(S,g)/30;
@@ -739,28 +748,30 @@ function dayTick(){
 function monthEnd(d){
   if(isD())for(const c of S.contracts||[]){S.mon.ums+=c.fee;S.money+=c.fee}
   if(isL())lStoreMonth();
+  if(isI())iMonthPre();
   const m=d/30-1,fc=fixCost(S),int=intr(S);
   const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*CITY[S.city].tax,g=pre-tax;
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
-  if(isD()||isP())S.totalUms=(S.totalUms||0)+S.mon.ums;
+  if(isD()||isP()||isI())S.totalUms=(S.totalUms||0)+S.mon.ums;
   S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0])),work:0,cap:0,km:0,kmL:0};
   if(isD())dMonth();
   if(isL())lMonth();
   if(isP())pMonth();
+  if(isI())iMonth();
   for(const k in S.fluct){const g=k.split(':')[0],sd=(G[g]||RM[g]).s*1.5;S.fluct[k]=Math.min(1+sd,Math.max(1-sd,S.fluct[k]*(1+(Math.random()-.5)*sd)))}
   S.ev=S.ev.map(e=>({...e,left:e.left-1})).filter(e=>{if(e.left<=0){news('Vorbei: '+EVENTS.find(x=>x.id===e.id).t.split(':')[0]+'.');return false}return true});
-  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isL()?EV_L.includes(e.id):isP()?EV_P.includes(e.id):!EV_LO.includes(e.id)&&(isD()?true:!EV_D.includes(e.id))));const e=pool[Math.floor(Math.random()*pool.length)];
-    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if((isD()||isL()||isP())&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
-  if(S.money<-20000){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
+  if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isL()?EV_L.includes(e.id):isP()?EV_P.includes(e.id):isI()?['oil','energy','recession'].includes(e.id):!EV_LO.includes(e.id)&&(isD()?true:!EV_D.includes(e.id))));const e=pool[Math.floor(Math.random()*pool.length)];
+    if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if((isD()||isL()||isP()||isI())&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
+  if(S.money<-bankOf(S).dispo){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
   save(true);
 }
 let toastT=0;
 function showToast(m,r){
   const t=$('#toast');t.innerHTML=`<h3>Monatsabschluss ${MON[m%12]} ${2027+Math.floor(m/12)}</h3>`+
-  [['Umsatz',r.ums],[isD()?'Reisekosten':isL()?'Fahrtkosten':isP()?'Material und Energie':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
+  [['Umsatz',r.ums],[isD()?'Reisekosten':isL()?'Fahrtkosten':isP()?'Material und Energie':isI()?'Förderkosten':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
   t.style.display='block';toastT=performance.now();
 }
@@ -930,7 +941,7 @@ function dEvents(d){
   }
 }
 function dAskNext(){
-  if(!(isD()||isL()||isP())||!S.ask||!S.ask.length||S.over)return;
+  if(!(isD()||isL()||isP()||isI())||!S.ask||!S.ask.length||S.over)return;
   if($('#dlg').style.display==='grid'||$('#setup').style.display==='grid')return;
   const a=S.ask[0],d=Math.floor(S.day);
   const done=()=>{S.ask.shift();hideDlg();speed=dPrev;syncSpeed();lastSig='';render();drawRoutes();drawMarks();hud();save(true)};
@@ -938,6 +949,7 @@ function dAskNext(){
   let html='',act={};
   if(isL()){const r=lAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(isP()){const r=pAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
+  if(isI()){const r=iAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(a.t==='scope'){
     const p=S.projects.find(x=>x.id===a.pid);if(!p){S.ask.shift();return}
     const cl=dCl(p.cl),extra=Math.round(a.add*(p.honorar/p.hours));
@@ -2076,7 +2088,268 @@ function pClick(b){
 function pCard(e,b){if(b)return false;const c=e.target.closest('[data-sup]');if(!c)return false;hlSup=c.dataset.sup;lastSig='';render();drawRoutes();drawMarks();
   if((SEA[hlSup])&&view==='europa')setView('welt');return true}
 
-function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':isP()?PSTAGE[(S.stage||1)-1].n:'Handel'}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+/* ===== Zweig Industrie ===== */
+const isI=()=>S&&S.zweig==='industrie';
+const IG={oel:{n:'Erdöl',u:'Barrel',p:70,s:.10},erz:{n:'Eisenerz',u:'t',p:110,s:.08},holz:{n:'Holz',u:'m³',p:95,s:.05},getreide:{n:'Getreide',u:'t',p:180,s:.07},
+  baumwolle:{n:'Baumwolle',u:'Ballen',p:210,s:.08},selten:{n:'Seltene Metalle',u:'kg',p:45,s:.12},treib:{n:'Treibstoff',u:'t',p:820,s:.09},stahl:{n:'Stahl',u:'t',p:650,s:.07},kunst:{n:'Kunststoff',u:'t',p:1400,s:.07}};
+const IGK=Object.keys(IG);
+// Region: l = Lohn, e = Strom, st = Umweltauflagen, r = Risiko für Unruhen je Monat
+const IREG={usa:{l:1,e:.9,st:1,r:.005},kanada:{l:1,e:.8,st:1.2,r:.003},brasilien:{l:.4,e:.8,st:.6,r:.015},suedamerika:{l:.4,e:.9,st:.6,r:.02},westeuropa:{l:1.1,e:1.3,st:1.6,r:.002},
+  nordeuropa:{l:1.2,e:1,st:1.6,r:.002},osteuropa:{l:.5,e:1,st:1,r:.01},russland:{l:.45,e:.6,st:.5,r:.025},nahost:{l:.5,e:.5,st:.5,r:.02},nordafrika:{l:.35,e:.6,st:.5,r:.025},
+  westafrika:{l:.25,e:1,st:.4,r:.04},ostafrika:{l:.3,e:1,st:.5,r:.02},suedasien:{l:.25,e:.9,st:.6,r:.01},china:{l:.45,e:.8,st:.7,r:.01},ozeanien:{l:1.1,e:.9,st:1.2,r:.002}};
+// Standorttypen: out = Förderung am Tag (Stufe 1), v = Kosten je Einheit, staff = Leute, cost = Erschließung, em = Umweltbelastung, cand = [Region, Qualität, Lage]
+const ISITE={
+  oel:{n:'Ölquelle',g:'oel',out:60,v:37,staff:12,cost:900000,em:3,days:45,cand:[['nahost',1.25,[49,26]],['nordafrika',1.05,[6,30]],['westafrika',1.15,[6,5]],['russland',1,[73,61]],['usa',.95,[-101,31]],['nordeuropa',.9,[3,58]],['kanada',.95,[-113,56]]]},
+  erz:{n:'Eisenerzmine',g:'erz',out:45,v:50,staff:18,cost:800000,em:4,days:60,cand:[['ozeanien',1.3,[118,-22]],['brasilien',1.15,[-43,-20]],['russland',1,[37,51]],['kanada',.95,[-67,53]],['ostafrika',1,[23,-27]],['china',.85,[110,40]]]},
+  selten:{n:'Mine für Seltene Metalle',g:'selten',out:110,v:22,staff:25,cost:1100000,em:5,days:75,cand:[['china',1.2,[110,41]],['suedamerika',1.1,[-69,-23]],['westafrika',1.25,[26,-10]],['ozeanien',.95,[121,-29]]]},
+  getreide:{n:'Getreidefarm',g:'getreide',out:22,v:88,staff:10,cost:500000,em:1,days:30,cand:[['usa',1.1,[-98,40]],['osteuropa',1.05,[33,48]],['westeuropa',.95,[2,48]],['kanada',1,[-106,51]],['russland',.95,[45,51]],['brasilien',1,[-55,-13]]]},
+  baumwolle:{n:'Baumwollfarm',g:'baumwolle',out:22,v:100,staff:14,cost:450000,em:1.5,days:30,cand:[['suedasien',1.1,[77,21]],['china',1.05,[83,41]],['usa',.95,[-101,33]],['nordafrika',1,[31,29]],['russland',.95,[63,41]]]},
+  holz:{n:'Forstbetrieb',g:'holz',out:50,v:44,staff:16,cost:550000,em:1.5,days:30,cand:[['nordeuropa',1,[16,63]],['kanada',1.1,[-123,53]],['russland',1.05,[100,58]],['brasilien',1.15,[-60,-5]]]}};
+// Werke: in = [Rohstoff, Menge je Einheit], en = Energie je Einheit
+const IPLANT={
+  stahl:{n:'Stahlwerk',g:'stahl',in:[['erz',1.6]],en:200,out:25,staff:40,cost:1600000,em:8,days:90,cand:[['china',[121,31]],['westeuropa',[7,51]],['osteuropa',[19,50]],['usa',[-80,40]],['suedasien',[86,23]]]},
+  treib:{n:'Raffinerie',g:'treib',in:[['oel',7.5]],en:60,out:20,staff:30,cost:1400000,em:6,days:75,cand:[['nahost',[50,26.5]],['usa',[-95,29.7]],['westeuropa',[4.3,51.9]],['suedostasien',[103.8,1.3]]]},
+  kunst:{n:'Chemiewerk',g:'kunst',in:[['oel',10]],en:250,out:10,staff:30,cost:1200000,em:6,days:75,cand:[['westeuropa',[8.4,49.5]],['china',[121.5,30.6]],['usa',[-95,29.7]],['nahost',[50,26.5]]]}};
+const IREGX={suedostasien:{l:.35,e:.9,st:.6,r:.01}};
+const ireg=r=>IREG[r]||IREGX[r]||{l:1,e:1,st:1,r:.01};
+const ISTAGE=[{n:'Rohstoffförderer'},{n:'Rohstoffkonzern',req:{sites:2},un:'Verarbeitung: Stahlwerk, Raffinerie und Chemiewerk machen aus deinen Rohstoffen teurere Vorprodukte.'},
+  {n:'Industriekonzern',req:{sites:4,plants:1,ums:10000000},un:'Du gehörst zu den Großen der Branche. Banken geben dir mehr Kredit.'}];
+const ITHR=[0,50,75,100,120];
+const IBUY=['Stahl AG','Raffinerie','Chemie','Mühlenwerke','Spinnerei','Möbelwerke','Elektronik','Handelshaus','Bau AG'];
+const BANK={handel:{max:60000,step:20000,dispo:20000},dienst:{max:60000,step:20000,dispo:20000},logistik:{max:200000,step:50000,dispo:50000},produktion:{max:400000,step:50000,dispo:80000},industrie:{max:2000000,step:100000,dispo:200000}};
+const bankOf=s=>{const b=BANK[s.zweig]||BANK.handel;return s.zweig==='industrie'&&s.stage>=3?{...b,max:4000000}:b};
+let iSelT='oel',iSelF=null;
+const iStageOut=st=>[0,1,1.8,2.6][st];
+const iStaffF=st=>[0,1,1.5,2][st];
+function iPrice(s,g){
+  let f=s.ip[g]||1;
+  if(evOn(s,'oil'))f*={oel:1.4,treib:1.35,kunst:1.2}[g]||1;
+  if(evOn(s,'energy'))f*={stahl:1.15,kunst:1.08}[g]||1;
+  if(evOn(s,'recession'))f*=.85;
+  if(['erz','stahl','selten'].includes(g))f*=Math.min(1.12,Math.max(.88,ecoOf(s,'industrie')));
+  if(['getreide','baumwolle','holz'].includes(g))f*=Math.min(1.08,Math.max(.92,ecoOf(s,'produktion')));
+  return IG[g].p*f;
+}
+const iFac=s=>[...s.sites,...s.plants];
+const iRun=f=>f.ready<=S.day;
+function iOut(f,s){
+  if(!iRun(f)||f.stop>s.day)return 0;
+  const T=f.kind==='site'?ISITE[f.t]:IPLANT[f.t];
+  return T.out*iStageOut(f.st)*(f.q||1)*f.thr/100*(f.drought>s.day?.6:1)*(f.upg>s.day?.5:1);
+}
+function iStaff(s,f){const T=f.kind==='site'?ISITE[f.t]:IPLANT[f.t];return Math.round(T.staff*iStaffF(f.st)*3000*ireg(f.reg).l*(f.thr===0?.5:1))}
+const iFix=s=>12000+iFac(s).reduce((a,f)=>a+(iRun(f)?iStaff(s,f)+3000:0),0);
+function iCap(s,g){
+  // Lager: 30 Tage der eigenen Förderung, mindestens 2.000 Einheiten
+  const prod=iFac(s).filter(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g).reduce((a,f)=>a+(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).out*iStageOut(f.st)*(f.q||1),0);
+  const need=s.plants.reduce((a,f)=>a+IPLANT[f.t].in.filter(x=>x[0]===g).reduce((b,x)=>b+x[1]*IPLANT[f.t].out*iStageOut(f.st),0),0);
+  return Math.max(3000,Math.round((prod+need)*45));
+}
+function iNewSite(s,t,reg,ready){const T=ISITE[t],c=T.cand.find(x=>x[0]===reg);
+  s.sites.push({id:s.nextId++,kind:'site',t,reg,q:c[1],pos:c[2],st:1,thr:100,zust:100,filter:false,ready,stop:0,upg:0,drought:0,made:0,reserve:Math.round(T.out*c[1]*365*12)})}
+function iNewPlant(s,t,reg,ready){const c=IPLANT[t].cand.find(x=>x[0]===reg);
+  s.plants.push({id:s.nextId++,kind:'plant',t,reg,q:1,pos:c[1],st:1,thr:100,zust:100,filter:false,ready,stop:0,upg:0,made:0,buy:true})}
+function freshInd(cfg){
+  const s={...cfg,day:0,money:450000,loan:400000,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
+    mon:{ums:0,cogs:0,buy:0,sold:{}},hist:[],news:[],fluct:{},ev:[],miete:0,unread:0,over:false,
+    ruf:40,stage:1,totalUms:0,sites:[],plants:[],ip:{},ih:{},cons:[],cOffers:[],auto:{},ask:[{t:'istart'}],projects:[],clients:[],
+    eco:Object.fromEntries(Object.keys(ZW).map(k=>[k,1]))};
+  for(const g of IGK){s.stock[g]=0;s.ip[g]=.9+Math.random()*.2;s.ih[g]=[];s.auto[g]=false}
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} startet mit 850.000 € Eigenkapital und 400.000 € Startkredit. Die erste Konzession ist schon gekauft – du entscheidest gleich, ob es eine Mine, eine Ölquelle oder eine Farm wird.`});
+  return s;
+}
+function iDay(){
+  const s=S,d=Math.floor(s.day);
+  if(!s.eco)s.eco=Object.fromEntries(Object.keys(ZW).map(k=>[k,1]));
+  // Weltmarkt: Zufallsweg, der zur Mitte zurückzieht
+  for(const g of IGK){const sd=IG[g].s/Math.sqrt(30);s.ip[g]=Math.min(1.8,Math.max(.55,s.ip[g]*Math.exp((Math.random()-.5)*2*sd*1.7)+(1-s.ip[g])*.025));
+    if(d%3===0){s.ih[g].push(Math.round(iPrice(s,g)*100)/100);if(s.ih[g].length>40)s.ih[g].shift()}}
+  // Förderung
+  for(const f of s.sites){
+    if(f.ready>d-1&&f.ready<=s.day&&!f.told){f.told=true;news(`${ISITE[f.t].n} in ${REG[f.reg][0]} ist fertig erschlossen und fördert jetzt.`)}
+    let q=iOut(f,s);if(q<=0)continue;const T=ISITE[f.t],g=T.g;
+    if(f.reserve<=0){if(!f.empty){f.empty=true;news(`${T.n} in ${REG[f.reg][0]} ist erschöpft. Das Vorkommen gibt nichts mehr her.`)}continue}
+    const cap=iCap(s,g),room=Math.max(0,cap-s.stock[g]);if(q>room){if(!f.full){f.full=true;news(`Lager für ${IG[g].n} ist voll! Die Förderung in ${REG[f.reg][0]} geht verloren. Verkaufen oder Fördermenge senken.`)}q=room}else f.full=false;
+    const c=q*T.v*(.6+.4*ireg(f.reg).e*energy(s))*(f.thr>100?1.12:1)*(f.filter?1.04:1)+q*iPrice(s,g)*.06;
+    s.money-=c;s.mon.cogs+=c;s.stock[g]+=q;f.made+=q;f.reserve-=q;
+    f.zust=Math.max(0,f.zust-.1*f.thr/100*(f.thr>100?2:1));
+    if(f.zust<60&&Math.random()<(60-f.zust)/60*.04){f.stop=s.day+2;news(`Störung bei ${T.n} in ${REG[f.reg][0]}: zwei Tage Stillstand. Wartung macht das seltener.`)}
+  }
+  // Verarbeitung
+  for(const f of s.plants){
+    if(f.ready>d-1&&f.ready<=s.day&&!f.told){f.told=true;news(`${IPLANT[f.t].n} in ${REG[f.reg][0]} läuft an.`)}
+    let q=iOut(f,s);if(q<=0)continue;const T=IPLANT[f.t];
+    q=Math.min(q,Math.max(0,iCap(s,T.g)-s.stock[T.g]));
+    let cost=0;
+    for(const[g,a]of T.in){const need=a*q,have=s.stock[g];
+      if(have<need){if(f.buy){const b=(need-have)*iPrice(s,g)*1.05;cost+=b;s.stock[g]=0}else{q=Math.min(q,have/a);s.stock[g]-=a*q}}
+      else s.stock[g]-=need}
+    cost+=q*T.en*ireg(f.reg).e*energy(s)*(f.filter?1.04:1);
+    s.money-=cost;s.mon.cogs+=cost;s.stock[T.g]+=q;f.made+=q;f.zust=Math.max(0,f.zust-.1*f.thr/100*(f.thr>100?2:1));
+    if(f.zust<60&&Math.random()<(60-f.zust)/60*.04){f.stop=s.day+3;news(`Störung im ${T.n} in ${REG[f.reg][0]}: drei Tage Stillstand.`)}
+  }
+  // Ereignisse
+  if(Math.random()<.012){const os=s.sites.filter(f=>f.t==='oel'&&iRun(f)&&!f.leak);if(os.length){const f=pick(os);f.leak=true;s.ask.push({t:'leck',fid:f.id})}}
+  if(Math.random()<.01){const fs=s.sites.filter(f=>['getreide','baumwolle'].includes(f.t)&&iRun(f)&&!(f.drought>s.day));if(fs.length){const f=pick(fs);f.drought=s.day+45;news(`Dürre in ${REG[f.reg][0]}: Die ${ISITE[f.t].n} bringt 45 Tage lang 40 % weniger Ernte.`)}}
+  for(const f of iFac(s))if(iRun(f)&&Math.random()<ireg(f.reg).r/30){f.stop=s.day+8+Math.floor(Math.random()*8);s.ruf=Math.max(0,s.ruf-1);news(`Unruhen in ${REG[f.reg][0]}: ${(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).n} steht bis ${dstr(f.stop)} still.`)}
+  if(Math.random()<.03+s.ruf/2500)iConOffer(s);
+  s.cOffers=s.cOffers.filter(o=>o.exp>=d);
+  const N=ISTAGE[s.stage];if(N&&iReq(s,N).every(x=>x.ok)){s.stage++;s.ask.push({t:'istage',l:s.stage});news(`Neue Unternehmensstufe: ${s.firm} ist jetzt ${ISTAGE[s.stage-1].n}!`)}
+}
+function iReq(s,L){const r=L.req,out=[['Förderstandorte in Betrieb',s.sites.filter(iRun).length,r.sites,'']];
+  if(r.plants)out.push(['Werke in Betrieb',s.plants.filter(iRun).length,r.plants,'']);if(r.ums)out.push(['Umsatz gesamt',(s.totalUms||0)+s.mon.ums,r.ums,'€']);
+  return out.map(([n,v,z,u])=>({n,v,z,u,ok:v>=z}))}
+function iConOffer(s){
+  if(s.cOffers.length>=4)return;const gs=IGK.filter(g=>iFac(s).some(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g));if(!gs.length)return;
+  const g=pick(gs),mo=iFac(s).filter(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g).reduce((a,f)=>a+(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).out*iStageOut(f.st)*(f.q||1)*30,0);
+  const qty=Math.max(10,Math.round(mo*(.2+Math.random()*.35)/10)*10),pr=iPrice(s,g)*(.93+Math.random()*.12)*(.97+s.ruf/1000);
+  s.cOffers.push({id:s.nextId++,buyer:pick(CL_PRE)+' '+pick(IBUY),g,qty,price:Math.round(pr*100)/100,months:pick([6,6,9,12]),exp:Math.floor(s.day)+7});
+}
+function iMonthPre(){
+  // Lieferverträge erfüllen, bevor die Monatsrechnung kommt
+  for(const c of S.cons){if(c.left<=0)continue;const g=c.g,dlv=Math.min(c.qty,Math.floor(S.stock[g])),miss=c.qty-dlv;
+    S.stock[g]-=dlv;const rev=Math.round(dlv*c.price);S.money+=rev;S.mon.ums+=rev;c.left--;c.done+=dlv;
+    if(miss>0){const pen=Math.round(miss*c.price*.2);S.money-=pen;S.mon.cogs+=pen;S.ruf=Math.max(0,S.ruf-3);news(`Liefervertrag mit ${c.buyer}: ${nf.format(miss)} ${IG[g].u} ${IG[g].n} fehlten. ${eur.format(pen)} Vertragsstrafe.`)}
+    else S.ruf=Math.min(100,S.ruf+.5);
+    if(c.left<=0)news(`Liefervertrag mit ${c.buyer} über ${IG[g].n} ist erfüllt.`)}
+  S.cons=S.cons.filter(c=>c.left>0);
+  for(const g of IGK)if(S.auto[g]){const keep=Math.ceil(S.cons.filter(c=>c.g===g).reduce((a,c)=>a+c.qty,0)),q=Math.floor(S.stock[g]-keep);if(q>0)iSell(g,q,true)}
+}
+function iMonth(){
+  for(const f of iFac(S)){if(!iRun(f))continue;const T=f.kind==='site'?ISITE[f.t]:IPLANT[f.t],st=ireg(f.reg).st;
+    const p=T.em*f.thr/100*(f.filter?.35:1)*st/60;
+    if(Math.random()<p){const fine=Math.round((20000+Math.random()*60000)*st*(f.kind==='plant'?1.5:1)/1000)*1000;S.money-=fine;S.mon.cogs+=fine;S.ruf=Math.max(0,S.ruf-4);
+      news(`Umweltbehörde in ${REG[f.reg][0]}: ${T.n} verstößt gegen Auflagen. Bußgeld ${eur.format(fine)}.${f.filter?'':' Eine Filteranlage senkt das Risiko deutlich.'}`)}}
+  for(const k in S.eco){const o=S.eco[k];S.eco[k]=Math.min(1.4,Math.max(.6,1+(o-1)*.82+(Math.random()-.5)*.12))}
+}
+function iSell(g,q,auto){
+  q=Math.min(q,Math.floor(S.stock[g]));if(q<=0)return 0;
+  const pr=iPrice(S,g)*.96,amt=Math.round(pr*q);S.stock[g]-=q;S.money+=amt;S.mon.ums+=amt;
+  S.ip[g]=Math.max(.55,S.ip[g]*(1-Math.min(.04,q/(iCap(S,g)*4))));
+  news(`${auto?'Automatisch verkauft':'Verkauft'}: ${nf.format(q)} ${IG[g].u} ${IG[g].n} auf dem Weltmarkt für ${eur.format(amt)}.`);return amt;
+}
+function iAsk(a,btns){
+  if(a.t==='istart'){
+    if(S.sites.length)return null;
+    const opt=[['erz','brasilien','Kleine Eisenerzmine in Brasilien','Gutes Vorkommen, günstige Löhne · Eisenerz wird für Stahl gebraucht'],['oel','nordafrika','Ölquelle in Nordafrika','Erdöl steckt in Treibstoff und Kunststoff · stärkste Preisschwankungen'],['getreide','osteuropa','Getreidefarm in Osteuropa','Günstig im Betrieb, stabile Nachfrage · Dürren können die Ernte drücken']];
+    return{html:`<h2>Deine erste Konzession</h2><p class="sub">Womit startet ${esc(S.firm)}? Der Standort ist schon bezahlt und fördert ab dem ersten Tag.</p>`+btns(opt.map((o,i)=>[o[0],o[2],o[3],i===0])),
+      act:Object.fromEntries(opt.map(o=>[o[0],()=>{iNewSite(S,o[0],o[1],0);setView('welt');S.sites[0].told=true;iSelF=S.sites[0].id;iConOffer(S);iConOffer(S);news(`${o[2]} gehört jetzt dir. Ziel: ein zweiter Förderstandort.`)}]))};
+  }
+  if(a.t==='leck'){
+    const f=S.sites.find(x=>x.id===a.fid);if(!f)return null;
+    return{html:`<h2>Leck an der Ölquelle in ${esc(REG[f.reg][0])}</h2><p class="sub">Aus einer Leitung tritt Öl aus. Noch weiß die Öffentlichkeit nichts davon.</p>`+
+      btns([['fix','Sofort sanieren','150.000 € · 5 Tage Stillstand · Ansehen +2',true],['cheap','Nur notdürftig abdichten','30.000 € · läuft weiter · Risiko: Skandal mit hoher Strafe (50 %)']]),
+      act:{fix:()=>{S.money-=150000;S.mon.cogs+=150000;f.stop=S.day+5;f.leak=false;S.ruf=Math.min(100,S.ruf+2);news('Das Leck wird gründlich saniert.')},
+        cheap:()=>{S.money-=30000;S.mon.cogs+=30000;f.leak=false;if(Math.random()<.5){S.money-=400000;S.mon.cogs+=400000;S.ruf=Math.max(0,S.ruf-15);news('Skandal! Umweltschützer decken das Leck auf. 400.000 € Strafe, das Ansehen bricht ein.')}else news('Das Leck ist abgedichtet. Diesmal ging es gut.')}}};
+  }
+  if(a.t==='istage'){const L=ISTAGE[a.l-1];return{html:`<h2>Glückwunsch: ${esc(L.n)}!</h2><p class="sub">${esc(S.firm)} hat die nächste Unternehmensstufe erreicht.</p><div class="pwbox"><b>Neu:</b> ${esc(L.un)}</div>`+btns([['ok','Weiter','',true]]),act:{ok:()=>{}}}}
+  return null;
+}
+const iT=f=>f.kind==='site'?ISITE[f.t]:IPLANT[f.t];
+function iMarks(g,sc){
+  for(const f of iFac(S)){const[x,y]=P(f.pos),on=iSelF===f.id,run=iRun(f);
+    if(f.kind==='site')g.append(el('circle',{cx:x,cy:y,r:(on?6:4.5)*sc*1.6,fill:run?'var(--acc)':'#ffd2c6',stroke:'#fff','stroke-width':(on?2:1.2)*sc}));
+    else g.append(el('rect',{x:x-4.5*sc*1.6,y:y-4.5*sc*1.6,width:9*sc*1.6,height:9*sc*1.6,rx:1.5*sc,fill:run?'#3c6fb0':'#bfe6ff',stroke:'#fff','stroke-width':(on?2:1.2)*sc}));
+    if(on||tab==='konzern'||tab==='karte'){const t=el('text',{x:x+8*sc*1.6,y:y+4*sc*1.6,fill:'#fff','font-size':10*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.55)','stroke-width':2*sc});t.textContent=iT(f).n+(run?'':' (im Bau)');g.append(t)}}
+  if(tab==='standorte'&&iSelT){const T=ISITE[iSelT]||IPLANT[iSelT];if(T)for(const c of T.cand){const pos=ISITE[iSelT]?c[2]:c[1],[x,y]=P(pos);g.append(el('circle',{cx:x,cy:y,r:3.5*sc*1.6,fill:'none',stroke:'#ffd2c6','stroke-width':1.5*sc,'stroke-dasharray':`${2*sc} ${2*sc}`}))}}
+}
+const iSig=()=>isI()?iFac(S).map(f=>f.thr+':'+f.st+':'+(iRun(f)?1:0)+':'+(f.stop>S.day?1:0)+(f.filter?1:0)).join(',')+'/'+S.cOffers.length+'/'+S.cons.length+'/'+iSelT+'/'+iSelF+'/'+IGK.map(g=>S.auto[g]?1:0).join(''):'';
+function iSpark(a){if(!a||a.length<2)return'';const mn=Math.min(...a),mx=Math.max(...a),w=90,h=24;const pts=a.map((v,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join(' ');
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${a[a.length-1]>=a[0]?'var(--good)':'var(--bad)'}" stroke-width="1.6"/></svg>`}
+function iFacCard(f){
+  const T=iT(f),run=iRun(f),q=iOut(f,S),g=T.g,R=ireg(f.reg),site=f.kind==='site';
+  const up=f.st<3?Math.round(T.cost*(f.st===1?.7:1.2)/1000)*1000:0,maint=Math.round((100-f.zust)*(site?900:1500)/100)*100,fil=Math.round(T.cost*.12/1000)*1000;
+  const st=!run?`im Bau bis ${dstr(f.ready)}`:f.stop>S.day?`Stillstand bis ${dstr(f.stop)}`:f.empty?'erschöpft':f.full?'Lager voll':f.drought>S.day?'Dürre':f.upg>S.day?'Ausbau läuft':'läuft';
+  const unitC=site?T.v*(.6+.4*R.e*energy(S))*(f.thr>100?1.12:1)*(f.filter?1.04:1)+iPrice(S,g)*.06:T.en*R.e*energy(S)+T.in.reduce((a,[k,x])=>a+x*iPrice(S,k),0);
+  return`<div class="card${iSelF===f.id?' hl':''}" data-ifac="${f.id}"><div class="gh"><b>${esc(T.n)} · ${esc(REG[f.reg][0])}</b><span class="tag ${st==='läuft'?'':'neg'}">${st}</span></div>
+    <div style="font-size:13px;color:var(--mute)">Stufe ${f.st} von 3${site?` · Vorkommen ${f.q>=1.15?'sehr gut':f.q>=1?'gut':'mäßig'}`:` · aus ${T.in.map(([k,x])=>nf2.format(x)+' '+IG[k].u+' '+IG[k].n).join(' + ')}`} · Umweltauflagen ${R.st>=1.4?'streng':R.st>=.9?'mittel':'locker'}</div>
+    <div style="margin-top:8px;font-weight:700;font-size:14px">${site?'Fördermenge':'Auslastung'}</div><div class="seg" style="margin-top:4px;flex-wrap:wrap">${ITHR.map(v=>`<button data-ithr="${f.id}:${v}" class="${f.thr===v?'on':''}">${v===0?'Stilllegen':v+' %'}</button>`).join('')}</div>
+    <div class="kv" style="margin-top:8px"><span>${site?'Förderung':'Ausstoß'}</span><span>${nf.format(Math.round(q))} ${IG[g].u} ${IG[g].n} am Tag</span><span>Kosten je ${IG[g].u}</span><span>${eur2.format(unitC)} <small class="m">(Weltmarkt ${eur2.format(iPrice(S,g))})</small></span><span>Personal</span><span>${eur.format(iStaff(S,f))} / Monat</span>${site?`<span>Vorkommen reicht</span><span>${f.reserve>0?Math.max(0,Math.round(f.reserve/(ISITE[f.t].out*iStageOut(f.st)*f.q)/365))+' Jahre':'erschöpft'}</span>`:`<span>Fehlende Rohstoffe</span><span><button class="linkbtn" data-ibuy="${f.id}" style="padding:0">${f.buy?'werden zugekauft ✓':'nicht zukaufen'}</button></span>`}</div>
+    <div class="kv" style="margin-top:6px"><span>Zustand</span><span class="${f.zust<60?'neg':''}">${Math.round(f.zust)} %</span></div><div class="bar"><i style="width:${f.zust.toFixed(0)}%;background:${f.zust<60?'var(--bad)':f.zust<80?'#e0a43a':'var(--good)'}"></i></div>
+    <div class="btnrow">${run&&f.zust<97?`<button data-imaint="${f.id}" ${S.money<maint?'disabled':''}>Wartung (${eur.format(maint)}, 2 Tage)</button>`:''}${run&&f.st<3&&!(f.upg>S.day)?`<button data-iup="${f.id}" ${S.money<up?'disabled':''}>Ausbau auf Stufe ${f.st+1} (${eur.format(up)})</button>`:''}${f.filter?'<span class="pos" style="align-self:center">Filteranlage ✓</span>':`<button data-ifil="${f.id}" ${S.money<fil?'disabled':''}>Filteranlage (${eur.format(fil)})</button>`}</div></div>`;
+}
+function iForecast(){
+  // was am Monatsende voraussichtlich noch hereinkommt: Lieferverträge und automatischer Verkauf
+  const left=30-(S.day%30);let con=0,auto=0;
+  for(const g of IGK){const prod=iFac(S).filter(f=>iT(f).g===g).reduce((a,f)=>a+iOut(f,S),0)-S.plants.reduce((a,f)=>a+IPLANT[f.t].in.filter(x=>x[0]===g).reduce((b,x)=>b+x[1]*iOut(f,S),0),0);
+    let avail=Math.max(0,S.stock[g]+prod*left);
+    for(const c of S.cons.filter(c=>c.g===g&&c.left>0)){const d=Math.min(c.qty,avail);con+=d*c.price;avail-=d}
+    if(S.auto[g])auto+=avail*iPrice(S,g)*.96}
+  return{con:Math.round(con),auto:Math.round(auto)};
+}
+function renderInd(p){
+  const m=S.mon,fc=iFix(S),int=intr(S),fo=iForecast(),pr=m.ums+fo.con+fo.auto-m.cogs-fc-int;
+  if(tab==='konzern'){
+    const N=ISTAGE[S.stage],L=ISTAGE[S.stage-1],emis=iFac(S).filter(iRun).reduce((a,f)=>a+iT(f).em*f.thr/100*(f.filter?.35:1)*ireg(f.reg).st,0);
+    const stockV=IGK.reduce((a,g)=>a+S.stock[g]*iPrice(S,g),0);
+    p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
+    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+      <div class="kv"><span>Umsatz bisher</span><span>${eur.format(m.ums)}</span>${fo.con?`<span>Lieferverträge am Monatsende</span><span>ca. ${eur.format(fo.con)}</span>`:''}${fo.auto?`<span>Automatischer Verkauf am Monatsende</span><span>ca. ${eur.format(fo.auto)}</span>`:''}<span>Förderung, Energie, Abgaben</span><span>−${eur.format(m.cogs)}</span><span>Personal und Zentrale</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
+      <small style="font-size:12px;margin-top:6px">Ware im Lager: ${eur.format(stockV)} zum Weltmarktpreis. Kredit: ${eur.format(S.loan)}. Lieferverträge werden am Monatsende abgerechnet.</small></div></div>
+    <div class="card" style="margin-bottom:16px"><div class="gh"><b>${S.sites.filter(iRun).length<2?'Erstes Ziel: Zweiter Förderstandort':'Unternehmensstufe: '+esc(L.n)}</b><span class="tag">Stufe ${S.stage} von ${ISTAGE.length}</span></div>
+      ${N?`<div style="font-size:14px;color:var(--mute);margin:4px 0 8px">Nächste Stufe: <b style="color:var(--ink)">${esc(N.n)}</b> · ${esc(N.un)}</div><div class="kv">${iReq(S,N).map(x=>`<span>${x.ok?'✓':'○'} ${x.n}</span><span class="${x.ok?'pos':''}">${x.u?eur.format(x.v):x.v} von ${x.u?eur.format(x.z):x.z}</span>`).join('')}</div>`:'<div style="font-size:14px;color:var(--mute);margin-top:4px">Höchste Stufe erreicht.</div>'}</div>
+    <div class="ggrid">
+      <div class="gcard"><b>Ansehen</b><div class="st">${Math.round(S.ruf)} <small>von 100</small></div><div class="bar"><i style="width:${S.ruf}%"></i></div><div class="m2">Erfüllte Lieferverträge heben es, Umweltverstöße und Skandale senken es. Gutes Ansehen bringt mehr und bessere Verträge.</div></div>
+      <div class="gcard"><b>Umweltrisiko</b><div class="st">${emis<4?'gering':emis<10?'mittel':'hoch'}</div><div class="m2">Bergbau, Ölförderung und Werke belasten die Umwelt. Wo die Auflagen streng sind, kommt die Behörde öfter. Filteranlagen senken das Risiko um zwei Drittel.</div></div>
+      <div class="gcard"><b>Weltmarkt</b>${IGK.filter(g=>S.stock[g]>=1||iFac(S).some(f=>iT(f).g===g)).map(g=>{const h=S.ih[g],ch=h.length>10?(h[h.length-1]/h[h.length-11]-1)*100:0;return`<div class="kv"><span>${IG[g].n}</span><span class="${ch>2?'pos':ch<-2?'neg':''}">${eur2.format(iPrice(S,g))} ${ch>2?'▲':ch<-2?'▼':'●'}</span></div>`}).join('')}<button class="linkbtn" data-go="markt" style="text-align:left;padding:0;margin-top:6px">Zum Weltmarkt</button></div>
+      <div class="gcard"><b>Lieferverträge</b><div class="st">${S.cons.length}</div><div class="m2">${S.cOffers.length} neue Angebote. Feste Preise schützen vor Preisstürzen.</div><button class="go" data-go="ivert" style="margin-top:auto">Zu den Verträgen</button></div>
+    </div>
+    <div class="h2row"><h2>Deine Standorte</h2><button class="linkbtn" data-go="standorte">Alle Standorte</button></div><div class="sgrid">${iFac(S).map(f=>`<div class="card"><div class="gh"><b>${esc(iT(f).n)}</b><span class="tag">${esc(REG[f.reg][0])}</span></div><div class="kv"><span>${f.kind==='site'?'Förderung':'Ausstoß'}</span><span>${nf.format(Math.round(iOut(f,S)))} ${IG[iT(f).g].u}/Tag</span><span>Status</span><span>${iRun(f)?(f.stop>S.day?'Stillstand':f.full?'Lager voll':'läuft'):'im Bau bis '+dstr(f.ready)}</span></div></div>`).join('')}</div>`;
+  }else if(tab==='standorte'){
+    const types=[...Object.keys(ISITE).map(k=>[k,ISITE[k],'site']),...(S.stage>=2?Object.keys(IPLANT).map(k=>[k,IPLANT[k],'plant']):[])];
+    if(!ISITE[iSelT]&&!(IPLANT[iSelT]&&S.stage>=2))iSelT='oel';
+    const T=ISITE[iSelT]||IPLANT[iSelT],isSite=!!ISITE[iSelT];
+    p.innerHTML=`<div class="split"><div><div class="sgrid">${S.sites.map(iFacCard).join('')}${S.plants.map(iFacCard).join('')}</div>
+      <h2 style="margin-top:20px">${S.stage>=2?'Neuer Standort oder neues Werk':'Neuen Förderstandort erschließen'}</h2>
+      <p class="m">Erschließen dauert einige Wochen. Gute Vorkommen fördern mehr, günstige Löhne und billiger Strom senken die Kosten – dafür sind manche Regionen unruhig.${S.stage>=2?'':' Werke für Stahl, Treibstoff und Kunststoff gibt es ab der Stufe Rohstoffkonzern.'}</p>
+      <div class="seg" style="flex-wrap:wrap">${types.map(([k,t])=>`<button data-isel="${k}" class="${iSelT===k?'on':''}">${t.n}</button>`).join('')}</div>
+      <div class="card" style="margin-top:10px"><div class="gh"><b>${T.n}</b><span class="tag">${eur.format(T.cost)}</span></div>
+        <p class="m" style="margin:4px 0 8px">${isSite?`Fördert ${nf.format(T.out)} ${IG[T.g].u} ${IG[T.g].n} am Tag (Stufe 1, gutes Vorkommen) · ${T.staff} Leute · ${T.days} Tage Erschließung`:`Macht ${nf.format(T.out)} ${IG[T.g].u} ${IG[T.g].n} am Tag aus ${T.in.map(([k,x])=>nf2.format(x)+' '+IG[k].u+' '+IG[k].n).join(' + ')} · ${T.staff} Leute · ${T.days} Tage Bauzeit`}</p>
+        <div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Region</th>${isSite?'<th scope="col">Vorkommen</th>':''}<th scope="col">Löhne</th><th scope="col">Strom</th><th scope="col">Auflagen</th><th scope="col">Risiko</th><th scope="col"></th></tr></thead><tbody>
+        ${T.cand.map(c=>{const r=c[0],R=ireg(r),cost=Math.round(T.cost*(isSite?(.85+.3*(c[1]-1)/.3):1)*(.8+.4*R.l)/1000)*1000;
+          return`<tr><th scope="row">${esc(REG[r][0])}</th>${isSite?`<td>${c[1]>=1.15?'sehr gut':c[1]>=1?'gut':'mäßig'}</td>`:''}<td>${R.l<.5?'niedrig':R.l<.9?'mittel':'hoch'}</td><td>${R.e<.7?'billig':R.e<1.05?'normal':'teuer'}</td><td>${R.st>=1.4?'streng':R.st>=.9?'mittel':'locker'}</td><td class="${R.r>=.02?'neg':''}">${R.r>=.02?'hoch':R.r>=.01?'mittel':'gering'}</td>
+          <td class="r"><button class="zb" data-ibuild="${iSelT}:${r}:${cost}" ${S.money<cost?'disabled':''}>${eur.format(cost)}</button></td></tr>`}).join('')}</tbody></table></div>
+        ${S.money<T.cost*.8?`<p class="m" style="margin:8px 0 0">Zu wenig Geld? Unter Bilanz kannst du bis ${eur.format(bankOf(S).max)} Kredit aufnehmen.</p>`:''}</div>
+    </div><div class="mapslot" id="mslot"></div></div>`;
+  }else if(tab==='markt'){
+    p.innerHTML=`<p class="m" style="max-width:820px">Rohstoffpreise schwanken stark. Wer klug verkauft, verdient mehr: bei hohen Preisen verkaufen, bei niedrigen lagern – solange das Lager reicht. Große Verkäufe drücken den Preis etwas. Automatisch verkaufen heißt: am Monatsende alles, was nicht für Lieferverträge gebraucht wird.</p>
+    <div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Gut</th><th scope="col" class="r">Preis</th><th scope="col">Verlauf</th><th scope="col" class="r">Im Lager</th><th scope="col" class="r">Lager voll bei</th><th scope="col" class="r">Am Tag</th><th scope="col">Verkaufen</th><th scope="col">Automatisch</th></tr></thead><tbody>
+    ${IGK.map(g=>{const prod=iFac(S).filter(f=>iT(f).g===g).reduce((a,f)=>a+iOut(f,S),0),use=S.plants.reduce((a,f)=>a+IPLANT[f.t].in.filter(x=>x[0]===g).reduce((b,x)=>b+x[1]*iOut(f,S),0),0),st=Math.floor(S.stock[g]),cap=iCap(S,g),res=S.cons.filter(c=>c.g===g).reduce((a,c)=>a+c.qty,0);
+      const mine=prod>0||st>0||use>0;return`<tr class="${mine?'':'dim'}"><th scope="row">${IG[g].n}<br><small class="m">je ${IG[g].u}</small></th><td class="r"><b>${eur2.format(iPrice(S,g))}</b></td><td>${iSpark(S.ih[g])}</td>
+      <td class="r ${st>=cap*.9?'neg':''}">${nf.format(st)}${res?`<br><small class="m">${nf.format(res)} für Verträge</small>`:''}</td><td class="r">${nf.format(cap)}</td><td class="r">${prod?'+'+nf.format(Math.round(prod)):''}${use?' −'+nf.format(Math.round(use)):''}</td>
+      <td>${st>0?[.25,.5,1].map(f=>`<button class="chip" data-isell="${g}:${Math.floor(st*f)}">${f===1?'Alles':f*100+' %'}</button>`).join(' '):''}</td><td>${mine?`<button class="chip${S.auto[g]?' on':''}" data-iauto="${g}">${S.auto[g]?'an':'aus'}</button>`:''}</td></tr>`}).join('')}
+    </tbody></table></div>`;
+  }else if(tab==='ivert'){
+    p.innerHTML=`<p class="m" style="max-width:820px">Lieferverträge sichern einen festen Preis für eine feste Menge pro Monat. Das schützt vor Preisstürzen – steigen die Preise, verdienst du aber nicht mit. Geliefert wird am Monatsende aus dem Lager. Fehlt Ware, kostet das 20 % Strafe und Ansehen.</p>
+    <h2>Angebote</h2>${S.cOffers.length?`<div class="cgrid">${S.cOffers.map(o=>{const now=iPrice(S,o.g),d=(o.price/now-1)*100;return`<div class="card"><div class="gh"><b>${esc(o.buyer)}</b><span class="tag con2">${IG[o.g].n}</span></div>
+      <div class="kv" style="margin-top:6px"><span>Menge</span><span>${nf.format(o.qty)} ${IG[o.g].u} pro Monat</span><span>Fester Preis</span><span>${eur2.format(o.price)} je ${IG[o.g].u} <small class="${d>=0?'pos':'neg'}">(${d>=0?'+':''}${nf.format(Math.round(d))} % zum Weltmarkt)</small></span><span>Laufzeit</span><span>${o.months} Monate</span><span>Umsatz pro Monat</span><span>${eur.format(o.qty*o.price)}</span><span>Angebot gilt bis</span><span>${dstr(o.exp)}</span></div>
+      <div class="btnrow"><button data-icacc="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Annehmen</button><button data-icdec="${o.id}">Ablehnen</button></div></div>`}).join('')}</div>`:'<p class="m">Gerade keine Angebote. Käufer melden sich laufend, öfter bei gutem Ansehen.</p>'}
+    <h2 style="margin-top:20px">Laufende Verträge</h2>${S.cons.length?`<div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Käufer</th><th scope="col">Gut</th><th scope="col" class="r">Pro Monat</th><th scope="col" class="r">Preis</th><th scope="col" class="r">Weltmarkt</th><th scope="col" class="r">Noch</th></tr></thead><tbody>
+      ${S.cons.map(c=>`<tr><th scope="row">${esc(c.buyer)}</th><td>${IG[c.g].n}</td><td class="r">${nf.format(c.qty)} ${IG[c.g].u}</td><td class="r">${eur2.format(c.price)}</td><td class="r ${iPrice(S,c.g)>c.price?'neg':'pos'}">${eur2.format(iPrice(S,c.g))}</td><td class="r">${c.left} Monate</td></tr>`).join('')}</tbody></table></div>`:'<p class="m">Noch keine Verträge.</p>'}`;
+  }
+}
+function iClick(b){
+  const re=()=>{lastSig='';render();drawMarks();hud();save(true);return true};
+  if(b.dataset.ithr){const[id,v]=b.dataset.ithr.split(':').map(Number),f=iFac(S).find(x=>x.id===id);if(f){f.thr=v;news(`${iT(f).n} in ${REG[f.reg][0]}: ${v===0?'stillgelegt (halbes Personal bleibt)':(f.kind==='site'?'Fördermenge ':'Auslastung ')+v+' %'}.`)}return re()}
+  if(b.dataset.imaint){const f=iFac(S).find(x=>x.id===+b.dataset.imaint);if(!f)return true;const c=Math.round((100-f.zust)*(f.kind==='site'?900:1500)/100)*100;if(S.money<c)return true;S.money-=c;S.mon.cogs+=c;f.zust=100;f.stop=S.day+2;news(`${iT(f).n} in ${REG[f.reg][0]} wird gewartet (${eur.format(c)}).`);return re()}
+  if(b.dataset.iup){const f=iFac(S).find(x=>x.id===+b.dataset.iup);if(!f||f.st>=3)return true;const c=Math.round(iT(f).cost*(f.st===1?.7:1.2)/1000)*1000;if(S.money<c)return true;S.money-=c;f.upg=S.day+30;f.st++;f.reserve=Math.round(f.reserve*1.2);news(`${iT(f).n} in ${REG[f.reg][0]} wird auf Stufe ${f.st} ausgebaut. 30 Tage halbe Leistung, danach deutlich mehr.`);return re()}
+  if(b.dataset.ifil){const f=iFac(S).find(x=>x.id===+b.dataset.ifil);if(!f||f.filter)return true;const c=Math.round(iT(f).cost*.12/1000)*1000;if(S.money<c)return true;S.money-=c;f.filter=true;S.ruf=Math.min(100,S.ruf+2);news(`Filteranlage für ${iT(f).n} in ${REG[f.reg][0]} eingebaut. Weniger Umweltrisiko, etwas höhere Kosten.`);return re()}
+  if(b.dataset.ibuy){const f=S.plants.find(x=>x.id===+b.dataset.ibuy);if(f)f.buy=!f.buy;return re()}
+  if(b.dataset.isel){iSelT=b.dataset.isel;return re()}
+  if(b.dataset.ibuild){const[t,r,c]=b.dataset.ibuild.split(':');const cost=+c;if(S.money<cost)return true;S.money-=cost;
+    if(ISITE[t]){iNewSite(S,t,r,Math.floor(S.day)+ISITE[t].days);news(`${ISITE[t].n} in ${REG[r][0]} wird erschlossen (${eur.format(cost)}). Förderbeginn am ${dstr(Math.floor(S.day)+ISITE[t].days)}.${S.sites.length===2?' Sobald er fördert, ist das erste Ziel erreicht: der zweite Förderstandort.':''}`);iSelF=S.sites[S.sites.length-1].id}
+    else{iNewPlant(S,t,r,Math.floor(S.day)+IPLANT[t].days);news(`${IPLANT[t].n} in ${REG[r][0]} wird gebaut (${eur.format(cost)}). Start am ${dstr(Math.floor(S.day)+IPLANT[t].days)}.`);iSelF=S.plants[S.plants.length-1].id}
+    drawRoutes();return re()}
+  if(b.dataset.isell){const[g,q]=b.dataset.isell.split(':');iSell(g,+q);return re()}
+  if(b.dataset.iauto){const g=b.dataset.iauto;S.auto[g]=!S.auto[g];return re()}
+  if(b.dataset.icacc){const o=S.cOffers.find(x=>x.id===+b.dataset.icacc);if(!o)return true;S.cOffers=S.cOffers.filter(x=>x!==o);S.cons.push({...o,left:o.months,done:0});news(`Liefervertrag mit ${o.buyer}: ${nf.format(o.qty)} ${IG[o.g].u} ${IG[o.g].n} pro Monat für ${eur2.format(o.price)}, ${o.months} Monate.`);return re()}
+  if(b.dataset.icdec){S.cOffers=S.cOffers.filter(x=>x.id!==+b.dataset.icdec);return re()}
+  return false;
+}
+function iCard(e,b){if(b)return false;const c=e.target.closest('[data-ifac]');if(!c)return false;iSelF=+c.dataset.ifac;lastSig='';render();drawMarks();
+  const f=iFac(S).find(x=>x.id===iSelF);if(f&&view!=='welt'&&!(f.pos[0]>-15&&f.pos[0]<45&&f.pos[1]>34))setView('welt');return true}
+
+function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':isP()?PSTAGE[(S.stage||1)-1].n:isI()?ISTAGE[(S.stage||1)-1].n:'Handel'}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
@@ -2119,7 +2392,7 @@ function frame(now){
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
   drawVehicles();drawTravel();
   if(now-uiT>500){uiT=now;hud();drawMarks();dAskNext();
-    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length+'|'+lSig()+'|'+pSig();
+    const a=document.activeElement,sig=tab+'|'+Math.floor(S.day*(tab==='lief'?20:1))+'|'+S.orders.length+'|'+(S.offers?S.offers.length+'/'+S.projects.length:'')+'|'+Math.round(S.money)+'|'+S.unread+'|'+S.ev.length+'|'+lSig()+'|'+pSig()+'|'+iSig();
     if(sig!==lastSig&&!pdown&&!(a&&a.tagName==='INPUT'&&$('#pane').contains(a))){lastSig=sig;render()}
     if(toastT&&now-toastT>9000){$('#toast').style.display='none';toastT=0}}
   requestAnimationFrame(frame);
