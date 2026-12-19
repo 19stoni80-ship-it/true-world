@@ -6,6 +6,8 @@ Logistik, Finanzen/Bank oder Dienstleistungen.
 
 Aktueller Stand: spielbar sind alle sieben Zweige: **Handel**, **Dienstleistungen**, **Logistik**, **Produktion**, **Industrie**, **Forschung & Entwicklung** und **Finanzen/Bank**. Konzern: ab Stufe 2 Tochterfirmen in anderen Zweigen gründen, zwischen den Firmen wechseln, Geld verschieben,
 Vorteile im Konzern (eigene Agentur, Bank, Lkw, Fabrik, Rohstoffe, Patente), Konzernstufen bis zum Weltkonzern.
+Firmenwert, Firmenverkauf (auch die Mutter), Börsengang mit Aktienkurs, Quartalszahlen, Dividende, Kapitalerhöhung
+und Aktienrückkauf, Übernahmen von Firmen aller Zweige (eingegliedert oder als neue Tochter).
 Firmensitz in 20 Städten weltweit (Europa, Amerika, Asien, Ozeanien, Afrika, Golf) mit Seewege-Netz über Suez, Panama und den Pazifik.
 Handel: (Laden z. B. in Wien, Einkauf aus
 20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und

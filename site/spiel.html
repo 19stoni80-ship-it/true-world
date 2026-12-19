@@ -3200,11 +3200,11 @@ function kzFound(z,ck,name){const src=S,cap=kzCap(z),fee=Math.round(cap*kzFee(sr
   kzSwitch(R.subs.length);return null}
 function kzMove(from,to,amt){const a=kzFirms()[from],b=kzFirms()[to];if(!a||!b||a===b||amt<=0)return'Ungültige Überweisung.';if(a.money<amt)return`${a.firm} hat nicht genug Geld.`;
   a.money-=amt;b.money+=amt;const t=`Konzernüberweisung: ${eur.format(amt)} von ${a.firm} an ${b.firm}.`;a.news.unshift({d:a.day,t});b.news.unshift({d:b.day,t});$('#newsbar').textContent=t;return null}
-function kzAdvance(nd){const act=S;
+function kzAdvance(nd){const act=S,d0=Math.floor(S.day);
   if(R&&R.subs.length){BG=true;for(const f of kzFirms()){if(f===act||f.over)continue;S=f;try{simTo(nd)}catch(e){console.error(e)}
     if(f!==R&&f.money<0&&R.money>0){const need=Math.min(R.money,-f.money+10000);R.money-=need;f.money+=need;f.news.unshift({d:f.day,t:`Die Konzernmutter hat ${eur.format(need)} nachgeschossen.`})}}
     S=act;BG=false}
-  simTo(nd);
+  simTo(nd);for(let d=d0+1;d<=Math.floor(S.day);d++)kzDaily(d);
   if(R&&S!==R&&S.money<0&&R.money>0&&!S.over){const need=Math.min(R.money,-S.money+10000);R.money-=need;S.money+=need;news(`Die Konzernmutter ${R.firm} hat ${eur.format(need)} nachgeschossen.`)}
 }
 function simTo(nd){const before=S.day;S.day=nd;
@@ -3228,21 +3228,103 @@ function kzRender(p){const fs=kzFirms(),lv=kzLevel(),src=S,have=new Set(fs.map(k
   const last=f=>{const h=f.hist||[];return h.length?h[h.length-1]:null},tot=fs.reduce((a,f)=>a+f.money,0),totG=fs.reduce((a,f)=>a+((last(f)||{}).g||0),0),totU=fs.reduce((a,f)=>a+((last(f)||{}).ums||0),0);
   const N=KSTAGE[lv+1],st=kzStage(src),fee=kzFee(src);
   p.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="gh"><b>${esc((R||S).firm)} · ${KSTAGE[lv].n}</b><span class="tag">${have.size} von 7 Zweigen</span></div>
-    <div class="kv" style="margin-top:6px"><span>Geld aller Firmen</span><span>${eur.format(tot)}</span><span>Umsatz letzter Monat</span><span>${eur.format(totU)}</span><span>Gewinn letzter Monat</span><span class="${totG<0?'neg':'pos'}">${eur.format(totG)}</span></div>
+    <div class="kv" style="margin-top:6px"><span>Geld aller Firmen</span><span>${eur.format(tot)}</span><span>Konzernwert</span><span>${eur.format(kzTotal())}</span><span>Umsatz letzter Monat</span><span>${eur.format(totU)}</span><span>Gewinn letzter Monat</span><span class="${totG<0?'neg':'pos'}">${eur.format(totG)}</span></div>
     ${N?`<p class="m" style="margin:8px 0 0">Nächste Konzernstufe: <b>${N.n}</b> ab ${N.z} Zweigen.</p>`:'<p class="m" style="margin:8px 0 0">Alle sieben Zweige unter einem Dach – höchste Konzernstufe.</p>'}</div>
   <div class="split"><div><h2>Deine Firmen</h2><div class="sgrid">${fs.map((f,i)=>{const l=last(f);return`<div class="card${f===S?' hl':''}"><div class="gh"><b>${esc(f.firm)}</b><span class="tag">${i?'Tochter':'Mutter'}</span></div>
-      <div class="kv" style="margin-top:6px"><span>Zweig</span><span>${ZNAME[kzZw(f)]}</span><span>Sitz</span><span>${esc(CITY[f.city].n)}</span><span>Stufe</span><span>${kzStage(f)}</span><span>Geld</span><span class="${f.money<0?'neg':''}">${eur.format(f.money)}</span><span>Gewinn letzter Monat</span><span class="${l&&l.g<0?'neg':''}">${l?eur.format(l.g):'–'}</span>${f.ask&&f.ask.length?`<span>Offene Entscheidungen</span><span class="neg">${f.ask.length}</span>`:''}${f.over?'<span>Status</span><span class="neg">insolvent</span>':''}</div>
-      <div class="btnrow">${f===S?'<span class="tag">du bist hier</span>':`<button class="go" data-kzsw="${i}">Zu dieser Firma wechseln</button>`}</div></div>`}).join('')}</div>
+      <div class="kv" style="margin-top:6px"><span>Zweig</span><span>${ZNAME[kzZw(f)]}</span><span>Sitz</span><span>${esc(CITY[f.city].n)}</span><span>Stufe</span><span>${kzStage(f)}</span><span>Geld</span><span class="${f.money<0?'neg':''}">${eur.format(f.money)}</span><span>Gewinn letzter Monat</span><span class="${l&&l.g<0?'neg':''}">${l?eur.format(l.g):'–'}</span><span>Firmenwert</span><span>${eur.format(kzValue(f))}</span>${f.ask&&f.ask.length?`<span>Offene Entscheidungen</span><span class="neg">${f.ask.length}</span>`:''}${f.over?'<span>Status</span><span class="neg">insolvent</span>':''}</div>
+      <div class="btnrow">${f===S?'<span class="tag">du bist hier</span>':`<button class="go" data-kzsw="${i}">Zu dieser Firma wechseln</button>`}${fs.length>1?`<button data-kzsell="${i}" style="${kzSure===i?'background:var(--bad);color:#fff;border-color:var(--bad)':''}">${kzSure===i?'Wirklich verkaufen?':'Verkaufen …'}</button>`:''}</div>${kzSure===i?`<p class="m" style="margin:6px 0 0;font-size:13px">Ein Käufer zahlt etwa den Firmenwert. ${i===0?'Die erste Tochter wird dann zur neuen Konzernmutter.':'Das Geld geht an die Konzernmutter.'}</p>`:''}</div>`}).join('')}</div>
     ${fs.length>1?`<h2 style="margin-top:18px">Geld verschieben</h2><div class="card"><p class="m">Überweise Geld zwischen deinen Firmen, zum Beispiel um eine junge Tochter durch die Anlaufzeit zu bringen. Gerät eine Tochter ins Minus, springt die Mutter automatisch ein.</p>
       <div class="btnrow"><label>Von <select id="kzf">${fs.map((f,i)=>`<option value="${i}" ${f===S?'selected':''}>${esc(f.firm)} (${eur.format(f.money)})</option>`).join('')}</select></label><label>an <select id="kzt">${fs.map((f,i)=>`<option value="${i}" ${f!==S&&i===(fs[0]===S?1:0)?'selected':''}>${esc(f.firm)}</option>`).join('')}</select></label><label>Betrag <input id="kza" type="number" min="1000" step="1000" value="50000" style="width:130px"></label><button class="go" data-kzmove="1">Überweisen</button></div></div>`:''}
     <h2 style="margin-top:18px">Vorteile im Konzern</h2><div class="card">${KZSYN.map(([a,bs,t])=>{const on=have.has(a)&&bs.some(b=>have.has(b));return`<div style="display:flex;gap:10px;margin:6px 0;opacity:${on?1:.55}"><span style="font-weight:800;color:${on?'var(--good)':'var(--mute)'}">${on?'✓':'○'}</span><span><b>${ZNAME[a]} → ${bs.map(b=>ZNAME[b]).join(', ')}</b><br><span class="m" style="margin:0">${t}</span></span></div>`}).join('')}</div></div>
   <div><h2>Tochterfirma gründen</h2><div class="card">${free.length?`<p class="m">Die Gründung bezahlt die Firma, in der du gerade bist: <b>${esc(src.firm)}</b> (Stufe ${st}). Das Startkapital wandert in die neue Firma, dazu kommen Gründungskosten: ${Math.round(fee*100)} % ${fee>=.25?'(ab Stufe 3 sinkt der Satz auf 12 %, auf der höchsten Stufe auf 5 %)':fee>=.12?'(auf der höchsten Stufe nur 5 %)':''}.</p>
       ${st<2?`<p class="neg" style="font-weight:700">${esc(src.firm)} braucht erst Stufe 2, um eine Tochter zu gründen.</p>`:''}
       <div style="display:grid;gap:8px">${free.map(z=>{const cap=kzCap(z),c=cap+Math.round(cap*fee/1000)*1000;return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px"><span><b>${ZNAME[z]}</b><br><span class="m" style="margin:0;font-size:13px">Startkapital ${eur.format(cap)} · gesamt ${eur.format(c)}</span></span><button data-kzpick="${z}" ${st<2||src.money<c?'disabled':''} class="${kzPick===z?'go':''}">${kzPick===z?'Ausgewählt':'Auswählen'}</button></div>`}).join('')}</div>
-      ${kzPick&&free.includes(kzPick)?`<div class="btnrow" style="margin-top:12px"><label>Name <input id="kzn" value="${esc((R||S).firm.split(' ')[0])} ${ZNAME[kzPick].split(' ')[0].split('/')[0]}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;width:200px"></label><label>Sitz <select id="kzc">${CGRP.map(([gn,ks])=>`<optgroup label="${gn}">${ks.map(k=>`<option value="${k}" ${k===src.city?'selected':''}>${CITY[k].n}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="go" data-kzgo="1">Gründen</button></div>`:''}`:'<p class="m">Du hast in allen sieben Zweigen eine Firma.</p>'}</div></div></div>`}
-let kzPick=null;
+      ${kzPick&&free.includes(kzPick)?`<div class="btnrow" style="margin-top:12px"><label>Name <input id="kzn" value="${esc((R||S).firm.split(' ')[0])} ${ZNAME[kzPick].split(' ')[0].split('/')[0]}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;width:200px"></label><label>Sitz <select id="kzc">${CGRP.map(([gn,ks])=>`<optgroup label="${gn}">${ks.map(k=>`<option value="${k}" ${k===src.city?'selected':''}>${CITY[k].n}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="go" data-kzgo="1">Gründen</button></div>`:''}`:'<p class="m">Du hast in allen sieben Zweigen eine Firma.</p>'}</div>${kzPart3()}</div></div>`}
+let kzPick=null,kzSure=null;
+/* ===== Konzern Teil 3: Firmenwert, Firmenverkauf, Börsengang, Übernahmen ===== */
+const KZRIV=['Nordlicht','Helvetia','Atlas','Vienna','Pacific','Orion','Merkur','Sirius','Kronos','Aurora','Phoenix','Delta'];
+function kzAssets(f){const z=kzZw(f);
+  if(z==='handel'){let v=0;for(const sh of [{stock:f.stock,avg:f.avg,old:f.old||{}},...(f.shops||[])])for(const g in sh.stock)v+=((sh.stock[g]||0)+((sh.old||{})[g]||0))*(sh.avg[g]||0);return v+(f.shops||[]).length*20000}
+  if(z==='logistik')return(f.trucks||[]).filter(t=>t.own==='buy').reduce((a,t)=>a+LT[t.ty].buy*.6*(t.zust||100)/100,0);
+  if(z==='produktion')return(f.lines||[]).reduce((a,l)=>a+(PR[l.p]?PR[l.p].line*.6:50000),0);
+  if(z==='industrie')return(f.sites||[]).reduce((a,x)=>a+ISITE[x.t].cost*.6,0)+(f.plants||[]).length*400000;
+  if(z==='forschung')return(f.pat||[]).reduce((a,p)=>a+FT[p.tech].up*2,0);
+  if(z==='dienst')return(f.clients||[]).filter(c=>c.stamm).length*15000+(f.contracts||[]).reduce((a,c)=>a+c.fee*12,0);
+  return 0}
+function kzValue(f){const h=(f.hist||[]).slice(-6),avg=h.length?h.reduce((a,x)=>a+(x.g||0),0)/h.length:0;
+  const base=kzZw(f)==='bank'?bEquity(f):f.money-(f.loan||0)+kzAssets(f);
+  return Math.max(50000,Math.round((base+Math.max(0,avg)*12*5)*(.85+(f.ruf||40)/300)/1000)*1000)}
+const kzTotal=()=>kzFirms().filter(f=>!f.over).reduce((a,f)=>a+kzValue(f),0);
+const kzMonths=()=>Math.max(...kzFirms().map(f=>(f.hist||[]).length));
+const kzPrice=()=>R&&R.ipo?kzTotal()*R.ipo.sent/R.ipo.shares:0;
+/* Firmenverkauf */
+function kzSell(i){const fs=kzFirms(),f=fs[i];if(!f||fs.length<2)return'Du brauchst mindestens zwei Firmen, um eine zu verkaufen.';
+  const price=Math.round(kzValue(f)*(.92+((f.kid*7+calOf(f.day).mi)%10)/50)/1000)*1000;
+  if(i===0){const nr=R.subs[0];nr.subs=R.subs.slice(1);nr.ipo=R.ipo;nr.targets=R.targets;nr.kzl=R.kzl;nr.act=0;nr.money+=price;R.subs=[];
+    nr.news.unshift({d:nr.day,t:`${R.firm} wurde für ${eur.format(price)} verkauft. ${nr.firm} ist jetzt die Konzernmutter.`});R=nr}
+  else{R.subs.splice(i-1,1);R.money+=price;R.news.unshift({d:R.day,t:`${f.firm} wurde für ${eur.format(price)} verkauft.`})}
+  kzSwitch(0);news(`Verkauft: ${f.firm} (${ZNAME[kzZw(f)]}) für ${eur.format(price)}. Das Geld liegt jetzt bei ${R.firm}.`);return null}
+/* Börse */
+function kzIpo(){if(!R||R.ipo)return;const v=kzTotal();if(v<5000000||kzMonths()<6)return'Für den Börsengang braucht der Konzern einen Wert von 5 Mio. € und mindestens 6 Monate Geschichte.';
+  const cash=Math.round(v*.25*1.05/1000)*1000;R.ipo={shares:1000000,own:.75,sent:1.05,ph:[],q0:calOf(S.day).mi,exp:null,since:Math.floor(S.day)};R.money+=cash;
+  news(`Börsengang! 25 % der Aktien sind verkauft, ${eur.format(cash)} fließen an ${R.firm}. Ab jetzt erwarten die Aktionäre jedes Quartal gute Zahlen.`);return null}
+function kzIpoAct(a){const I=R&&R.ipo;if(!I)return;const cap=kzTotal()*I.sent;
+  if(a==='div'){const d=Math.round(cap*.02/1000)*1000;if(R.money<d)return`${R.firm} hat nicht genug Geld für ${eur.format(d)} Dividende.`;if(I.divQ===calOf(S.day).mi)return'In diesem Monat gab es schon eine Dividende.';
+    R.money-=d*(1-I.own);I.divQ=calOf(S.day).mi;I.sent=Math.min(1.8,I.sent*1.05);news(`Dividende ausgeschüttet: ${eur.format(d)} insgesamt, davon ${eur.format(d*(1-I.own))} an fremde Aktionäre. Der Kurs steigt.`);return null}
+  if(a==='ke'){if(I.own<.62)return'Mehr Aktien darfst du nicht verkaufen, sonst verlierst du die Mehrheit.';const cash=Math.round(cap*.1*.95/1000)*1000;I.own=Math.round((I.own-.1)*100)/100;I.sent*=.97;R.money+=cash;
+    news(`Kapitalerhöhung: 10 % neue Aktien bringen ${eur.format(cash)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}
+  if(a==='rk'){const c=Math.round(cap*.05*1.05/1000)*1000;if(I.own>=.95)return'Du besitzt schon fast alle Aktien.';if(R.money<c)return`Für den Rückkauf braucht ${R.firm} ${eur.format(c)}.`;R.money-=c;I.own=Math.round((I.own+.05)*100)/100;I.sent=Math.min(1.8,I.sent*1.03);news(`Aktienrückkauf: 5 % für ${eur.format(c)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}}
+function kzDaily(d){if(!R)return;const I=R.ipo,c=calOf(d);
+  if(I){I.sent=Math.max(.5,Math.min(1.8,I.sent+(1-I.sent)*.008+(Math.random()-.5)*.018));if(d%2===0){I.ph.push(Math.round(kzPrice()*100)/100);if(I.ph.length>180)I.ph.shift()}
+    if(c.day===1&&c.m%3===0&&c.mi>I.q0){const q=kzFirms().reduce((a,f)=>a+(f.hist||[]).slice(-3).reduce((b,h)=>b+(h.g||0),0),0);
+      if(I.exp===null){I.exp=Math.max(0,q)*1.05;news(`Erste Quartalszahlen an der Börse: Gewinn ${eur.format(q)}. Für das nächste Quartal erwarten die Analysten ${eur.format(I.exp)}.`)}
+      else{const beat=q>=I.exp,f=beat?1.06+Math.random()*.1:.8+Math.random()*.12;I.sent=Math.max(.5,Math.min(1.8,I.sent*f));
+        news(`Quartalszahlen: ${eur.format(q)} Gewinn, erwartet waren ${eur.format(I.exp)}. ${beat?'Die Börse jubelt, der Kurs steigt um '+Math.round((f-1)*100)+' %.':'Enttäuschung – der Kurs fällt um '+Math.round((1-f)*100)+' %.'}`);I.exp=Math.max(q,I.exp*.9)*1.05}}}
+  if(c.day===1&&(kzMonths()>=3)&&(kzStage(R)>=2||R.subs.length)){R.targets=(R.targets||[]).filter(t=>t.exp>=d);if(R.targets.length<3&&Math.random()<.6)kzTarget(d)}
+  if(R.targets)R.targets=R.targets.filter(t=>t.exp>=d)}
+/* Übernahmen */
+function kzTarget(d){const zs=Object.keys(ZNAME),z=pick(zs),ck=pick(CK),sz=Math.max(1,Math.round(kzTotal()/3000000));
+  const price=Math.round((300000+Math.random()*900000)*Math.min(6,sz)*(z==='bank'?3:z==='industrie'?2:1)/10000)*10000;
+  const suf={handel:'Warenhaus',dienst:'Consulting',logistik:'Logistik',produktion:'Werke',industrie:'Rohstoffe',forschung:'Labs',bank:'Privatbank'}[z];
+  (R.targets=R.targets||[]).push({id:Date.now()%1e9+Math.floor(Math.random()*1000),n:pick(KZRIV)+' '+suf,zw:z,city:ck,price,exp:d+25});
+  news(`Übernahmeziel: ${R.targets[R.targets.length-1].n} (${ZNAME[z]}, ${CITY[ck].n}) steht für ${eur.format(price)} zum Verkauf.`)}
+function kzMerge(f,t){const z=kzZw(f),k=Math.max(1,Math.round(t.price/500000)),d=Math.floor(f.day),c=CITY[t.city];
+  const keep=S;S=f;try{
+  if(z==='handel'){hMig(f);let ck=t.city;if(ck===f.city||f.shops.some(x=>x.city===ck))ck=CK.find(x=>x!==f.city&&!f.shops.some(y=>y.city===x));if(ck){const sh={id:f.nextId++,city:ck,miete:CITY[ck].miete,stock:{},avg:{},price:{},acc:{},old:{},sold:{}};for(const g of GK){sh.stock[g]=(G[g].st||1)<=(f.stage||1)?Math.round(G[g].dem*.8):0;sh.avg[g]=G[g].ek;sh.price[g]=G[g].vk;sh.acc[g]=0;sh.old[g]=0}f.shops.push(sh);hNewRiv(f,sh.id);return`eine Filiale in ${CITY[ck].n} mit vollem Lager`}}
+  if(z==='dienst'){dMigBr(f);for(let i=0;i<k*2;i++){const e=dEmp(f,pick(aks(f)),1+Math.floor(Math.random()*3));e.loc=0;f.team.push(e)}const near=CL_CITIES.filter(x=>hav(x[1],c.c)<900);for(let i=0;i<6;i++){const q=near.length?pick(near):[c.n,c.c,c.reg],[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];f.clients.push({id:f.nextId++,n:pre+' '+suf,ind,city:q[0],reg:q[2],c:[q[1][0]+(Math.random()-.5)*.6,q[1][1]+(Math.random()-.5)*.6],ok:1,stamm:i<2})}f.ruf=Math.min(100,f.ruf+4);
+    if(f.team.length>dCap(f))f.big=true;return`${k*2} Leute, 6 Kunden (2 davon Stammkunden) und mehr Ruf`}
+  if(z==='logistik'){for(let i=0;i<k*2;i++)lNewTruck(f,pick(['van','plane','plane','sattel']),'buy');f.ruf=Math.min(100,f.ruf+3);return`${k*2} eigene Fahrzeuge`}
+  if(z==='produktion'){const ps=Object.keys(PR).filter(p=>PR[p].st<=(f.stage||1));pNewLine(f,pick(ps));return'eine Fertigungsstraße'}
+  if(z==='industrie'){for(const tt of Object.keys(ISITE))for(const cd of ISITE[tt].cand)if(!f.sites.some(x=>x.t===tt&&x.reg===cd[0])){iNewSite(f,tt,cd[0],d);return`${ISITE[tt].n} (${REG[cd[0]]?REG[cd[0]][0]:cd[0]}), sofort in Betrieb`}return'Know-how'}
+  if(z==='forschung'){for(let i=0;i<2;i++)f.team.push(fNewRes(f,pick(FFK),2));const tk=FTK.find(x=>FT[x].t===1&&!fHave(f,x)&&!f.proj.some(p=>p.tech===x));if(tk)f.pat.push({id:f.nextId++,tech:tk,since:f.day,lic:[]});f.lab=Math.max(f.lab,f.team.length);return`2 Forscher${tk?' und das Patent „'+FT[tk].n+'“':''}`}
+  if(z==='bank'){const dep=Math.round(t.price*1.5/10000)*10000;f.dep+=dep;f.money+=dep;for(let i=0;i<5;i++){const amt=Math.round(t.price*.3/10000)*10000;f.loans.push({id:f.nextId++,n:pick(CL_PRE)+' '+pick(['Handel','Werke','Logistik']),zw:pick(['handel','produktion','logistik']),city:c.n,c:[c.c[0]+(Math.random()-.5),c.c[1]+(Math.random()-.5)],amt,bal:amt,rate:f.lz+3.5,r:'B',shown:'B',coll:.4,left:48,term:48,since:d})}
+    if(!f.fil.includes(t.city))f.fil.push(t.city);return`eine Filiale in ${c.n}, ${eur.format(dep)} Einlagen und 5 Kredite`}
+  }finally{S=keep}return''}
+function kzBuy(id){const t=(R.targets||[]).find(x=>x.id===id);if(!t)return'Das Angebot gibt es nicht mehr.';const payer=S;if(payer.money<t.price)return`${payer.firm} hat nicht genug Geld (${eur.format(t.price)}).`;
+  payer.money-=t.price;R.targets=R.targets.filter(x=>x!==t);
+  let f=kzFirm(t.zw),neu=false;
+  if(!f){neu=true;f=fresh({player:R.player,firm:t.n,city:t.city,zweig:t.zw});kzRebase(f,Math.floor(payer.day));f.money=Math.min(kzCap(t.zw),Math.round(t.price*.6/1000)*1000)+(f.dep||0);f.kid=Math.max(...kzFirms().map(x=>x.kid||1))+1;f.day=payer.day;f.ruf=Math.min(100,(f.ruf||30)+15);
+    if(f.ask)f.ask=f.ask.filter(a=>!['pstart','istart'].includes(a.t)||true);R.subs.push(f)}
+  const got=kzMerge(f,t);
+  news(neu?`Übernommen: ${t.n} ist jetzt eine Tochter in ${CITY[t.city].n} – mit ${eur.format(f.money-(f.dep||0))} Betriebskapital${got?' und '+got:''}.`:`Übernommen: ${t.n} geht in ${f.firm} auf. Dazu kommen ${got}.`);
+  if(f!==payer)f.news.unshift({d:f.day,t:`${t.n} wurde übernommen und gehört jetzt zu ${f.firm}: ${got}.`});
+  const lv=kzLevel();if(lv>(R.kzl||0)){R.kzl=lv;news(`${R.firm} ist jetzt ein${lv===1?'e':''} ${KSTAGE[lv].n}!`)}
+  if(!R.act&&S!==R)R.act=kzFirms().indexOf(S);return null}
+function kzPart3(){const fs=kzFirms(),I=R&&R.ipo,tot=kzTotal(),ts=(R&&R.targets)||[];
+  const spark=I&&I.ph.length>1?(()=>{const a=I.ph,mn=Math.min(...a),mx=Math.max(...a),w=300,h=60;return`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:70px" aria-label="Kursverlauf"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${a.map((v,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-4-(v-mn)/((mx-mn)||1)*(h-8)).toFixed(1)}`).join(' ')}"/></svg>`})():'';
+  return`<h2 style="margin-top:18px">Börse</h2><div class="card">${!I?`<p class="m">Beim Börsengang verkaufst du 25 % deines Konzerns an Anleger und bekommst dafür viel Kapital. Danach erwarten die Aktionäre jedes Quartal wachsende Gewinne – sonst fällt der Kurs.</p>
+      <div class="kv"><span>Konzernwert heute</span><span>${eur.format(tot)}</span><span>Erlös beim Börsengang</span><span>ca. ${eur.format(tot*.25*1.05)}</span><span>Voraussetzungen</span><span>${tot>=5000000?'✓':'○'} 5 Mio. € Wert · ${kzMonths()>=6?'✓':'○'} 6 Monate</span></div>
+      <div class="btnrow"><button class="go" data-kzipo="1" ${tot<5000000||kzMonths()<6?'disabled':''}>Börsengang starten</button></div>`
+    :`<div class="kv"><span>Aktienkurs</span><span><b>${eur2.format(kzPrice())}</b></span><span>Börsenwert</span><span>${eur.format(tot*I.sent)}</span><span>Dein Anteil</span><span>${Math.round(I.own*100)} % · ${eur.format(tot*I.sent*I.own)}</span><span>Stimmung</span><span class="${I.sent<.9?'neg':I.sent>1.1?'pos':''}">${I.sent<.8?'schlecht':I.sent<.95?'gedrückt':I.sent<1.1?'normal':'euphorisch'}</span><span>Erwartung nächstes Quartal</span><span>${I.exp===null?'erste Zahlen stehen aus':eur.format(I.exp)+' Gewinn'}</span></div>${spark}
+      <div class="btnrow"><button data-kzia="div">Dividende (2 % des Börsenwerts)</button><button data-kzia="ke" ${I.own<.62?'disabled':''}>Kapitalerhöhung (10 % neue Aktien)</button><button data-kzia="rk">Aktienrückkauf (5 %)</button></div>`}</div>
+    <h2 style="margin-top:18px">Übernahmen</h2><div class="card">${ts.length?`<p class="m">Bezahlt wird aus der Firma, in der du gerade bist (${esc(S.firm)}: ${eur.format(S.money)}). Hast du den Zweig schon, wird die Firma eingegliedert, sonst wird sie zur neuen Tochter.</p>${ts.map(t=>{const own=kzFirm(t.zw);return`<div class="pa-row"><div><b>${esc(t.n)}</b><span>${ZNAME[t.zw]} · ${esc(CITY[t.city].n)} · ${own?'wird Teil von '+esc(own.firm):'wird neue Tochter'} · Angebot bis ${dstr(t.exp)}</span></div><button class="go" data-kzbuy="${t.id}" ${S.money<t.price?'disabled':''}>Kaufen · ${eur.format(t.price)}</button></div>`}).join('')}`:'<p class="m">Gerade steht keine passende Firma zum Verkauf. Neue Angebote kommen zu Monatsbeginn.</p>'}</div>`}
+
 function kzClick(b){
   if(b.dataset.kzsw!==undefined){kzSwitch(+b.dataset.kzsw);return true}
+  if(b.dataset.kzsell!==undefined){const i=+b.dataset.kzsell;if(kzSure!==i){kzSure=i;lastSig='';render();return true}kzSure=null;const err=kzSell(i);if(err)note(err);buildNav();setTab('kzn');hud();save(true);return true}
+  if(b.dataset.kzipo){const err=kzIpo();if(err)note(err);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.kzia){const err=kzIpoAct(b.dataset.kzia);if(err)note(err);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.kzbuy){const err=kzBuy(+b.dataset.kzbuy);if(err)note(err);buildNav();setTab(tab);hud();save(true);return true}
   if(b.dataset.kzpick){kzPick=b.dataset.kzpick;lastSig='';render();return true}
   if(b.dataset.kzgo){const name=($('#kzn').value||'').trim().slice(0,40)||'Tochter',ck=$('#kzc').value;const err=kzFound(kzPick,ck,name);if(err)note(err);else kzPick=null;lastSig='';render();hud();save(true);return true}
   if(b.dataset.kzmove){const err=kzMove(+$('#kzf').value,+$('#kzt').value,Math.floor(+$('#kza').value||0));if(err)note(err);lastSig='';render();hud();save(true);return true}
