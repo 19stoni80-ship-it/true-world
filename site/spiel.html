@@ -509,7 +509,7 @@ function mkOrder(s,g,reg,q,to=0){
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs,to};
 }
 const personal=s=>Math.round(7000*CITY[s.city].lohn*(s.itDone?.9:1));
-const fixCost=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.zweig==='industrie'?iFix(s):s.zweig==='forschung'?fFix(s):s.zweig==='bank'?bFix(s):hFix(s);
+const fixCost=s=>(s.kzBer>s.day?.95:1)*fixCost0(s),fixCost0=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.zweig==='industrie'?iFix(s):s.zweig==='forschung'?fFix(s):s.zweig==='bank'?bFix(s):hFix(s);
 const demand=(s,g)=>hDemand(s,g,0);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -738,7 +738,7 @@ function render(){
     const sv=S.svc||[],agency=k=>RIVAL_N[{marketing:1,it:3,beratung:0}[k]];
     const card=(k,t,price,txt,act,ctrl)=>`<div class="card" style="display:flex;flex-direction:column"><div class="gh"><b>${t}</b><span class="tag">${esc(agency(k))}</span></div><p class="m" style="margin:6px 0">${txt}</p><div class="kv" style="margin-top:auto"><span>Preis</span><span>${eur.format(price)}</span></div>${act}${ctrl}</div>`;
     const mk=sv.filter(x=>x.k==='marketing'),bt=sv.find(x=>x.k==='beratung');
-    p.innerHTML=`<p class="m" style="max-width:760px">Auch Händler brauchen Dienstleister. Diese Agenturen arbeiten für Firmen wie deine – genau so eine Agentur kannst du im Zweig Dienstleistungen selbst führen.</p><div class="sgrid">`+
+    p.innerHTML=`${R&&kzAgency()?kzReqBox():''}<p class="m" style="max-width:760px">Auch Händler brauchen Dienstleister. Diese Agenturen arbeiten für Firmen wie deine – genau so eine Agentur kannst du im Zweig Dienstleistungen selbst führen.</p><div class="sgrid">`+
     card('marketing','Werbekampagne',Math.round(6000*(kzHas('dienst')?.6:1)),'Eine Kampagne für eine Ware: 30 % mehr Nachfrage für zwei Monate.',
       mk.length?`<div class="kv" style="margin-top:4px">${mk.map(x=>`<span>${G[x.g].n}</span><span class="pos">läuft bis ${dstr(x.until)}</span>`).join('')}</div>`:'',
       `<div class="btnrow"><select id="svcg" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${hGoods(S).filter(g=>!mk.some(x=>x.g===g)).map(g=>`<option value="${g}">${G[g].n}</option>`).join('')}</select><button data-svc="marketing" ${S.money<6000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
@@ -905,13 +905,13 @@ const dBrCost=(s,k)=>30000+3*CITY[k].miete;
 const offices=s=>[CITY[s.city].c].concat((s.branches||[]).map(b=>CITY[b.city].c));
 function dBrAuto(s){const d=Math.floor(s.day);
   for(const br of s.branches){const L=s.team.find(e=>e.id===br.lead);if(!L||awayOf(L,d))continue;
-    for(const o of [...s.offers]){if(o.kind||o.rush||o.won||o.hours>120)continue;const cl=dCl(o.cl);if(!cl)continue;const no=nearOff(s,cl.c),bc=CITY[br.city].c;if(no[0]!==bc[0]||no[1]!==bc[1])continue;
-      const fr=s.team.filter(e=>(e.loc||0)===br.id&&!awayOf(e,d)&&dKn(e,o.art)&&dLoad(e)===0).sort((a,b)=>b.skill-a.skill);if(!fr.length)continue;
+    const tr=!!L.ldc;for(const o of [...s.offers]){if(o.kind||o.rush||o.won||o.kzr||o.hours>(tr?240:120))continue;const cl=dCl(o.cl);if(!cl)continue;const no=nearOff(s,cl.c),bc=CITY[br.city].c;if(no[0]!==bc[0]||no[1]!==bc[1])continue;
+      const fr=s.team.filter(e=>(e.loc||0)===br.id&&!awayOf(e,d)&&dKn(e,o.art)&&dLoad(e)<=(tr?1:0)).sort((a,b)=>b.skill-a.skill);if(!fr.length)continue;
       const team=[];let per=0;for(const e of fr){team.push(e.id);per+=HPD*(1-shareOf(e))*dP(e,o.art);if(Math.ceil(o.hours/per)<=o.frist-2)break}
       if(Math.ceil(o.hours/per)>o.frist-2)continue;
       s.offers=s.offers.filter(x=>x!==o);s.money-=o.reise;s.mon.cogs+=o.reise;
-      s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:o.hours,q:'s',done:0,honorar:o.honorar,due:d+o.frist,team,start:s.day,onsite:o.reise>0});
-      news(`Niederlassung ${CITY[br.city].n}: ${L.name.split(' ')[0]} hat einen Auftrag angenommen (${ART[o.art].n} für ${cl.n}, ${o.hours} Stunden).`)}}}
+      const hon=Math.round(o.honorar*(tr?1.1:1));s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:o.hours,q:'s',done:0,honorar:hon,due:d+o.frist,team,start:s.day,onsite:o.reise>0});
+      news(`Niederlassung ${CITY[br.city].n}: ${L.name.split(' ')[0]} hat einen Auftrag angenommen (${ART[o.art].n} für ${cl.n}, ${o.hours} Stunden${tr?`, 10 % besser verhandelt: ${eur.format(hon)}`:''}).`)}}}
 const nearOff=(s,c)=>offices(s).reduce((b,o)=>hav(o,c)<hav(b,c)?o:b);
 const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+c.share,0);
 const SKF={1:.82,2:1,3:1.3},SKN={1:'Junior',2:'Fachkraft',3:'Senior'},PROD={1:.8,2:1,3:1.25};
@@ -989,7 +989,8 @@ function dOffer(s,cl,rush,fol){
 }
 function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.until??d+7)>=d);for(const e of s.apps)if(e.until===undefined)e.until=d+7;
   if(s.apps.length<dAppMax(s)&&Math.random()<dAppRate(s)){const e=dNewApp(s);if(e.skill===3)news(`Neue Bewerbung: ${e.name}, Senior im Fachgebiet ${ART[e.art].n}.`)}}
-function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);
+function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S);
+  for(const e of S.team)if(!e.ldc&&dLrn(e).length+1>=4){e.ldc=true;news(`${e.name} beherrscht alle Fachgebiete und hat damit automatisch die Ausbildung zur Niederlassungsleitung.`)}
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
   const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
@@ -1008,14 +1009,14 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);
     let dm=n>=3?-.9:n===2?-.25:n===1?.2:-.35;if(e.sal<dSal(s,e.skill)*.95)dm-=.1;e.mood=Math.max(0,Math.min(100,moodOf(e)+dm));
     if(awayOf(e,d)||!n)continue;
     s.mon.work+=HPD;const H=HPD*Math.max(0,1-shareOf(e));
-    for(const p of ps){if(p.kind==='personal'){if(p.filled<p.pos&&Math.random()<.055*dP(e,p.art)/n){p.filled++;const cl=dCl(p.cl);s.recv.push({id:s.nextId++,amt:p.fee,due:d+14,cl:cl.n});s.mon.ums+=p.fee;news(`Stelle besetzt für ${cl.n}: ${p.filled} von ${p.pos}. Provision ${eur.format(p.fee)}.`)}if(dKn(e,'personal'))e.xp=(e.xp||0)+HPD/n;continue}
+    for(const p of ps){if(p.kind==='personal'){if(p.filled<p.pos&&Math.random()<.055*dP(e,p.art)/n){p.filled++;const cl=dCl(p.cl);s.recv.push({id:s.nextId++,amt:p.fee,due:d+14,cl:cl.n});s.mon.ums+=p.fee;news(`Stelle besetzt für ${cl.n}: ${p.filled} von ${p.pos}. Provision ${eur.format(p.fee)}.`);if(cl.kz&&p.filled>=p.pos)kzReqDone(p.id,s)}if(dKn(e,'personal'))e.xp=(e.xp||0)+HPD/n;continue}
       p.done+=H*dP(e,p.art)/n;if(!p.pitch&&dKn(e,p.art))e.xp=(e.xp||0)+HPD/n}
     if(e.skill<3&&(e.xp||0)>=XPN[e.skill]){e.skill++;e.xp=0;s.ask.push({t:'promo',eid:e.id})}
   }
   for(const e of [...s.team])if(moodOf(e)<20&&!(e.trainUntil>d)&&Math.random()<.015){
     s.team=s.team.filter(x=>x!==e);for(const p of s.projects)p.team=p.team.filter(id=>id!==e.id);
     news(`${e.name} hat frustriert gekündigt. Zu viel Arbeit, zu wenig Anerkennung.`)}
-  for(const e of s.team)if(e.trainUntil&&e.trainUntil<=d){news(`${e.name} ist von der Weiterbildung zurück${e.trainArt?' und kann jetzt auch '+ART[e.trainArt].n:''}.`);if(e.trainArt){e.lr=[...dLrn(e),e.trainArt];delete e.art2;if(dLrn(e).length>=2){e.sal=Math.round(e.sal*1.05/50)*50;news(`${e.name} beherrscht jetzt ${dLrn(e).length+1} Fachgebiete und verdient dafür ${eur.format(e.sal)}.`)}}e.trainUntil=0;e.trainArt=null}
+  for(const e of s.team)if(e.trainUntil&&e.trainUntil<=d){news(`${e.name} ist von der Weiterbildung zurück${e.trainArt?' und kann jetzt auch '+ART[e.trainArt].n:''}.`);if(e.trainLdc){e.ldc=true;e.trainLdc=false;news(`${e.name} hat die Ausbildung zur Niederlassungsleitung abgeschlossen.`)}if(e.trainArt){e.lr=[...dLrn(e),e.trainArt];delete e.art2;if(dLrn(e).length>=2){e.sal=Math.round(e.sal*1.05/50)*50;news(`${e.name} beherrscht jetzt ${dLrn(e).length+1} Fachgebiete und verdient dafür ${eur.format(e.sal)}.`)}}e.trainUntil=0;e.trainArt=null}
   if(!s.tenders)s.tenders=[];
   for(const p of [...s.projects]){
     const cl=dCl(p.cl);
@@ -1033,7 +1034,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);
     if(p.done>=effOf(p)){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
       if(p.onsite){const o=nearOff(s,cl.c),km=hav(o,cl.c);(s.trips=s.trips||[]).push({id:s.nextId++,a:cl.c,b:o,start:s.day,dur:tripDur(km),km})}
-      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;kzPaid(s,cl,amt,p.art);
+      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;kzPaid(s,cl,amt,p.art,p.id);
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
       const Q=DQ[p.q||'s'];s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:Q.ruf+(senior?1:0))));
       s.projects=s.projects.filter(x=>x!==p);
@@ -1167,7 +1168,8 @@ const dLrn=e=>[...new Set([...(e.art2?[e.art2]:[]),...(e.lr||[])])].filter(a=>a!
 const dKn=(e,a)=>e.art===a||dLrn(e).includes(a);
 const dSecF=e=>Math.max(.7,.9-.05*dLrn(e).length);
 const dLearnCost=e=>4000+2000*dLrn(e).length;
-function dP(e,art){return PROD[e.skill]*(e.art===art?1:dKn(e,art)?dSecF(e):.5)*(moodOf(e)<35?.8:1)}
+const dLdBr=(s,loc)=>{if(!loc||!s||!s.branches)return null;const br=s.branches.find(b=>b.id===loc);if(!br||!br.lead)return null;const L=s.team.find(e=>e.id===br.lead);return L&&L.ldc&&!awayOf(L,Math.floor(s.day))?br:null};
+function dP(e,art){return PROD[e.skill]*(e.art===art?1:dKn(e,art)?dSecF(e):.5)*(moodOf(e)<35?.8:1)*(dLdBr(S,e.loc||0)?1.15:1)}
 /* Weltkarte: Konkurrenz, regionale Trends, Reisen */
 const RIVAL_N=['Brightline Consulting','Kobalt Agentur','Weitsicht Partners','Nordstern Digital','Fuchsbau Media','Quadrat Beratung'];
 const TRENDS=[
@@ -1332,7 +1334,7 @@ function renderDienst(p){
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div>
       <div class="card"><div class="gh"><b>Niederlassungen</b><span class="tag">${S.branches.length} von ${dMaxBr(S)}</span></div>
         ${S.branches.map(br=>{const L=S.team.find(e=>e.id===br.lead),here=S.team.filter(e=>(e.loc||0)===br.id),cand=here.filter(e=>e.skill>=2);return`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div class="gh"><b>${esc(CITY[br.city].n)}</b><span class="tag">${here.length} von ${dLocCap(S,br.id)} Plätzen</span></div>
-          <div class="kv" style="margin-top:4px"><span>Miete</span><span>${eur.format(br.rent*(br.big?2.2:1))} / Monat</span><span>Leitung</span><span>${L?esc(L.name)+' (+800 € / Monat)':'keine'}</span></div>
+          <div class="kv" style="margin-top:4px"><span>Miete</span><span>${eur.format(br.rent*(br.big?2.2:1))} / Monat</span><span>Leitung</span><span>${L?esc(L.name)+(L.ldc?' · mit Führungsausbildung':' · ohne Führungsausbildung')+' (+800 € / Monat)':'keine'}</span>${L&&L.ldc?'<span>Effekt</span><span class="pos">+15 % Tempo, größere Aufträge, 10 % mehr Honorar</span>':L?'<span>Tipp</span><span>Mit Führungsausbildung arbeitet die Niederlassung deutlich besser.</span>':''}</div>
           <div class="btnrow"><label style="font-size:13px">Leitung <select data-brlead="${br.id}"><option value="">keine</option>${cand.map(e=>`<option value="${e.id}" ${br.lead===e.id?'selected':''}>${esc(e.name)} · ${SKN[e.skill]}</option>`).join('')}</select></label>${br.big?'':`<button data-brbig="${br.id}" ${S.money<40000?'disabled':''}>Größeres Büro (40.000 €, 10 Plätze)</button>`}</div>
           ${!cand.length?'<p class="m" style="margin:4px 0 0;font-size:13px">Für eine Leitung braucht es hier mindestens eine Fachkraft. Leute versetzt du in ihrer Karte unter „Standort“.</p>':''}</div>`}).join('')}
         ${dMaxBr(S)===0?`<p class="m" style="margin:6px 0 0">Ab der Stufe Beratungshaus kannst du Niederlassungen eröffnen.</p>`:S.branches.length>=dMaxBr(S)?`<p class="m" style="margin:8px 0 0">${lvl(S)<LEVELS.length?`Mit der Stufe ${LEVELS[lvl(S)].n} sind mehr Niederlassungen möglich.`:'Mehr Niederlassungen gibt es nicht.'}</p>`:`<p class="m" style="margin:10px 0 8px">Jede Niederlassung bringt 4 Plätze, Kunden aus der Umgebung und kürzere Reisen. Mit einer Leitung nimmt sie kleine Aufträge aus ihrer Region selbst an, wenn dort passende Leute frei sind.</p>
@@ -3222,7 +3224,7 @@ function kzKonzernOffers(s){if(!R||!R.subs.length||kzZw(s)!=='dienst')return;
   for(const f of kzFirms()){if(f===s||f.over)continue;if(Math.random()>.025)continue;if(s.offers.length>=8)break;
     let cl=s.clients.find(c=>c.kz===f.kid);if(!cl){const c=CITY[f.city];cl={id:s.nextId++,n:f.firm,ind:'Konzern · '+ZNAME[kzZw(f)],city:c.n,reg:c.reg,c:[c.c[0]+.15,c.c[1]+.1],ok:0,stamm:true,kz:f.kid};s.clients.push(cl)}
     dOffer(s,cl)}}
-function kzPaid(s,cl,amt,art){if(!cl||!cl.kz)return;const f=kzFirms().find(x=>x.kid===cl.kz);if(!f)return;
+function kzPaid(s,cl,amt,art,pid){if(!cl||!cl.kz)return;if(pid&&kzReqDone(pid,s))return;const f=kzFirms().find(x=>x.kid===cl.kz);if(!f)return;
   f.money-=amt;f.mon.cogs+=amt;f.ruf=Math.min(100,(f.ruf||0)+3);
   if(kzZw(f)==='handel'&&art==='marketing'){f.svc=f.svc||[];const g=pick(hGoods(f));f.svc.push({k:'marketing',g,until:Math.floor(f.day)+60})}
   f.news.unshift({d:f.day,t:`${s.firm} hat für dich ${ART[art].n} erledigt (${eur.format(amt)}). Das Ansehen steigt.`})}
@@ -3240,11 +3242,45 @@ function kzRender(p){const fs=kzFirms(),lv=kzLevel(),src=S,have=new Set(fs.map(k
     ${fs.length>1?`<h2 style="margin-top:18px">Geld verschieben</h2><div class="card"><p class="m">Überweise Geld zwischen deinen Firmen, zum Beispiel um eine junge Tochter durch die Anlaufzeit zu bringen. Gerät eine Tochter ins Minus, springt die Mutter automatisch ein.</p>
       <div class="btnrow"><label>Von <select id="kzf">${fs.map((f,i)=>`<option value="${i}" ${f===S?'selected':''}>${esc(f.firm)} (${eur.format(f.money)})</option>`).join('')}</select></label><label>an <select id="kzt">${fs.map((f,i)=>`<option value="${i}" ${f!==S&&i===(fs[0]===S?1:0)?'selected':''}>${esc(f.firm)}</option>`).join('')}</select></label><label>Betrag <input id="kza" type="number" min="1000" step="1000" value="50000" style="width:130px"></label><button class="go" data-kzmove="1">Überweisen</button></div></div>`:''}
     <h2 style="margin-top:18px">Vorteile im Konzern</h2><div class="card">${KZSYN.map(([a,bs,t])=>{const on=have.has(a)&&bs.some(b=>have.has(b));return`<div style="display:flex;gap:10px;margin:6px 0;opacity:${on?1:.55}"><span style="font-weight:800;color:${on?'var(--good)':'var(--mute)'}">${on?'✓':'○'}</span><span><b>${ZNAME[a]} → ${bs.map(b=>ZNAME[b]).join(', ')}</b><br><span class="m" style="margin:0">${t}</span></span></div>`}).join('')}</div></div>
-  <div><h2>Tochterfirma gründen</h2><div class="card">${free.length?`<p class="m">Die Gründung bezahlt die Firma, in der du gerade bist: <b>${esc(src.firm)}</b> (Stufe ${st}). Das Startkapital wandert in die neue Firma, dazu kommen Gründungskosten: ${Math.round(fee*100)} % ${fee>=.25?'(ab Stufe 3 sinkt der Satz auf 12 %, auf der höchsten Stufe auf 5 %)':fee>=.12?'(auf der höchsten Stufe nur 5 %)':''}.</p>
+  <div>${kzAgency()?kzReqBox():''}<h2>Tochterfirma gründen</h2><div class="card">${free.length?`<p class="m">Die Gründung bezahlt die Firma, in der du gerade bist: <b>${esc(src.firm)}</b> (Stufe ${st}). Das Startkapital wandert in die neue Firma, dazu kommen Gründungskosten: ${Math.round(fee*100)} % ${fee>=.25?'(ab Stufe 3 sinkt der Satz auf 12 %, auf der höchsten Stufe auf 5 %)':fee>=.12?'(auf der höchsten Stufe nur 5 %)':''}.</p>
       ${st<2?`<p class="neg" style="font-weight:700">${esc(src.firm)} braucht erst Stufe 2, um eine Tochter zu gründen.</p>`:''}
       <div style="display:grid;gap:8px">${free.map(z=>{const cap=kzCap(z),c=cap+Math.round(cap*fee/1000)*1000;return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px"><span><b>${ZNAME[z]}</b><br><span class="m" style="margin:0;font-size:13px">Startkapital ${eur.format(cap)} · gesamt ${eur.format(c)}</span></span><button data-kzpick="${z}" ${st<2||src.money<c?'disabled':''} class="${kzPick===z?'go':''}">${kzPick===z?'Ausgewählt':'Auswählen'}</button></div>`}).join('')}</div>
       ${kzPick&&free.includes(kzPick)?`<div class="btnrow" style="margin-top:12px"><label>Name <input id="kzn" value="${esc((R||S).firm.split(' ')[0])} ${ZNAME[kzPick].split(' ')[0].split('/')[0]}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;width:200px"></label><label>Sitz <select id="kzc">${CGRP.map(([gn,ks])=>`<optgroup label="${gn}">${ks.map(k=>`<option value="${k}" ${k===src.city?'selected':''}>${CITY[k].n}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="go" data-kzgo="1">Gründen</button></div>`:''}`:'<p class="m">Du hast in allen sieben Zweigen eine Firma.</p>'}</div>${kzPart3()}</div></div>`}
 let kzPick=null,kzSure=null;
+/* Konzernaufträge: Schwesterfirmen beauftragen die eigene Agentur */
+const KZREQ={
+  marketing:{n:'Werbekampagne',art:'marketing',h:60,d:'Handel: eine Ware zwei Monate lang 30 % gefragter · andere Zweige: Ansehen +8'},
+  beratung:{n:'Unternehmensberatung',art:'beratung',h:80,d:'Handel: drei Monate 6 % billiger einkaufen · andere Zweige: Ansehen +4 und 5 % weniger Fixkosten für drei Monate'},
+  it:{n:'IT-Projekt',art:'it',h:100,d:'Handel: Kassen- und Lagersoftware, 10 % weniger Personalkosten · andere Zweige: Ansehen +3'},
+  personal:{n:'Personalsuche',art:'personal',h:0,d:'Forschung: eine erfahrene Forscherin oder ein Forscher · Dienstleister sucht für dich'}};
+function kzAgency(){const f=kzFirm('dienst');return f&&f!==S&&!f.over?f:null}
+function kzReqPrice(ag,k,req){const T=KZREQ[k];if(k==='personal')return Math.round((ag.rates.personal||9000)*.8/100)*100;return Math.round(T.h*(ag.rates[T.art]||80)*.8/100)*100}
+function kzReqOpts(req){const z=kzZw(req),o=['marketing','beratung'];if(z==='handel'&&!req.itDone)o.push('it');if(z!=='handel')o.push('it');if(z==='forschung')o.push('personal');return o.filter(k=>k!=='personal'||aks(kzAgency()).includes('personal'))}
+function kzRequest(k,g){const ag=kzAgency(),req=S;if(!ag)return'Im Konzern gibt es keine eigene Dienstleistungsfirma.';
+  R.kzReqs=R.kzReqs||[];if(R.kzReqs.some(r=>r.from===req.kid&&r.k===k&&!r.done))return'Dieser Auftrag läuft schon bei deiner Agentur.';
+  const T=KZREQ[k],price=kzReqPrice(ag,k,req),keep=S;S=ag;
+  try{let cl=ag.clients.find(c=>c.kz===req.kid);if(!cl){const c=CITY[req.city];cl={id:ag.nextId++,n:req.firm,ind:'Konzern · '+ZNAME[kzZw(req)],city:c.n,reg:c.reg,c:[c.c[0]+.15,c.c[1]+.1],ok:0,stamm:true,kz:req.kid};ag.clients.push(cl)}
+    const id=ag.nextId++,need=Math.ceil(Math.max(T.h,40)/HPD);
+    if(k==='personal')ag.offers.push({id,cl:cl.id,art:'personal',kind:'personal',pos:1,fee:price,hours:0,honorar:price,frist:30,exp:Math.floor(ag.day)+21,reise:0,kzr:1});
+    else ag.offers.push({id,cl:cl.id,art:T.art,hours:T.h,honorar:price,frist:Math.ceil(need*1.4)+8,exp:Math.floor(ag.day)+21,reise:0,kzr:1});
+    R.kzReqs.push({id,from:req.kid,to:ag.kid,k,g,price,day:Math.floor(req.day),done:false});
+    ag.news.unshift({d:ag.day,t:`Konzernauftrag von ${req.firm}: ${T.n} für ${eur.format(price)}. Die Anfrage wartet unter Aufträge.`});ag.unread++}
+  finally{S=keep}
+  news(`${T.n} bei ${ag.firm} beauftragt (${eur.format(price)}, bezahlt wird bei Abschluss). Die Wirkung beginnt, sobald die Agentur fertig ist.`);return null}
+function kzReqDone(id,ag){const r=(R&&R.kzReqs||[]).find(x=>x.id===id&&!x.done);if(!r)return false;const f=kzFirms().find(x=>x.kid===r.from);r.done=true;if(!f)return true;
+  const d=Math.floor(f.day),z=kzZw(f);f.money-=r.price;f.mon.cogs+=r.price;let w='';
+  if(r.k==='marketing'){if(z==='handel'){f.svc=f.svc||[];const g=r.g&&G[r.g]?r.g:pick(hGoods(f));f.svc.push({k:'marketing',g,until:d+60});w=`${G[g].n} ist zwei Monate lang 30 % gefragter`}else{f.ruf=Math.min(100,(f.ruf||0)+8);w='das Ansehen steigt um 8'}}
+  if(r.k==='beratung'){if(z==='handel'){f.svc=f.svc||[];f.svc.push({k:'beratung',until:d+90});w='drei Monate lang 6 % billiger einkaufen'}else{f.ruf=Math.min(100,(f.ruf||0)+4);f.kzBer=d+90;w='Ansehen +4 und drei Monate 5 % weniger Fixkosten'}}
+  if(r.k==='it'){if(z==='handel'){f.itDone=true;w='die Personalkosten sinken dauerhaft um 10 %'}else{f.ruf=Math.min(100,(f.ruf||0)+3);w='Ansehen +3'}}
+  if(r.k==='personal'&&z==='forschung'){const keep=S;S=f;try{const e=fNewRes(f,pick(FFK),2);f.team.push(e);f.lab=Math.max(f.lab,f.team.length);w=`${e.name} forscht jetzt bei dir (${FF[e.f].n})`}finally{S=keep}}
+  f.news.unshift({d:f.day,t:`${ag.firm} hat den Konzernauftrag erledigt (${eur.format(r.price)}): ${w}.`});f.unread=(f.unread||0)+1;return true}
+function kzReqBox(){const ag=kzAgency();if(!ag)return'';const rs=(R.kzReqs||[]).filter(r=>r.from===S.kid&&!r.done),opts=kzReqOpts(S),isHd=kzZw(S)==='handel';
+  return`<div class="card pa" style="margin-bottom:16px;border-color:var(--acc)"><div class="gh"><b>Eigene Agentur beauftragen: ${esc(ag.firm)}</b><span class="tag">Konzernpreis −20 %</span></div>
+    <p class="m" style="margin:4px 0 8px;max-width:none">Der Auftrag landet bei deiner Dienstleistungsfirma unter „Aufträge“. Dein Team dort arbeitet ihn ab. Bezahlt wird erst bei Abschluss, und das Geld bleibt im Konzern. Die Wirkung beginnt, wenn die Agentur fertig ist.</p>
+    ${opts.map(k=>{const T=KZREQ[k],run=rs.some(r=>r.k===k);return`<div class="pa-row"><div><b>${T.n}${T.h?` · ${T.h} Stunden`:''}</b><span>${(()=>{const ps=T.d.split(' · ');const m=isHd?ps.find(x=>x.startsWith('Handel:')):ps.find(x=>!x.startsWith('Handel:'));return (m||ps[0]).replace(/^(Handel|andere Zweige|Forschung): /,'')})()} · ${eur.format(kzReqPrice(ag,k,S))}</span></div><div style="display:flex;gap:6px;align-items:center">${k==='marketing'&&isHd&&!run?`<select id="kzrg">${hGoods(S).map(g=>`<option value="${g}">${G[g].n}</option>`).join('')}</select>`:''}<button class="go" data-kzreq="${k}" ${run?'disabled':''}>${run?'läuft':'Beauftragen'}</button></div></div>`}).join('')}
+    ${rs.length?`<p class="m" style="margin:8px 0 0">In Arbeit bei ${esc(ag.firm)}: ${rs.map(r=>KZREQ[r.k].n).join(', ')}.</p>`:''}</div>`}
+
+function kzReqClean(ag){if(!R||!R.kzReqs)return;for(const r of R.kzReqs){if(r.done||r.to!==ag.kid)continue;if(!ag.offers.some(o=>o.id===r.id)&&!ag.projects.some(p=>p.id===r.id)){r.done=true;r.cancel=true;const f=kzFirms().find(x=>x.kid===r.from);if(f)f.news.unshift({d:f.day,t:`${ag.firm} hat den Konzernauftrag „${KZREQ[r.k].n}“ nicht übernommen. Du kannst ihn neu beauftragen.`})}}R.kzReqs=R.kzReqs.filter(r=>!r.done||r.day>Math.floor(ag.day)-120)}
 /* ===== Konzern Teil 3: Firmenwert, Firmenverkauf, Börsengang, Übernahmen ===== */
 const KZRIV=['Nordlicht','Helvetia','Atlas','Vienna','Pacific','Orion','Merkur','Sirius','Kronos','Aurora','Phoenix','Delta'];
 function kzAssets(f){const z=kzZw(f);
@@ -3329,6 +3365,7 @@ function kzClick(b){
   if(b.dataset.kzipo){const err=kzIpo();if(err)note(err);lastSig='';render();hud();save(true);return true}
   if(b.dataset.kzia){const err=kzIpoAct(b.dataset.kzia);if(err)note(err);lastSig='';render();hud();save(true);return true}
   if(b.dataset.kzbuy){const err=kzBuy(+b.dataset.kzbuy);if(err)note(err);buildNav();setTab(tab);hud();save(true);return true}
+  if(b.dataset.kzreq){const err=kzRequest(b.dataset.kzreq,$('#kzrg')?.value);if(err)note(err);lastSig='';render();hud();save(true);return true}
   if(b.dataset.kzpick){kzPick=b.dataset.kzpick;lastSig='';render();return true}
   if(b.dataset.kzgo){const name=($('#kzn').value||'').trim().slice(0,40)||'Tochter',ck=$('#kzc').value;const err=kzFound(kzPick,ck,name);if(err)note(err);else kzPick=null;lastSig='';render();hud();save(true);return true}
   if(b.dataset.kzmove){const err=kzMove(+$('#kzf').value,+$('#kzt').value,Math.floor(+$('#kza').value||0));if(err)note(err);lastSig='';render();hud();save(true);return true}
@@ -3430,6 +3467,7 @@ function paShow(){const e=S.team.find(x=>x.id===paId);if(!e){hideDlg();paId=null
     ${row('Einmaliger Bonus',bon?'diesen Monat schon bekommen':`${eur.format(bonus)} · Zufriedenheit +18`,'bonus',bon?'erledigt':'Auszahlen')}
     ${row('Urlaub',vac?'erst wieder in ein paar Wochen':'7 Tage frei · Zufriedenheit +30 · arbeitet in der Zeit nicht','vac',vac?'gesperrt':'Urlaub geben')}
     <h3 class="pa-h">Weiterbildung</h3>
+    ${e.ldc?`<div class="pa-row"><div><b>Ausbildung zur Niederlassungsleitung ✓</b><span>Als Leitung: Niederlassung +15 % Tempo, nimmt Aufträge bis 240 Stunden selbst an und verhandelt 10 % mehr.</span></div></div>`:e.trainLdc?`<div class="pa-row"><div><b>Ausbildung zur Niederlassungsleitung</b><span>läuft bis ${dstr(e.trainUntil)}</span></div></div>`:row('Ausbildung zur Niederlassungsleitung',`16.000 € · 14 Tage weg · wer alle Fächer beherrscht, bekommt sie automatisch`,'ldc','Anmelden')}
     ${row(`Aufbaukurs ${ART[e.art].n}`,'3.000 € · 5 Tage weg · +200 Stunden Erfahrung','xp','Schicken')}
     ${learn.map(a=>row(`${ART[a].n} lernen`,`${eur.format(dLearnCost(e))} · 10 Tage weg · danach ${Math.round(Math.max(.7,.9-.05*(dLrn(e).length+1))*100)} % Tempo in gelernten Fächern${dLrn(e).length?' · +5 % Gehalt':''}`,'learn:'+a,'Schicken')).join('')}
     ${brs.length?`<h3 class="pa-h">Standort</h3><div class="pa-row"><div><b>Versetzen</b><span>Nach dem Umzug arbeitet ${esc(e.name.split(' ')[0])} für die Kunden dieses Standorts.</span></div><div style="display:flex;gap:6px"><select id="pa-loc">${[0,...brs.map(b=>b.id)].map(l=>`<option value="${l}" ${l===loc?'selected':''} ${l!==loc&&dLocFree(S,l)<=0?'disabled':''}>${esc(dLocN(S,l))}${l!==loc&&dLocFree(S,l)<=0?' (voll)':''}</option>`).join('')}</select><button data-pa="move">Versetzen</button></div></div>
@@ -3439,7 +3477,7 @@ function paShow(){const e=S.team.find(x=>x.id===paId);if(!e){hideDlg();paId=null
     <div class="pa-row"><div><b>Kündigen</b><span>Abfindung: ein Monatsgehalt (${eur.format(e.sal)}). Laufende Aufträge verlieren die Person.</span></div><button data-pa="fire" style="${paSure?'background:var(--bad);color:#fff;border-color:var(--bad)':''}">${paSure?'Wirklich kündigen':'Kündigen …'}</button></div>
     <div class="act"><button class="go" data-pa="close">Schließen</button></div></div>`,true);
   for(const b of dlgBox.querySelectorAll('[data-pa]')){const a=b.dataset.pa;if(['r5','r10'].includes(a)&&raised||a==='bonus'&&bon||a==='vac'&&vac)b.disabled=true;
-    if(a==='bonus'&&S.money<bonus||a==='xp'&&(S.money<3000||aw)||a.startsWith('learn:')&&(S.money<dLearnCost(S.team.find(x=>x.id===paId))||aw)||a==='vac'&&aw)b.disabled=true}
+    if(a==='bonus'&&S.money<bonus||a==='ldc'&&(S.money<16000||aw)||a==='xp'&&(S.money<3000||aw)||a.startsWith('learn:')&&(S.money<dLearnCost(S.team.find(x=>x.id===paId))||aw)||a==='vac'&&aw)b.disabled=true}
 }
 function paAct(a){const e=S.team.find(x=>x.id===paId);if(!e)return;const d=Math.floor(S.day),mi=calOf(S.day).mi;
   if(a==='close'){hideDlg();paId=null;return}
@@ -3447,6 +3485,7 @@ function paAct(a){const e=S.team.find(x=>x.id===paId);if(!e)return;const d=Math.
   if(a==='r5'||a==='r10'){const f=a==='r5'?1.05:1.1;e.sal=Math.round(e.sal*f/50)*50;e.raiseM=mi;e.mood=Math.min(100,moodOf(e)+(a==='r5'?12:25));if(a==='r10')e.loyal=d+180;news(`${e.name} bekommt mehr Gehalt: ${eur.format(e.sal)} im Monat.`)}
   if(a==='bonus'){const c=Math.round(e.sal*.5/50)*50;if(S.money<c)return;S.money-=c;S.mon.cogs+=c;e.bonusM=mi;e.mood=Math.min(100,moodOf(e)+18);news(`${e.name} bekommt einen Bonus von ${eur.format(c)}.`)}
   if(a==='vac'){e.busyUntil=d+7;e.vacUntil=d+7;e.vacM=mi;e.mood=Math.min(100,moodOf(e)+30);news(`${e.name} ist eine Woche im Urlaub.`)}
+  if(a==='ldc'){if(S.money<16000||e.ldc)return;S.money-=16000;S.mon.cogs+=16000;e.trainUntil=d+14;e.trainLdc=true;e.mood=Math.min(100,moodOf(e)+8);news(`${e.name} macht 14 Tage lang die Ausbildung zur Niederlassungsleitung.`)}
   if(a==='xp'){if(S.money<3000)return;S.money-=3000;S.mon.cogs+=3000;e.trainUntil=d+5;e.xp=(e.xp||0)+200;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} ist 5 Tage auf einem Aufbaukurs.`)}
   if(a.startsWith('learn:')){const k=a.split(':')[1],c=dLearnCost(e);if(S.money<c)return;S.money-=c;S.mon.cogs+=c;e.trainUntil=d+10;e.trainArt=k;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} lernt 10 Tage lang ${ART[k].n}.`)}
   if(a==='move'){const l=+$('#pa-loc').value;if(l!==(e.loc||0)&&dLocFree(S,l)>0){e.loc=l;for(const br of S.branches||[])if(br.lead===e.id&&br.id!==l)br.lead=null;news(`${e.name} arbeitet jetzt in ${dLocN(S,l)}.`)}}
