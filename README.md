@@ -26,6 +26,8 @@ Forschung & Entwicklung: Labor mit Forscherteam (Forschungsbaum mit vier Fachgeb
 Wettlauf mit der Konkurrenz, Patente, Lizenzverhandlungen, Fördergeld und Förderprogramme, Patentverletzungen).
 Finanzen/Bank: Bank mit Filialen weltweit (Kreditanträge mit Bonitätsprüfung, Zinsen festlegen, Sparzins und Einlagen,
 Leitzins und Zinswende, Kreditausfälle, Eigenkapitalquote, Anleihen, Aktienfonds, Beteiligungen, Finanzkrisen).
+Zahlungsmoral in allen Zweigen: Kunden, die eine Rechnung nicht bezahlen, müssen beim nächsten Auftrag die offene Rechnung
+sofort begleichen und die nächsten 5 Aufträge im Voraus bezahlen (Bank: Ausfall wird einbehalten, Zinsen im Voraus).
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 

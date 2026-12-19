@@ -755,7 +755,7 @@ function render(){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     const h=S.hist.slice(-12),mx=Math.max(1,...h.map(x=>Math.abs(x.g)));
     p.innerHTML=`<div class="cols"><div><h2>Laufender Monat</h2><div class="card"><div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>${isD()?'Reisekosten':isL()?'Fahrtkosten (Diesel, Maut, Schiff, Werkstatt)':isP()?'Material, Energie, Fracht, Reparaturen':isI()?'Förderung, Energie, Abgaben, Strafen':isF()?'Sachkosten, Patente, Prozesse':isB()?'Einlagenzinsen und Kreditausfälle':'Wareneinsatz (verkaufte Ware)'}</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten (am Monatsende)</span><span>−${eur.format(fc)}</span><span>Zinsen</span><span>−${eur.format(int)}</span><span class="t">Gewinn vor Steuern (Prognose)</span><span class="t ${pr<0?'neg':'pos'}">${eur.format(pr)}</span></div></div>
-    <h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
+    ${vkBox(S)}<h2 style="margin-top:18px">Gewinn der letzten Monate</h2>${h.length?`<div class="card"><div class="chart" role="img" aria-label="Gewinn je Monat">${h.map(x=>`<div style="height:100%" title="${MON[x.m%12]}: ${eur.format(x.g)}"><i style="bottom:0;height:${Math.abs(x.g)/mx*100}%;background:${x.g<0?'var(--bad)':'var(--good)'}"></i></div>`).join('')}</div>
     <div class="kv">${h.slice().reverse().map(x=>`<span>${MON[x.m%12]} ${2027+Math.floor(x.m/12)}</span><span class="${x.g<0?'neg':'pos'}">${eur.format(x.g)}</span>`).join('')}</div></div>`:'<p class="m">Die erste Monatsabrechnung kommt am Monatsende.</p>'}</div>
     <div>${isB()?'':`<h2>Bank</h2>`}<div class="card" ${isB()?'style="display:none"':''}><div class="kv"><span>Kredit</span><span>${eur.format(S.loan)}</span><span>Zinsen</span><span>6 % pro Jahr</span><span>Kreditrahmen</span><span>${eur.format(bankOf(S).max)}</span><span>Dispo bei Minus</span><span>12 % pro Jahr, Grenze −${eur.format(bankOf(S).dispo)}</span></div>
     <div class="btnrow"><button id="loanUp" ${S.loan+bankOf(S).step>bankOf(S).max?'disabled':''}>Kredit +${eur.format(bankOf(S).step)}</button><button id="loanDn" ${S.loan<=0||S.money<bankOf(S).step/2?'disabled':''}>${eur.format(Math.min(S.loan,bankOf(S).step/2))} tilgen</button></div></div>
@@ -1010,7 +1010,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S)
     let dm=n>=3?-.9:n===2?-.25:n===1?.2:-.35;if(e.sal<dSal(s,e.skill)*.95)dm-=.1;e.mood=Math.max(0,Math.min(100,moodOf(e)+dm));
     if(awayOf(e,d)||!n)continue;
     s.mon.work+=HPD;const H=HPD*Math.max(0,1-shareOf(e));
-    for(const p of ps){if(p.kind==='personal'){if(p.filled<p.pos&&Math.random()<.055*dP(e,p.art)/n){p.filled++;const cl=dCl(p.cl);s.recv.push({id:s.nextId++,amt:p.fee,due:d+14,cl:cl.n});s.mon.ums+=p.fee;news(`Stelle besetzt für ${cl.n}: ${p.filled} von ${p.pos}. Provision ${eur.format(p.fee)}.`);if(cl.kz&&p.filled>=p.pos)kzReqDone(p.id,s)}if(dKn(e,'personal'))e.xp=(e.xp||0)+HPD/n;continue}
+    for(const p of ps){if(p.kind==='personal'){if(p.filled<p.pos&&Math.random()<.055*dP(e,p.art)/n){p.filled++;const cl=dCl(p.cl);if(p.pre==null)s.recv.push({id:s.nextId++,amt:p.fee,due:d+14,cl:cl.n,kz:!!cl.kz});s.mon.ums+=p.fee;news(`Stelle besetzt für ${cl.n}: ${p.filled} von ${p.pos}. Provision ${eur.format(p.fee)}.`);if(cl.kz&&p.filled>=p.pos)kzReqDone(p.id,s)}if(dKn(e,'personal'))e.xp=(e.xp||0)+HPD/n;continue}
       p.done+=H*dP(e,p.art)/n;if(!p.pitch&&dKn(e,p.art))e.xp=(e.xp||0)+HPD/n}
     if(e.skill<3&&(e.xp||0)>=XPN[e.skill]){e.skill++;e.xp=0;s.ask.push({t:'promo',eid:e.id})}
   }
@@ -1024,7 +1024,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S)
     if(p.kind==='personal'){
       if(p.filled>=p.pos){s.projects=s.projects.filter(x=>x!==p);s.ruf=Math.min(100,s.ruf+3);cl.ok+=1;news(`${cl.n}: Alle ${p.pos} Stellen besetzt. Der Kunde ist sehr zufrieden.`);
         if(cl.ok>=2&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und schickt öfter Aufträge.`)}}
-      else if(d>p.due){s.projects=s.projects.filter(x=>x!==p);s.ruf=Math.max(0,Math.min(100,s.ruf+(p.filled?1:-3)));news(`${cl.n}: Frist für die Personalsuche vorbei, ${p.filled} von ${p.pos} Stellen besetzt.`)}
+      else if(d>p.due){s.projects=s.projects.filter(x=>x!==p);s.ruf=Math.max(0,Math.min(100,s.ruf+(p.filled?1:-3)));const rf=p.pre!=null?(p.pos-p.filled)*p.fee:0;if(rf>0)s.money-=rf;news(`${cl.n}: Frist für die Personalsuche vorbei, ${p.filled} von ${p.pos} Stellen besetzt.${rf>0?` ${eur.format(rf)} Vorauskasse gehen zurück an den Kunden.`:''}`)}
       continue}
     if(p.pitch){const t=s.tenders.find(x=>x.id===p.pitch);
       if(p.done>=16){s.projects=s.projects.filter(x=>x!==p);if(!t)continue;s.tenders=s.tenders.filter(x=>x!==t);
@@ -1035,25 +1035,25 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S)
     if(p.done>=effOf(p)){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
       if(p.onsite){const o=nearOff(s,cl.c),km=hav(o,cl.c);(s.trips=s.trips||[]).push({id:s.nextId++,a:cl.c,b:o,start:s.day,dur:tripDur(km),km})}
-      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;kzPaid(s,cl,amt,p.art,p.id);
+      if(p.pre!=null){if(p.pre>amt)s.money-=p.pre-amt}else s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n,kz:!!cl.kz});s.mon.ums+=amt;kzPaid(s,cl,amt,p.art,p.id);
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
       const Q=DQ[p.q||'s'];s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:Q.ruf+(senior?1:0))));
       s.projects=s.projects.filter(x=>x!==p);
       if(late)news(`${cl.n}: ${ART[p.art].n}-Auftrag verspätet abgeschlossen. 20 % Abzug, der Ruf leidet.`);
-      else{cl.ok+=Q.ok;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${eur.format(amt)} werden in 14 Tagen bezahlt.`);
+      else{cl.ok+=Q.ok;news(`${cl.n}: ${ART[p.art].n}-Auftrag pünktlich abgeschlossen. ${p.pre!=null?`${eur.format(amt)} waren schon im Voraus bezahlt.`:`${eur.format(amt)} werden in 14 Tagen bezahlt.`}`);
         dStory(s,cl,p,d);
         if(p.q==='g'&&Math.random()<.3){dOffer(s,cl);news(`${cl.n} ist von der gründlichen Arbeit begeistert und hat gleich einen Folgeauftrag.`)}
         if(cl.ok>=2&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und schickt öfter Aufträge.`);
           if(!s.goal5&&s.clients.filter(c=>c.stamm).length>=5){s.goal5=true;news('Ziel erreicht: 5 Stammkunden! Deine Agentur hat sich einen Namen gemacht.')}}}
     }else if(d>p.due+Math.max(10,Math.ceil(p.hours/HPD))){
       s.ruf=Math.max(0,s.ruf-6);s.projects=s.projects.filter(x=>x!==p);
-      news(`${cl.n} hat den ${ART[p.art].n}-Auftrag entzogen, weil er viel zu spät dran war. Kein Honorar, der Ruf sinkt deutlich.`);
+      if(p.pre)s.money-=p.pre;news(`${cl.n} hat den ${ART[p.art].n}-Auftrag entzogen, weil er viel zu spät dran war. Kein Honorar${p.pre?`, die Vorauskasse (${eur.format(p.pre)}) geht zurück`:''}, der Ruf sinkt deutlich.`);
     }
   }
   for(const r of s.recv.filter(r=>r.due<=d&&!r.hold)){
     if(!r.id)r.id=s.nextId++;
-    if(r.dunned){s.recv=s.recv.filter(x=>x!==r);if(Math.random()<.8){s.money+=r.amt;news(`${r.cl} hat nach der Mahnung bezahlt: ${eur.format(r.amt)}.`)}else news(`${r.cl} zahlt auch nach der Mahnung nicht. ${eur.format(r.amt)} sind verloren.`);continue}
-    if(Math.random()<.07){r.hold=true;s.ask.push({t:'pay',rid:r.id});continue}
+    if(r.dunned){s.recv=s.recv.filter(x=>x!==r);if(Math.random()<.8){s.money+=r.amt;news(`${r.cl} hat nach der Mahnung bezahlt: ${eur.format(r.amt)}.`)}else vkMark(s,r.cl,r.amt,`zahlt auch nach der Mahnung nicht (${eur.format(r.amt)})`);continue}
+    if(!r.kz&&Math.random()<.07){r.hold=true;s.ask.push({t:'pay',rid:r.id});continue}
     s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r);
   }
 }
@@ -1085,6 +1085,31 @@ function dEvents(d){
     s.ruf=Math.min(100,s.ruf+3);news(`${fan.n} empfiehlt dich weiter: Der Ruf steigt, und ${neu.n} meldet sich mit einer Anfrage.`);dOffer(s,neu);
   }
 }
+// ---- Zahlungsmoral (alle Zweige): wer nicht zahlt, zahlt künftig im Voraus ----
+const VKN=5;
+function vkOf(s,n){const x=s&&s.vk&&s.vk[n];return x&&(x.amt>0||x.left>0)?x:null}
+function vkMark(s,n,amt,why,full){const m=s.vk||(s.vk={}),x=m[n]||(m[n]={amt:0,left:0});amt=Math.max(0,Math.round(amt||0));x.amt+=amt;x.left=VKN;x.since=Math.floor(s.day);
+  if(full){news(full);return}
+  news(`${n} ${why||`hat ${eur.format(amt)} nicht bezahlt`}. Ab jetzt gilt Vorauskasse: ${x.amt?`Die offene Rechnung über ${eur.format(x.amt)} kommt auf den nächsten Auftrag drauf und ist sofort fällig, die`:'Die'} nächsten ${VKN} Aufträge zahlt ${n} im Voraus.`)}
+function vkPay(s,n,amt,cnt=true){const x=vkOf(s,n);if(!x)return null;let t='';amt=Math.max(0,Math.round(amt||0));
+  if(x.amt>0){s.money+=x.amt;t=`die offene Rechnung über ${eur.format(x.amt)}`;x.amt=0}
+  s.money+=amt;if(cnt)x.left=Math.max(0,x.left-1);
+  const what=[t,amt?`${eur.format(amt)} Vorauskasse für den neuen Auftrag`:''].filter(Boolean).join(' und ');
+  news(`${n}${what?` hat ${what} bezahlt.`:': Auftrag gegen Vorauskasse.'}${x.left?` Noch ${x.left} ${x.left===1?'Auftrag':'Aufträge'} gegen Vorauskasse.`:' Damit ist die Vorauskasse erledigt, ab jetzt gilt wieder das normale Zahlungsziel.'}`);
+  if(!x.left&&!x.amt)delete s.vk[n];return amt}
+function vkBack(s,p){const k=Object.keys(s.vk||{}).filter(n=>vkOf(s,n));return k.length&&Math.random()<p?pick(k):null}
+function vkTag(s,n){const x=vkOf(s,n);return x?` <span class="tag" style="background:var(--bad);color:#fff">Vorauskasse${x.amt?' + offene Rechnung':''}</span>`:''}
+function vkNote(s,n,amt,unit){const x=vkOf(s,n);if(!x)return'';const pr=[x.amt?`offene Rechnung ${eur.format(x.amt)}`:'',amt?`${unit||'dieser Auftrag'} im Voraus ${eur.format(amt)}`:''].filter(Boolean);
+  return`<div class="neg" style="font-size:13px;margin-top:4px;font-weight:600">${esc(n)} hat eine Rechnung nicht bezahlt. ${pr.length?`Beim Annehmen sofort fällig: ${pr.join(' + ')}${pr.length>1?` = ${eur.format(x.amt+amt)}`:''}.`:'Der Auftrag läuft über Vorauskasse.'} Vorauskasse noch für ${x.left} ${x.left===1?'Auftrag':'Aufträge'}.</div>`}
+function vkShort(s,n,amt){const x=vkOf(s,n);if(!x)return'';return`<br><small class="neg"><b>Vorauskasse</b>: sofort ${eur.format(x.amt+(amt||0))}${x.amt?` (inkl. offene Rechnung ${eur.format(x.amt)})`:''} · noch ${x.left} ×</small>`}
+function vkCollect(s,d){for(const r of s.recv.filter(r=>r.due<=d)){
+    if(r.dunned){s.recv=s.recv.filter(x=>x!==r);if(Math.random()<.75){s.money+=r.amt;news(`${r.cl} hat nach der Mahnung bezahlt: ${eur.format(r.amt)}.`)}else vkMark(s,r.cl,r.amt,`zahlt auch nach der Mahnung nicht (${eur.format(r.amt)})`);continue}
+    if(!r.kz&&Math.random()<.05){r.dunned=true;r.due=d+14;news(`${r.cl} hat die Rechnung über ${eur.format(r.amt)} nicht bezahlt. Die Mahnung ist raus, neue Frist ${dstr(d+14)}.`);continue}
+    s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}}
+function vkBox(s){const k=Object.entries(s.vk||{}).filter(([n])=>vkOf(s,n));if(!k.length)return'';
+  return`<div class="card pa" style="margin-top:14px"><div class="gh"><b>Kunden mit Vorauskasse</b><span class="tag" style="background:var(--bad);color:#fff">${k.length}</span></div><p class="m" style="margin:4px 0 8px">Diese Kunden haben eine Rechnung nicht bezahlt. Beim nächsten Auftrag zahlen sie die offene Rechnung sofort, danach ${VKN} Aufträge im Voraus.</p>
+    <div class="kv">${k.map(([n,x])=>`<span>${esc(n)}</span><span>${x.amt?`offen ${eur.format(x.amt)} · `:''}noch ${x.left} × Vorauskasse</span>`).join('')}</div></div>`}
+
 function dAskNext(){
   if(!(isD()||isL()||isP()||isI()||isF()||isB()||isH())||!S.ask||!S.ask.length||S.over)return;
   if($('#dlg').style.display==='grid'||$('#setup').style.display==='grid')return;
@@ -1152,9 +1177,9 @@ function dAskNext(){
   }else if(a.t==='pay'){
     const r=S.recv.find(x=>x.id===a.rid);if(!r){S.ask.shift();return}
     html=`<h2>${esc(r.cl)} zahlt nicht</h2><p class="sub">Die Rechnung über <b>${eur.format(r.amt)}</b> ist fällig, aber kein Geld ist eingegangen.</p>`+
-      btns([['dun','Mahnung schicken','in 14 Tagen zahlen die meisten Kunden doch noch · manche nie',true],['ink','Inkassobüro beauftragen',`sofort ${eur.format(Math.round(r.amt*.75))} (75 %) · der Kunde ist verärgert`]]);
+      btns([['dun','Mahnung schicken','in 14 Tagen zahlen die meisten Kunden doch noch · wer nie zahlt, muss die Rechnung beim nächsten Auftrag sofort begleichen und 5 Aufträge im Voraus zahlen',true],['ink','Inkassobüro beauftragen',`sofort ${eur.format(Math.round(r.amt*.75))} (75 %) · der Kunde ist verärgert und zahlt die nächsten 5 Aufträge im Voraus`]]);
     act={dun:()=>{r.due=d+14;r.dunned=true;r.hold=false;news(`Mahnung an ${r.cl} verschickt.`)},
-      ink:()=>{S.money+=Math.round(r.amt*.75);S.recv=S.recv.filter(x=>x!==r);const c=S.clients.find(x=>x.n===r.cl);if(c){c.ok=Math.max(0,c.ok-1)}news(`Inkasso: ${eur.format(Math.round(r.amt*.75))} von ${r.cl} eingegangen.`)}};
+      ink:()=>{S.money+=Math.round(r.amt*.75);S.recv=S.recv.filter(x=>x!==r);const c=S.clients.find(x=>x.n===r.cl);if(c){c.ok=Math.max(0,c.ok-1)}news(`Inkasso: ${eur.format(Math.round(r.amt*.75))} von ${r.cl} eingegangen.`);vkMark(S,r.cl,0,'musste über das Inkassobüro eingetrieben werden')}};
   }else{S.ask.shift();return}
   dPrev=speed;speed=0;syncSpeed();
   showDlg(html);
@@ -1349,8 +1374,8 @@ function renderDienst(p){
     <h2 ${tend?'style="margin-top:20px"':''}>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
     `<div class="fbar"><span class="m">Fachgebiet</span>${['alle',...aks(S)].map(k=>{const n=k==='alle'?S.offers.length:S.offers.filter(o=>o.art===k).length;return`<button class="chip${dFilt===k?' on':''}" data-dfilt="${k}">${k==='alle'?'Alle':ART[k].n} (${n})</button>`}).join('')}</div>`+
     (S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).length?S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id,neg=dNeg===o.id;
-      return`<div class="card${hlCl===cl.id||acc||neg?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}${o.won?' <span class="tag" style="background:#123540;color:#fff">Pitch gewonnen</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
-      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>${o.fol?`<div style="font-size:13px;margin-top:2px"><b>Folgeauftrag:</b> ${esc(o.fol)}</div>`:''}${(()=>{const[t,c]=ecoTxt(ecoCl(S,cl));return t==='stabil'?'':`<div class="${c}" style="font-size:13px;margin-top:2px">Branche ${ZW[zwOf(cl)]} in ${t==='Krise'?'der Krise':'Aufschwung'}</div>`})()}
+      return`<div class="card${hlCl===cl.id||acc||neg?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${vkTag(S,cl.n)}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}${o.won?' <span class="tag" style="background:#123540;color:#fff">Pitch gewonnen</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
+      <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>${o.fol?`<div style="font-size:13px;margin-top:2px"><b>Folgeauftrag:</b> ${esc(o.fol)}</div>`:''}${vkNote(S,cl.n,o.kind==='personal'?o.pos*o.fee:o.kind==='wartung'?0:o.honorar,o.kind==='personal'?'alle Provisionen':'')}${(()=>{const[t,c]=ecoTxt(ecoCl(S,cl));return t==='stabil'?'':`<div class="${c}" style="font-size:13px;margin-top:2px">Branche ${ZW[zwOf(cl)]} in ${t==='Krise'?'der Krise':'Aufschwung'}</div>`})()}
       <div class="kv" style="margin-top:6px">${o.kind==='personal'?`<span>Offene Stellen</span><span>${o.pos}</span><span>Provision je Vermittlung</span><span>${eur.format(o.fee)}</span><span>Zeit für die Suche</span><span>${o.frist} Tage</span>`:o.kind==='wartung'?`<span>Monatliche Pauschale</span><span>${eur.format(o.fee)}</span><span>Aufwand</span><span>25 % einer IT-Kraft, dauerhaft</span><span>Laufzeit</span><span>bis zur Kündigung</span>`:`<span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span>`}</div>
       ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">${o.kind==='wartung'?'Wer betreut den Vertrag? (die erste Auswahl zählt)':o.kind==='personal'?'Wer sucht die Leute?':'Wer arbeitet daran?'}</div>${picks(o.art)}
         ${o.kind?'':`<div style="margin-top:10px;font-weight:700;font-size:14px">Wie gründlich?</div><div class="goods" style="margin:6px 0 0">${Object.entries(DQ).map(([k,q])=>`<button data-qual="${k}" aria-pressed="${dQual===k}">${q.n}</button>`).join('')}</div>
@@ -1427,12 +1452,12 @@ function dClick(b){
     news(`Pitch für ${dCl(t.cl).n} gestartet. Abgabe bis ${dstr(t.exp)}.`);dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();save(true);return true}
   if(b.dataset.decline){S.offers=S.offers.filter(o=>o.id!==+b.dataset.decline);lastSig='';render();drawMarks();return true}
   if(b.dataset.confirm){const o=S.offers.find(x=>x.id===+b.dataset.confirm);if(!o||!dSel.size)return true;
-    if(o.kind==='wartung'){S.offers=S.offers.filter(x=>x!==o);(S.contracts=S.contracts||[]).push({id:o.id,cl:o.cl,fee:o.fee,emp:[...dSel][0],share:.25,since:Math.floor(S.day)});
+    if(o.kind==='wartung'){S.offers=S.offers.filter(x=>x!==o);vkPay(S,dCl(o.cl).n,0);(S.contracts=S.contracts||[]).push({id:o.id,cl:o.cl,fee:o.fee,emp:[...dSel][0],share:.25,since:Math.floor(S.day)});
       news(`Wartungsvertrag mit ${dCl(o.cl).n}: ${eur.format(o.fee)} jeden Monat.`);dAcc=null;dSel.clear();lastSig='';render();drawMarks();save(true);return true}
-    if(o.kind==='personal'){S.offers=S.offers.filter(x=>x!==o);S.projects.push({id:o.id,cl:o.cl,art:'personal',kind:'personal',pos:o.pos,filled:0,fee:o.fee,hours:0,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel]});
+    if(o.kind==='personal'){S.offers=S.offers.filter(x=>x!==o);const pre=vkPay(S,dCl(o.cl).n,o.pos*o.fee);S.projects.push({id:o.id,cl:o.cl,art:'personal',kind:'personal',pos:o.pos,filled:0,fee:o.fee,hours:0,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel],pre});
       news(`Personalsuche für ${dCl(o.cl).n} gestartet: ${o.pos} ${o.pos===1?'Stelle':'Stellen'}.`);dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();save(true);return true}
-    S.offers=S.offers.filter(x=>x!==o);S.money-=o.reise;S.mon.cogs+=o.reise;
-    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:Math.round(o.hours*DQ[dQual].f),q:dQual,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel],start:S.day,onsite:o.reise>0});
+    S.offers=S.offers.filter(x=>x!==o);S.money-=o.reise;S.mon.cogs+=o.reise;const pre=vkPay(S,dCl(o.cl).n,o.honorar);
+    S.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:Math.round(o.hours*DQ[dQual].f),q:dQual,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel],start:S.day,onsite:o.reise>0,pre});
     news(`Auftrag angenommen: ${ART[o.art].n} für ${dCl(o.cl).n}, ${o.hours} Stunden, Frist ${dstr(Math.floor(S.day)+o.frist)}.`);
     dAcc=null;dSel.clear();dQual='s';lastSig='';render();drawRoutes();drawMarks();hud();save(true);return true}
   if(b.dataset.rate){const a=b.dataset.rate;S.rates[a]=Math.max(20,S.rates[a]+ +b.dataset.d);lastSig='';render();return true}
@@ -1622,7 +1647,9 @@ function lBest(o){let b=null;for(const t of S.trucks){const p=lPreview(t,o);if(!
 function lAssign(t,o){
   const j={...o,truck:t.id,state:'plan'};S.jobs.push(j);const ins=lInsert(t,j);
   if(!ins){S.jobs=S.jobs.filter(x=>x!==j);return false}
-  t.stops=(ins.lock?[ins.lock]:[]).concat(ins.stops);lReplan(t);return true;
+  t.stops=(ins.lock?[ins.lock]:[]).concat(ins.stops);lReplan(t);
+  const vc=lCl(j.cl),vx=vc&&vkOf(S,vc.n);if(vx&&j.pre==null){const first=!j.split||vx.sp!==j.split;vx.sp=j.split;j.pre=vkPay(S,vc.n,j.pay,first)}
+  return true;
 }
 function lShift(t,dd){for(const s of t.tl){if(s.t0>S.day){s.t0+=dd;s.t1+=dd}else if(s.t1>S.day)s.t1+=dd}}
 function lCurSeg(t){return(t.tl||[]).find(s=>S.day<s.t1)}
@@ -1663,7 +1690,7 @@ function lDay(){
   const moving=s.trucks.filter(t=>{const c=lCurSeg(t);return c&&c.k==='drive'&&c.t0<=s.day});
   if(moving.length&&Math.random()<.05){const t=pick(moving),dd=.3+Math.random()*.5;lShift(t,dd);news(`Stau ${pick(lHomeLm(S)==='eura'&&isEU(S.city)?LSPOT:LSPOTW)}: ${lName(t)} verliert etwa ${Math.round(dd*24)} Stunden.`)}
   for(const j of s.jobs.filter(j=>j.state==='see'&&s.day>=j.shipEnd))lPay(j,j.shipEnd);
-  for(const r of s.recv.filter(r=>r.due<=d)){s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}
+  vkCollect(s,d);
   if(!s.see&&s.ruf>=45){s.see=true;s.ask.push({t:'see'});news('Meilenstein: Reedereien bieten dir Containerplätze an. Ab jetzt gibt es Frachten nach Übersee.')}
 }
 function lAsk(a,btns){
@@ -1750,11 +1777,11 @@ function lStoreOffer(s){
 function lPay(j,when){
   const s=S,cl=lCl(j.cl),late=when>j.due+.001,amt=Math.round(j.pay*(late?(j.con?.75:.8):1)),d=Math.floor(s.day);
   if(j.con)lConPay(j,late);
-  s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;s.done++;
+  if(j.pre!=null){if(j.pre>amt)s.money-=j.pre-amt}else s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n,kz:!!cl.kz});s.mon.ums+=amt;s.done++;
   s.jobs=s.jobs.filter(x=>x!==j);
   const dest=j.see?j.see.dest:j.to;
   if(late){s.ruf=Math.max(0,s.ruf-3);news(`${cl.n}: Fracht nach ${dest} zu spät geliefert. 20 % Abzug, der Ruf leidet.`)}
-  else{s.ruf=Math.min(100,s.ruf+(j.see?2.5:j.kuehl||j.rush?1.4:.7)*(1-s.ruf/130));cl.ok++;news(`${cl.n}: Fracht nach ${dest} pünktlich geliefert. ${eur.format(amt)} kommen in 14 Tagen.`);
+  else{s.ruf=Math.min(100,s.ruf+(j.see?2.5:j.kuehl||j.rush?1.4:.7)*(1-s.ruf/130));cl.ok++;news(`${cl.n}: Fracht nach ${dest} pünktlich geliefert. ${j.pre!=null?`${eur.format(amt)} waren im Voraus bezahlt.`:`${eur.format(amt)} kommen in 14 Tagen.`}`);
     if(cl.ok>=3&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde: mehr Frachten und 5 % bessere Preise.`)}}
 }
 function lStoreMonth(){
@@ -1869,7 +1896,7 @@ function lFracht(p){
   const chip=(attr,val,lbl,on)=>`<button class="chip${on?' on':''}" ${attr}="${val}">${lbl}</button>`;
   const bestTxt=b=>`${esc(lName(b.t))} · ${b.beil?'Beiladung, '+(b.lk?nf.format(b.lk)+' km Umweg':'ohne Umweg'):b.lk?nf.format(b.lk)+' km leer':'ohne Leerfahrt'}${b.ok?'':' · <span class="neg">zu spät</span>'}${b.newLate?` · <span class="neg">${b.newLate} andere zu spät</span>`:''}`;
   const tr=r=>{const o=r.o,b=r.b,cl=lCl(o.cl),fit=b&&b.fit!==false,open=lSel===o.id,d=Math.floor(S.day),left=o.exp-d;
-    let h=`<tr class="${hlO===o.id||open?'hl':''}${fit?'':' dim'}" data-lo="${o.id}"><th scope="row">${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}${o.con?' <span class="tag con2">📄 Vertrag</span>':cl.stamm?' <span class="tag st">Stammkunde</span>':''}${o.rush?' <span class="tag rush">Eil</span>':''}<br><small class="${left<=0?'neg':'m'}">${nf.format(o.km)} km${o.see?' bis '+esc(o.to):''} · <b>${jPal(o)} Pal.</b> · gilt ${left<=0?'nur heute':'noch '+left+' T'}</small></th>
+    let h=`<tr class="${hlO===o.id||open?'hl':''}${fit?'':' dim'}" data-lo="${o.id}"><th scope="row">${esc(o.from)} → ${esc(o.see?o.see.dest:o.to)}${o.con?' <span class="tag con2">📄 Vertrag</span>':cl.stamm?' <span class="tag st">Stammkunde</span>':''}${vkTag(S,cl.n)}${o.rush?' <span class="tag rush">Eil</span>':''}<br><small class="${left<=0?'neg':'m'}">${nf.format(o.km)} km${o.see?' bis '+esc(o.to):''} · <b>${jPal(o)} Pal.</b> · gilt ${left<=0?'nur heute':'noch '+left+' T'}</small>${vkShort(S,cl.n,o.pay)}</th>
       <td><span class="tag ${o.kuehl?'kue':o.see?'con':''}">${o.kuehl?'Kühlware':o.see?'Container':esc(o.ware)}</span></td><td class="r"><b>${eur.format(o.pay)}</b></td><td class="nw">${dstr(o.due).replace(/ 20\d\d$/,'').replace(/(\. [A-Z][a-zä]{2})[a-zä]+/,'$1')}</td>
       <td class="m">${fit?bestTxt(b):tf?esc(b.why):'kein passendes Fahrzeug'}</td>
       <td class="r"><b class="${fit?(b.profit<0?'neg':'pos'):''}">${fit?(b.profit<0?'− ':'+ ')+eur.format(Math.abs(b.profit)):'–'}</b></td>
@@ -1987,7 +2014,7 @@ function lClick(b){
   if(b.dataset.lunq){
     if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich? Ruf −3';b.style.background='var(--bad)';b.style.color='#fff';return true}
     const j=lJob(+b.dataset.lunq),t=j&&S.trucks.find(x=>x.stops.some(s=>s.j===j.id));
-    if(j&&j.state==='plan'&&t&&!(lAnchor(t).lock&&lAnchor(t).lock.j===j.id)){t.stops=t.stops.filter(s=>s.j!==j.id);lReplan(t);S.jobs=S.jobs.filter(x=>x!==j);S.ruf=Math.max(0,S.ruf-3);lPend=null;news(`Fracht ${j.from} → ${j.to} zurückgegeben. ${lCl(j.cl).n} ist verärgert.`)}return re()}
+    if(j&&j.state==='plan'&&t&&!(lAnchor(t).lock&&lAnchor(t).lock.j===j.id)){t.stops=t.stops.filter(s=>s.j!==j.id);lReplan(t);S.jobs=S.jobs.filter(x=>x!==j);S.ruf=Math.max(0,S.ruf-3);lPend=null;if(j.pre){S.money-=j.pre;news(`Die Vorauskasse (${eur.format(j.pre)}) geht an ${lCl(j.cl).n} zurück.`)}news(`Fracht ${j.from} → ${j.to} zurückgegeben. ${lCl(j.cl).n} ist verärgert.`)}return re()}
   if(b.dataset.shop){const t=S.trucks.find(x=>x.id===+b.dataset.shop);if(!t||t.stops.length)return true;const c=Math.round((100-t.zust)*50/10)*10;if(S.money<c)return true;
     S.money-=c;S.mon.cogs+=c;t.zust=100;t.shop=S.day+1;news(`${lName(t)} ist einen Tag in der Werkstatt (${eur.format(c)}).`);return re()}
   if(b.dataset.ret){const t=S.trucks.find(x=>x.id===+b.dataset.ret);if(!t||t.stops.length||S.trucks.length<2)return true;
@@ -2186,19 +2213,19 @@ function pDay(){
     if(Math.floor(s.stock[c.p])>=c.q){
       const cl=pCl(c.cl),km=roadKm(CITY[s.city].c,cl.c),tc=Math.round(km*.006*PR[c.p].w*c.q*fuel(s)+150);
       s.stock[c.p]-=c.q;s.money-=tc;s.mon.cogs+=tc;s.commits=s.commits.filter(x=>x!==c);
-      s.deliv.push({id:c.id,cl:c.cl,p:c.p,q:c.q,amt:Math.round(c.q*c.price),a:CITY[s.city].c,b:cl.c,t0:s.day,t1:s.day+km/600+.5});
+      s.deliv.push({id:c.id,cl:c.cl,p:c.p,q:c.q,amt:Math.round(c.q*c.price),pre:c.pre,a:CITY[s.city].c,b:cl.c,t0:s.day,t1:s.day+km/600+.5});
       news(`${nf.format(c.q)} × ${PR[c.p].n} für ${cl.n} verladen. Der Lkw ist nach ${cl.city} unterwegs (Fracht ${eur.format(tc)}).`);
     }else if(d>c.due){
-      const cl=pCl(c.cl),pen=Math.round(c.q*c.price*.1);s.commits=s.commits.filter(x=>x!==c);s.money-=pen;s.mon.cogs+=pen;s.ruf=Math.max(0,s.ruf-4);
+      const cl=pCl(c.cl),pen=Math.round(c.q*c.price*.1);s.commits=s.commits.filter(x=>x!==c);s.money-=pen;if(c.pre){s.money-=c.pre;news(`Die Vorauskasse (${eur.format(c.pre)}) geht an ${cl.n} zurück.`)}s.mon.cogs+=pen;s.ruf=Math.max(0,s.ruf-4);
       news(`${cl.n}: Liefertermin verpasst! Der Auftrag ist storniert, ${eur.format(pen)} Vertragsstrafe, der Ruf leidet.`)}
   }
   for(const v of s.deliv.filter(v=>s.day>=v.t1)){
-    const cl=pCl(v.cl);s.deliv=s.deliv.filter(x=>x!==v);s.recv.push({id:s.nextId++,amt:v.amt,due:d+14,cl:cl.n});s.mon.ums+=v.amt;
+    const cl=pCl(v.cl);s.deliv=s.deliv.filter(x=>x!==v);if(v.pre==null)s.recv.push({id:s.nextId++,amt:v.amt,due:d+14,cl:cl.n,kz:!!cl.kz});s.mon.ums+=v.amt;
     s.ruf=Math.min(100,s.ruf+1.2*(1-s.ruf/130));cl.ok++;
-    news(`${cl.n} hat ${nf.format(v.q)} × ${PR[v.p].n} erhalten. ${eur.format(v.amt)} kommen in 14 Tagen.`);
+    news(`${cl.n} hat ${nf.format(v.q)} × ${PR[v.p].n} erhalten. ${v.pre!=null?`${eur.format(v.amt)} waren im Voraus bezahlt.`:`${eur.format(v.amt)} kommen in 14 Tagen.`}`);
     if(cl.ok>=3&&!cl.stamm){cl.stamm=true;news(`${cl.n} ist jetzt Stammkunde und zahlt 4 % mehr.`)}
   }
-  for(const r of s.recv.filter(r=>r.due<=d)){s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}
+  vkCollect(s,d);
   const N=PSTAGE[s.stage];
   if(N&&pReq(s,N).every(x=>x.ok)){s.stage++;s.ask.push({t:'pstage',l:s.stage});news(`Neue Unternehmensstufe: ${s.firm} ist jetzt ${PSTAGE[s.stage-1].n}!`)}
 }
@@ -2301,8 +2328,8 @@ function renderProd(p){
   }else if(tab==='vertrieb'){
     const prods=PK.filter(q=>S.stock[q]>=1||S.lines.some(l=>l.p===q));
     p.innerHTML=`<div class="split"><div><h2>Händler-Anfragen</h2><p class="m">Händler bestellen eine Menge zu einem festen Preis bis zu einem Termin. Angenommene Aufträge werden automatisch verladen, sobald genug Ware im Lager ist.</p>
-      ${S.pOff.length?S.pOff.map(o=>{const cl=pCl(o.cl),P_=PR[o.p],km=roadKm(CITY[S.city].c,cl.c),tc=Math.round(km*.006*P_.w*o.q*fuel(S)+150);return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${esc(cl.city)}</span></div>
-        <div style="font-size:13px;color:var(--mute)">${cl.stamm?'Stammkunde · ':''}Angebot gilt bis ${dstr(o.exp)}</div>
+      ${S.pOff.length?S.pOff.map(o=>{const cl=pCl(o.cl),P_=PR[o.p],km=roadKm(CITY[S.city].c,cl.c),tc=Math.round(km*.006*P_.w*o.q*fuel(S)+150);return`<div class="card"><div class="gh"><b>${esc(cl.n)}${vkTag(S,cl.n)}</b><span class="tag">${esc(cl.city)}</span></div>
+        <div style="font-size:13px;color:var(--mute)">${cl.stamm?'Stammkunde · ':''}Angebot gilt bis ${dstr(o.exp)}</div>${vkNote(S,cl.n,Math.round(o.q*o.price))}
         <div class="kv" style="margin-top:6px"><span>Ware</span><span>${nf.format(o.q)} ${P_.u} ${esc(P_.n)}</span><span>Preis</span><span>${eur2.format(o.price)} je ${P_.u}</span><span>Auftragswert</span><span>${eur.format(o.q*o.price)}</span><span>Fracht (zahlst du)</span><span>−${eur.format(tc)}</span><span>Liefern bis</span><span>${dstr(o.due)}</span><span>Im Lager</span><span class="${S.stock[o.p]>=o.q?'pos':''}">${nf.format(Math.floor(S.stock[o.p]))}</span></div>
         ${(()=>{const c=pCan(S,o);return c.ok?'<p class="pos" style="margin:6px 0 0;font-size:13px">Machbar: Bis zum Termin hast du genug Ware, auch nach deinen anderen Aufträgen.</p>':`<p class="neg" style="margin:6px 0 0;font-size:13px">Wird knapp: Bis zum Termin hast du nur etwa ${nf.format(c.have)} ${PR[o.p].u} frei (gerechnet mit deinen Rohstoffen und den Lieferungen, die rechtzeitig ankommen).</p>`})()}
         <div class="btnrow"><button data-pacc="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Annehmen</button><button data-pdec="${o.id}">Ablehnen</button></div></div>`}).join(''):'<p class="m">Gerade keine Anfragen.</p>'}
@@ -2326,7 +2353,7 @@ function pClick(b){
   if(b.dataset.rm){selRM=b.dataset.rm;hlSup=null;return re()}
   if(b.dataset.buyrm){const[r,q]=b.dataset.buyrm.split(':'),o=pOrder(S,selRM,r,+q);if(o.cost>S.money)return true;S.money-=o.cost;S.mon.buy+=o.cost;S.orders.push(o);
     news(`${nf.format(+q)} ${RM[selRM].n} in ${REG[r][0]} bestellt (${eur.format(o.cost)}). Ankunft in ${o.days} Tagen.`);return re()}
-  if(b.dataset.pacc){const o=S.pOff.find(x=>x.id===+b.dataset.pacc);if(!o)return true;S.pOff=S.pOff.filter(x=>x!==o);S.commits.push(o);return re()}
+  if(b.dataset.pacc){const o=S.pOff.find(x=>x.id===+b.dataset.pacc);if(!o)return true;S.pOff=S.pOff.filter(x=>x!==o);o.pre=vkPay(S,pCl(o.cl).n,Math.round(o.q*o.price));S.commits.push(o);return re()}
   if(b.dataset.pdec){S.pOff=S.pOff.filter(x=>x.id!==+b.dataset.pdec);return re()}
   if(b.dataset.psell){const[q,n]=b.dataset.psell.split(':');pSell(q,+n);return re()}
   return false;
@@ -2449,15 +2476,18 @@ function iConOffer(s){
   if(s.cOffers.length>=4)return;const gs=IGK.filter(g=>iFac(s).some(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g));if(!gs.length)return;
   const g=pick(gs),mo=iFac(s).filter(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g).reduce((a,f)=>a+(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).out*iStageOut(f.st)*(f.q||1)*30,0);
   const qty=Math.max(10,Math.round(mo*(.2+Math.random()*.35)/10)*10),pr=iPrice(s,g)*(.93+Math.random()*.12)*(.97+s.ruf/1000);
-  s.cOffers.push({id:s.nextId++,buyer:pick(CL_PRE)+' '+pick(IBUY),g,qty,price:Math.round(pr*100)/100,months:pick([6,6,9,12]),exp:Math.floor(s.day)+7});
+  s.cOffers.push({id:s.nextId++,buyer:vkBack(s,.3)||pick(CL_PRE)+' '+pick(IBUY),g,qty,price:Math.round(pr*100)/100,months:pick([6,6,9,12]),exp:Math.floor(s.day)+7});
 }
 function iMonthPre(){
   // Lieferverträge erfüllen, bevor die Monatsrechnung kommt
   for(const c of S.cons){if(c.left<=0)continue;const g=c.g,dlv=Math.min(c.qty,Math.floor(S.stock[g])),miss=c.qty-dlv;
-    S.stock[g]-=dlv;const rev=Math.round(dlv*c.price);S.money+=rev;S.mon.ums+=rev;c.left--;c.done+=dlv;
+    S.stock[g]-=dlv;const rev=Math.round(dlv*c.price);c.left--;c.done+=dlv;
+    if(c.pre){S.mon.ums+=rev;if(miss>0)S.money-=Math.round(miss*c.price)}
+    else if(!c.kz&&rev>0&&Math.random()<.03){vkMark(S,c.buyer,rev,`hat die Lieferung über ${IG[g].n} (${eur.format(rev)}) nicht bezahlt. Du lieferst nicht weiter, der Vertrag ist beendet`);c.left=0;S.mon.ums+=rev}
+    else{S.money+=rev;S.mon.ums+=rev}
     if(miss>0){const pen=Math.round(miss*c.price*.2);S.money-=pen;S.mon.cogs+=pen;S.ruf=Math.max(0,S.ruf-3);news(`Liefervertrag mit ${c.buyer}: ${nf.format(miss)} ${IG[g].u} ${IG[g].n} fehlten. ${eur.format(pen)} Vertragsstrafe.`)}
     else S.ruf=Math.min(100,S.ruf+.5);
-    if(c.left<=0)news(`Liefervertrag mit ${c.buyer} über ${IG[g].n} ist erfüllt.`)}
+    if(c.left<=0&&!c.vkEnd)news(`Liefervertrag mit ${c.buyer} über ${IG[g].n} ist erfüllt.`)}
   S.cons=S.cons.filter(c=>c.left>0);
   for(const g of IGK)if(S.auto[g]){const keep=Math.ceil(S.cons.filter(c=>c.g===g).reduce((a,c)=>a+c.qty,0)),q=Math.floor(S.stock[g]-keep);if(q>0)iSell(g,q,true)}
 }
@@ -2567,11 +2597,11 @@ function renderInd(p){
     </tbody></table></div>`;
   }else if(tab==='ivert'){
     p.innerHTML=`<p class="m" style="max-width:820px">Lieferverträge sichern einen festen Preis für eine feste Menge pro Monat. Das schützt vor Preisstürzen – steigen die Preise, verdienst du aber nicht mit. Geliefert wird am Monatsende aus dem Lager. Fehlt Ware, kostet das 20 % Strafe und Ansehen.</p>
-    <h2>Angebote</h2>${S.cOffers.length?`<div class="cgrid">${S.cOffers.map(o=>{const now=iPrice(S,o.g),d=(o.price/now-1)*100;return`<div class="card"><div class="gh"><b>${esc(o.buyer)}</b><span class="tag con2">${IG[o.g].n}</span></div>
+    <h2>Angebote</h2>${S.cOffers.length?`<div class="cgrid">${S.cOffers.map(o=>{const now=iPrice(S,o.g),d=(o.price/now-1)*100;return`<div class="card"><div class="gh"><b>${esc(o.buyer)}${vkTag(S,o.buyer)}</b><span class="tag con2">${IG[o.g].n}</span></div>${vkNote(S,o.buyer,Math.round(o.qty*o.price*o.months),'der ganze Vertrag')}
       <div class="kv" style="margin-top:6px"><span>Menge</span><span>${nf.format(o.qty)} ${IG[o.g].u} pro Monat</span><span>Fester Preis</span><span>${eur2.format(o.price)} je ${IG[o.g].u} <small class="${d>=0?'pos':'neg'}">(${d>=0?'+':''}${nf.format(Math.round(d))} % zum Weltmarkt)</small></span><span>Laufzeit</span><span>${o.months} Monate</span><span>Umsatz pro Monat</span><span>${eur.format(o.qty*o.price)}</span><span>Angebot gilt bis</span><span>${dstr(o.exp)}</span></div>
       <div class="btnrow"><button data-icacc="${o.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Annehmen</button><button data-icdec="${o.id}">Ablehnen</button></div></div>`}).join('')}</div>`:'<p class="m">Gerade keine Angebote. Käufer melden sich laufend, öfter bei gutem Ansehen.</p>'}
     <h2 style="margin-top:20px">Laufende Verträge</h2>${S.cons.length?`<div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Käufer</th><th scope="col">Gut</th><th scope="col" class="r">Pro Monat</th><th scope="col" class="r">Preis</th><th scope="col" class="r">Weltmarkt</th><th scope="col" class="r">Noch</th></tr></thead><tbody>
-      ${S.cons.map(c=>`<tr><th scope="row">${esc(c.buyer)}</th><td>${IG[c.g].n}</td><td class="r">${nf.format(c.qty)} ${IG[c.g].u}</td><td class="r">${eur2.format(c.price)}</td><td class="r ${iPrice(S,c.g)>c.price?'neg':'pos'}">${eur2.format(iPrice(S,c.g))}</td><td class="r">${c.left} Monate</td></tr>`).join('')}</tbody></table></div>`:'<p class="m">Noch keine Verträge.</p>'}`;
+      ${S.cons.map(c=>`<tr><th scope="row">${esc(c.buyer)}${c.pre?' <small class="m">(im Voraus bezahlt)</small>':''}</th><td>${IG[c.g].n}</td><td class="r">${nf.format(c.qty)} ${IG[c.g].u}</td><td class="r">${eur2.format(c.price)}</td><td class="r ${iPrice(S,c.g)>c.price?'neg':'pos'}">${eur2.format(iPrice(S,c.g))}</td><td class="r">${c.left} Monate</td></tr>`).join('')}</tbody></table></div>`:'<p class="m">Noch keine Verträge.</p>'}`;
   }
 }
 function iClick(b){
@@ -2588,7 +2618,7 @@ function iClick(b){
     drawRoutes();return re()}
   if(b.dataset.isell){const[g,q]=b.dataset.isell.split(':');iSell(g,+q);return re()}
   if(b.dataset.iauto){const g=b.dataset.iauto;S.auto[g]=!S.auto[g];return re()}
-  if(b.dataset.icacc){const o=S.cOffers.find(x=>x.id===+b.dataset.icacc);if(!o)return true;S.cOffers=S.cOffers.filter(x=>x!==o);S.cons.push({...o,left:o.months,done:0});news(`Liefervertrag mit ${o.buyer}: ${nf.format(o.qty)} ${IG[o.g].u} ${IG[o.g].n} pro Monat für ${eur2.format(o.price)}, ${o.months} Monate.`);return re()}
+  if(b.dataset.icacc){const o=S.cOffers.find(x=>x.id===+b.dataset.icacc);if(!o)return true;S.cOffers=S.cOffers.filter(x=>x!==o);const pre=vkPay(S,o.buyer,Math.round(o.qty*o.price*o.months));S.cons.push({...o,left:o.months,done:0,pre:pre!=null});news(`Liefervertrag mit ${o.buyer}: ${nf.format(o.qty)} ${IG[o.g].u} ${IG[o.g].n} pro Monat für ${eur2.format(o.price)}, ${o.months} Monate.`);return re()}
   if(b.dataset.icdec){S.cOffers=S.cOffers.filter(x=>x.id!==+b.dataset.icdec);return re()}
   return false;
 }
@@ -2675,11 +2705,11 @@ function fDay(){
 function fLicOffer(s,pt,zw){
   const T=FT[pt.tech],age=(s.day-pt.since)/30,f=(.75+Math.random()*.45)*Math.max(.35,1-age/80)*(.85+s.ruf/300)*(pt.dmg?.8:1);
   const cl=pick(CL_CITIES.filter(x=>CL_INTL.includes(x[0])||hav(x[1],CITY[s.city].c)<2500));
-  s.lOff.push({id:s.nextId++,pat:pt.id,co:pick(CL_PRE)+' '+pick(FSUF[zw]),zw,city:cl[0],c:[cl[1][0]+(Math.random()-.5)*.5,cl[1][1]+(Math.random()-.5)*.5],
+  s.lOff.push({id:s.nextId++,pat:pt.id,co:vkBack(s,.25)||pick(CL_PRE)+' '+pick(FSUF[zw]),zw,city:cl[0],c:[cl[1][0]+(Math.random()-.5)*.5,cl[1][1]+(Math.random()-.5)*.5],
     up:Math.round(T.up*f/1000)*1000,roy:Math.round(T.roy*f/100)*100,months:pick([24,36,36,48]),exp:Math.floor(s.day)+10});
 }
 function fMonthPre(){const s=S;let r=0;
-  for(const pt of s.pat){for(const l of pt.lic){r+=l.roy;l.left--}
+  for(const pt of s.pat){for(const l of pt.lic){l.left--;if(l.pre)continue;if(Math.random()<.02){vkMark(s,l.co,l.roy,`zahlt die Lizenzgebühr für „${FT[pt.tech].n}“ nicht (${eur.format(l.roy)}). Die Lizenz ist entzogen`);l.left=0;continue}r+=l.roy}
     const end=pt.lic.filter(l=>l.left<=0);if(end.length){pt.lic=pt.lic.filter(l=>l.left>0);news(`Lizenzvertrag für „${FT[pt.tech].n}“ mit ${end.map(l=>l.co).join(', ')} ist ausgelaufen. Der Platz ist wieder frei.`)}}
   if(r){s.money+=r;s.mon.ums+=r;s.licInc+=r}
   if(s.grant>0){s.money+=20000;s.mon.ums+=20000;s.grant--;if(!s.grant)news('Die Anlauf-Förderung ist ausgelaufen. Ab jetzt muss das Labor von Lizenzen leben.')}
@@ -2763,7 +2793,7 @@ function renderFe(p){const s=S,m=s.mon,fc=fFix(s),int=intr(s),fo=fForecast(),pr=
       <div class="kv"><span>Aufwand</span><span>${nf.format(T.fp)} Punkte</span><span>Erfolgschance</span><span>${Math.round(Math.min(.95,T.p+s.eq*.05)*100)} %</span><span>Sachkosten</span><span>${eur.format(FCOST[T.t])} pro Tag</span><span>Lizenz (typisch)</span><span>${eur.format(T.up)} + ${eur.format(T.roy)}/Monat</span><span>Lizenzen möglich</span><span>bis zu ${T.sl}</span></div>
       <div class="btnrow">${av?`<button class="go" data-fstart="${k}" ${s.proj.length>=3?'disabled':''}>Projekt starten</button>`:`<span class="tag">${why}</span>`}</div></div>`}).join('')}</div>`;
   }else if(tab==='patente'){
-    p.innerHTML=`<div class="split"><div><h2>Lizenzanfragen</h2>${s.lOff.length?s.lOff.map(o=>{const pt=s.pat.find(x=>x.id===o.pat),T=FT[pt.tech];return`<div class="card" style="margin-bottom:10px"><div class="gh"><b>${esc(o.co)}</b><span class="tag">${esc(ZW[o.zw]||o.zw)} · ${esc(o.city)}</span></div>
+    p.innerHTML=`<div class="split"><div><h2>Lizenzanfragen</h2>${s.lOff.length?s.lOff.map(o=>{const pt=s.pat.find(x=>x.id===o.pat),T=FT[pt.tech];return`<div class="card" style="margin-bottom:10px"><div class="gh"><b>${esc(o.co)}${vkTag(s,o.co)}</b><span class="tag">${esc(ZW[o.zw]||o.zw)} · ${esc(o.city)}</span></div>${vkNote(s,o.co,o.roy*o.months,'alle Lizenzgebühren')}
       <p class="m" style="margin:4px 0 8px">möchte „${esc(T.n)}“ nutzen</p><div class="kv"><span>Einmalzahlung</span><span>${eur.format(o.up)}</span><span>Lizenzgebühr</span><span>${eur.format(o.roy)} im Monat, ${o.months} Monate</span><span>Gesamt</span><span>${eur.format(o.up+o.roy*o.months)}</span><span>Angebot gilt bis</span><span>${dstr(o.exp)}</span></div>
       <div class="btnrow"><button class="go" data-facc="${o.id}">Annehmen</button><button data-fneg="${o.id}" ${o.neg?'disabled':''}>Mehr verlangen (+20 %)</button><button data-fdec="${o.id}">Ablehnen</button></div></div>`}).join(''):'<p class="m">Gerade keine Anfragen. Mit jedem Patent und mehr Ansehen kommen mehr.</p>'}</div>
       <div><h2>Deine Patente</h2>${s.pat.length||s.done.length?s.pat.map(pt=>{const T=FT[pt.tech];return`<div class="card" style="margin-bottom:10px"><div class="gh"><b>${esc(T.n)}</b><span class="tag">${pt.lic.length} von ${T.sl} Lizenzen</span></div>
@@ -2796,7 +2826,8 @@ function fClick(b){const s=S;
     if(b.dataset.fdec){s.lOff=s.lOff.filter(x=>x!==o);return re()}
     if(b.dataset.fneg){if(Math.random()<.55){o.up=Math.round(o.up*1.2/1000)*1000;o.roy=Math.round(o.roy*1.2/100)*100;o.neg=true;news(`${o.co} akzeptiert die höheren Gebühren.`)}else{s.lOff=s.lOff.filter(x=>x!==o);news(`${o.co} ist das zu teuer und bricht die Verhandlung ab.`)}return re()}
     s.lOff=s.lOff.filter(x=>x!==o);if(!pt)return re();
-    pt.lic.push({co:o.co,city:o.city,c:o.c,roy:o.roy,left:o.months});s.money+=o.up;s.mon.ums+=o.up;s.licInc+=o.up;s.licN++;s.ruf=Math.min(100,s.ruf+1);
+    const pre=vkPay(s,o.co,o.roy*o.months);if(pre){s.mon.ums+=pre;s.licInc+=pre}
+    pt.lic.push({co:o.co,city:o.city,c:o.c,roy:o.roy,left:o.months,pre:pre!=null});s.money+=o.up;s.mon.ums+=o.up;s.licInc+=o.up;s.licN++;s.ruf=Math.min(100,s.ruf+1);
     news(`Lizenz vergeben: ${o.co} zahlt ${eur.format(o.up)} sofort und ${eur.format(o.roy)} im Monat.`);return re()}
   return false;
 }
@@ -2845,7 +2876,7 @@ function bApp(s,big){
   amt=Math.round(amt/10000)*10000;
   const coll=priv?.6+Math.random()*.25:Math.random()*.6,shown=Math.random()<.3?BRK[Math.max(0,Math.min(3,BRK.indexOf(r)+(Math.random()<.5?-1:1)))]:r;
   const fair=bFair(s,r,coll),max=fair+.3+Math.random()*2.2;
-  s.apps.push({id:s.nextId++,n:priv?pick(FN)+' '+pick(LN):pick(CL_PRE)+' '+pick(BSUF[zw]),zw,city:cl[0],c:[cl[1][0]+(Math.random()-.5)*.5,cl[1][1]+(Math.random()-.5)*.5],
+  s.apps.push({id:s.nextId++,n:(!priv&&vkBack(s,.15))||(priv?pick(FN)+' '+pick(LN):pick(CL_PRE)+' '+pick(BSUF[zw])),zw,city:cl[0],c:[cl[1][0]+(Math.random()-.5)*.5,cl[1][1]+(Math.random()-.5)*.5],
     purp:pick(BPURP[zw]),amt,term:priv?pick([120,180,240]):pick([24,36,48,60,84]),r,shown,coll,max,big:!!big,exp:Math.floor(s.day)+(big?10:7),chk:false});
 }
 const bSugg=(s,a)=>Math.round(bFair(s,a.chk?a.r:a.shown,a.coll)*4)/4;
@@ -2876,8 +2907,9 @@ function bPartOffer(s){const zw=pick(['handel','produktion','industrie','logisti
 function bMonthPre(){const s=S;let inc=0,loss=0,defs=[];
   for(const l of [...s.loans]){
     const pd=BR[l.r].pd*(2-ecoOf(s,l.zw==='privat'?'handel':l.zw))*(evOn(s,'krise')?2.2:evOn(s,'recession')?1.5:1)*(s.lz>5?1.3:1);
-    if(Math.random()<pd){const rec=l.bal*l.coll*(evOn(s,'krise')?.7:1);loss+=l.bal-rec;s.money+=rec;defs.push(l);s.loans=s.loans.filter(x=>x!==l);continue}
-    const i=l.bal*l.rate/100/12,pr=l.bal/l.left;inc+=i;s.money+=i+pr;l.bal-=pr;l.left--;
+    if(Math.random()<pd){const rec=l.bal*l.coll*(evOn(s,'krise')?.7:1);loss+=l.bal-rec;s.money+=rec;defs.push(l);s.loans=s.loans.filter(x=>x!==l);
+      if(!l.kz)vkMark(s,l.n,l.bal-rec,'',`${l.n} steht jetzt auf deiner Sperrliste. Stellt die Firma wieder einen Kreditantrag, muss sie zuerst den Ausfall von ${eur.format(l.bal-rec)} begleichen, und die nächsten ${VKN} Kredite zahlen die Zinsen fürs erste Jahr im Voraus.`);continue}
+    const i=l.bal*l.rate/100/12,pr=l.bal/l.left;inc+=i;if(l.preM>0){l.preM--;s.money+=pr}else s.money+=i+pr;l.bal-=pr;l.left--;
     if(l.left<=0||l.bal<1){s.loans=s.loans.filter(x=>x!==l);news(`${l.n} hat den Kredit vollständig zurückgezahlt.`)}}
   const bi=s.bonds*(s.lz+.75)/100/12;inc+=bi;s.money+=bi;
   for(const p of s.part){const dv=p.val*p.div/12;inc+=dv;s.money+=dv}
@@ -2914,7 +2946,7 @@ function bAccept(a,rate){const s=S;
   if(a.amt>s.money)return'Dafür reicht das Bargeld nicht.';
   s.apps=s.apps.filter(x=>x!==a);
   if(rate>a.max){news(`${a.n} findet ${nf2.format(rate)} % zu teuer und geht zu einer anderen Bank.`);return null}
-  s.money-=a.amt;s.loans.push({id:a.id,n:a.n,zw:a.zw,city:a.city,c:a.c,amt:a.amt,bal:a.amt,rate,r:a.r,shown:a.chk?a.r:a.shown,coll:a.coll,left:a.term,term:a.term,since:Math.floor(s.day)});
+  s.money-=a.amt;const pre=vkPay(s,a.n,Math.round(a.amt*rate/100));s.loans.push({id:a.id,n:a.n,zw:a.zw,city:a.city,c:a.c,amt:a.amt,bal:a.amt,rate,r:a.r,shown:a.chk?a.r:a.shown,coll:a.coll,left:a.term,term:a.term,since:Math.floor(s.day),preM:pre!=null?12:0});
   news(`Kredit vergeben: ${eur.format(a.amt)} an ${a.n} (${a.purp}) zu ${nf2.format(rate)} %.`);return null;
 }
 const bSig=()=>isB()?S.apps.length+'/'+S.loans.length+'/'+S.pOff.length+'/'+S.part.length+'/'+S.fil.length+'/'+S.sz+'/'+S.lz+'/'+Math.round(S.dep/1e5)+'/'+Math.round(S.idx)+'/'+JSON.stringify(bRate)+'/'+S.apps.filter(a=>a.chk).length:'';
@@ -2941,8 +2973,8 @@ function renderBank(p){const s=S,m=s.mon,fc=bFix(s),int=intr(s);
     const blocked=bQuote(s)<.08;
     p.innerHTML=`<div class="split"><div><h2>Kreditanträge</h2><p class="m">Die Bonität im Antrag ist eine Selbstauskunft und stimmt nicht immer. Eine Prüfung kostet 2.000 € und zeigt die echte Bonität. Verlangst du mehr Zins, als der Kunde zu zahlen bereit ist, geht er zur Konkurrenz.</p>
       ${blocked?'<p class="neg" style="font-weight:700">Eigenkapitalquote unter 8 %: keine neuen Kredite möglich.</p>':''}
-      ${s.apps.length?s.apps.map(a=>{const sg=bSugg(s,a),r=bRate[a.id]??sg;return`<div class="card" style="margin-bottom:10px"><div class="gh"><b>${esc(a.n)}</b><span class="tag">${a.zw==='privat'?'Privatkunde':esc(ZW[a.zw]||a.zw)} · ${esc(a.city)}</span></div>
-        <div class="kv"><span>Zweck</span><span>${esc(a.purp)}${a.big?' · Konsortialkredit':''}</span><span>Betrag</span><span>${eur.format(a.amt)}</span><span>Laufzeit</span><span>${a.term>=24&&a.term%12===0?a.term/12+' Jahre':a.term+' Monate'}</span><span>Bonität</span><span>${a.chk?`<b>${BR[a.r].n}</b> (geprüft)`:`${BR[a.shown].n} (laut Kunde)`}</span><span>Sicherheiten</span><span>${Math.round(a.coll*100)} % des Betrags</span><span>Vorschlag</span><span>${nf2.format(sg)} %</span><span>Gilt bis</span><span>${dstr(a.exp)}</span></div>
+      ${s.apps.length?s.apps.map(a=>{const sg=bSugg(s,a),r=bRate[a.id]??sg;return`<div class="card" style="margin-bottom:10px"><div class="gh"><b>${esc(a.n)}${vkTag(s,a.n)}</b><span class="tag">${a.zw==='privat'?'Privatkunde':esc(ZW[a.zw]||a.zw)} · ${esc(a.city)}</span></div>
+        ${vkNote(s,a.n,Math.round(a.amt*r/100),'Zinsen fürs erste Jahr')}<div class="kv"><span>Zweck</span><span>${esc(a.purp)}${a.big?' · Konsortialkredit':''}</span><span>Betrag</span><span>${eur.format(a.amt)}</span><span>Laufzeit</span><span>${a.term>=24&&a.term%12===0?a.term/12+' Jahre':a.term+' Monate'}</span><span>Bonität</span><span>${a.chk?`<b>${BR[a.r].n}</b> (geprüft)`:`${BR[a.shown].n} (laut Kunde)`}</span><span>Sicherheiten</span><span>${Math.round(a.coll*100)} % des Betrags</span><span>Vorschlag</span><span>${nf2.format(sg)} %</span><span>Gilt bis</span><span>${dstr(a.exp)}</span></div>
         <div class="btnrow" style="align-items:center"><button data-brt="${a.id}:-0.25" aria-label="Zins senken">−</button><b style="min-width:70px;text-align:center">${nf2.format(r)} %</b><button data-brt="${a.id}:0.25" aria-label="Zins erhöhen">+</button>
         <button class="go" data-bok="${a.id}" ${blocked||a.amt>s.money?'disabled':''}>Kredit vergeben</button>${a.chk?'':`<button data-bchk="${a.id}">Prüfen (2.000 €)</button>`}<button data-bno="${a.id}">Ablehnen</button></div>
         ${a.amt>s.money?'<p class="m" style="margin:6px 0 0">Zu wenig Bargeld für diesen Kredit.</p>':''}</div>`}).join(''):'<p class="m">Gerade keine Anträge. Mehr Filialen und gutes Ansehen bringen mehr Kunden.</p>'}</div>
@@ -3082,7 +3114,7 @@ function hDay(){const s=hMig(S),d=Math.floor(s.day);
     news(`${pick(['Streik','Überschwemmung','Stromausfall','Hafensperre'])} in ${REG[r][0]}: Die Lieferanten fallen ${n} Tage aus.${k?` ${k} ${k===1?'Lieferung verspätet':'Lieferungen verspäten'} sich.`:''}`)}}
   // Entscheidungen
   if(!s.ask.length){const gs=hGoods(s);
-    if(Math.random()<.025&&s.deals.length<2){const g=pick(gs),n=Math.max(10,Math.round(G[g].dem*(.6+Math.random()*.9))),p=Math.round(s.price[g]*(.82+Math.random()*.12));s.ask.push({t:'hgross',g,n,p,days:14+Math.floor(Math.random()*15),co:pick(CL_PRE)+' '+pick(['Hotels','Gastro','Versand','Büroservice','Kliniken','Schulen'])})}
+    if(Math.random()<.025&&s.deals.length<2){const g=pick(gs),n=Math.max(10,Math.round(G[g].dem*(.6+Math.random()*.9))),p=Math.round(s.price[g]*(.82+Math.random()*.12));s.ask.push({t:'hgross',g,n,p,days:14+Math.floor(Math.random()*15),co:vkBack(s,.3)||pick(CL_PRE)+' '+pick(['Hotels','Gastro','Versand','Büroservice','Kliniken','Schulen'])})}
     else if(Math.random()<.007){const g=pick(gs);s.ask.push({t:'hinflu',g,cost:pick([3000,4000,5000,6000])})}
     else if(Math.random()<(s.sec?.0015:.005)){const g=pick(gs.filter(x=>s.stock[x]>=10));if(g){const n=Math.max(2,Math.round(s.stock[g]*(.03+Math.random()*.05)));s.stock[g]-=n;if(g==='essen')hBatTake(s,0,n);s.mon.cogs+=n*s.avg[g];s.ask.push({t:'hdieb',g,n})}}
     else if(Math.random()<.004){const g=pick(['phone','essen','spielzeug','elektro'].filter(x=>gs.includes(x)&&(s.mon.sold[x]||0)>=10));if(g)s.ask.push({t:'hrueck',g})}}
@@ -3101,7 +3133,11 @@ function hRivals(s){for(const r of s.riv){if(!r.alive)continue;let low=0;
 }
 function hDeal(dl,early){const s=S,sh=hShop(0),g=dl.g,n=Math.min(dl.n,sh.stock[g]);
   s.deals=s.deals.filter(x=>x!==dl);
-  if(n>0){sh.stock[g]-=n;if(g==='essen')hBatTake(s,0,n);s.money+=n*dl.p;s.mon.ums+=n*dl.p;s.mon.cogs+=n*sh.avg[g];s.mon.sold[g]+=n}
+  let unpaid=false;
+  if(n>0){sh.stock[g]-=n;if(g==='essen')hBatTake(s,0,n);s.mon.ums+=n*dl.p;s.mon.cogs+=n*sh.avg[g];s.mon.sold[g]+=n;
+    if(dl.pre){}else if(Math.random()<.05)unpaid=true;else s.money+=n*dl.p}
+  if(dl.pre&&n<dl.n)s.money-=(dl.n-n)*dl.p;
+  if(unpaid)vkMark(s,dl.co,n*dl.p);
   if(n>=dl.n){s.ruf=Math.min(100,s.ruf+2);news(`Großauftrag erfüllt: ${nf.format(n)} × ${G[g].n} an ${dl.co} für ${eur.format(n*dl.p)}.`)}
   else{const pen=Math.round((dl.n-n)*dl.p*.2);s.money-=pen;s.mon.cogs+=pen;s.ruf=Math.max(0,s.ruf-5);news(`Großauftrag für ${dl.co} nur teilweise geliefert (${n} von ${dl.n}). Vertragsstrafe ${eur.format(pen)}.`)}}
 function hMonthPre(){const s=S;
@@ -3120,9 +3156,9 @@ function legsCC(a,b){const A=CITY[a],B=CITY[b];if(A.lm===B.lm&&hav(A.c,B.c)<3000
   const sr=seaRoute(A.port,B.port,suezBlk()),L=[];if(hav(A.c,PN[A.port])>30)L.push({m:'truck',pts:[A.c,PN[A.port]]});L.push({m:'ship',pts:sr.pts});if(hav(PN[B.port],B.c)>30)L.push({m:'truck',pts:[PN[B.port],B.c]});return L}
 function hMoveQuote(s,g,from,to){const L=legsCC(hCity(from),hCity(to));let tc=0,days=0;for(const l of L){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}return{tc:tc*fuel(s),days:Math.max(1,Math.round(days)),legs:L}}
 function hAsk(a,btns){const s=S;
-  if(a.t==='hgross')return{html:`<h2>Großauftrag: ${esc(a.co)}</h2><p class="sub">${esc(a.co)} möchte <b>${nf.format(a.n)} × ${G[a.g].n}</b> zum Stückpreis von ${eur.format(a.p)} (dein Ladenpreis: ${eur.format(s.price[a.g])}). Liefertermin in ${a.days} Tagen aus deinem Hauptladen. Du hast gerade ${nf.format(s.stock[a.g])} auf Lager. Lieferst du zu wenig, kostet das 20 % Vertragsstrafe auf die fehlende Menge.</p>`+
+  if(a.t==='hgross')return{html:`<h2>Großauftrag: ${esc(a.co)}</h2><p class="sub">${esc(a.co)} möchte <b>${nf.format(a.n)} × ${G[a.g].n}</b> zum Stückpreis von ${eur.format(a.p)} (dein Ladenpreis: ${eur.format(s.price[a.g])}). Liefertermin in ${a.days} Tagen aus deinem Hauptladen. Du hast gerade ${nf.format(s.stock[a.g])} auf Lager. Lieferst du zu wenig, kostet das 20 % Vertragsstrafe auf die fehlende Menge.</p>${vkNote(s,a.co,a.n*a.p)}`+
     btns([['ok','Annehmen',`${eur.format(a.n*a.p)} Umsatz · Kundenzufriedenheit +2 bei pünktlicher Lieferung`,true],['no','Ablehnen','']]),
-    act:{ok:()=>{s.deals.push({id:s.nextId++,g:a.g,n:a.n,p:a.p,due:Math.floor(s.day)+a.days,co:a.co});news(`Großauftrag angenommen: ${a.n} × ${G[a.g].n} für ${a.co}, fällig am ${dstr(Math.floor(s.day)+a.days)}.`)},no:()=>{}}};
+    act:{ok:()=>{const pre=vkPay(s,a.co,a.n*a.p);s.deals.push({id:s.nextId++,g:a.g,n:a.n,p:a.p,due:Math.floor(s.day)+a.days,co:a.co,pre:pre!=null});news(`Großauftrag angenommen: ${a.n} × ${G[a.g].n} für ${a.co}, fällig am ${dstr(Math.floor(s.day)+a.days)}.`)},no:()=>{}}};
   if(a.t==='hqual')return{html:`<h2>Mängel in der Lieferung</h2><p class="sub">In der Lieferung ${G[a.g].n} aus ${esc(REG[a.reg][0])} sind <b>${nf.format(a.bad)} Stück</b> fehlerhaft.</p>`+
     btns([['back','Zurückschicken',`Geld zurück (${eur.format(a.bad*a.unit*.8)}, Rücktransport geht auf dich) · die Ware ist weg`,true],['cheap','Als Mängelware billig abverkaufen','die Stücke gehen in den Abverkauf'],['keep','Normal verkaufen','kostet nichts, aber Reklamationen senken die Kundenzufriedenheit (−6)']]),
     act:{back:()=>{const sh=hShop(a.sid)||hShop(0),q=Math.min(a.bad,sh.stock[a.g]);sh.stock[a.g]-=q;if(a.g==='essen')hBatTake(s,hBatSid(a.sid),q);s.money+=q*a.unit*.8;s.mon.cogs-=q*a.unit*.8;s.mon.cogs+=q*sh.avg[a.g];news('Mängelware zurückgeschickt.')},
