@@ -750,6 +750,7 @@ function updSum(r){const i=document.getElementById('q-'+r),s=document.getElement
   s.textContent=eur.format(c);s.className='num'+(c>S.money?' neg':'');i.parentElement.querySelector('.go').disabled=!q||c>S.money}
 const intr=s=>s.zweig==='bank'?s.loan*(s.lz+1)/1200:s.loan*.06/12+Math.max(0,-s.money)*.12/12;
 $('#pane').addEventListener('click',e=>{
+  if(e.target.closest('input,select,textarea'))return;
   const b=e.target.closest('button');const card=e.target.closest('[data-sup]');
   if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();showFit(legsFor(hlSup,S.city).flatMap(l=>l.pts));return}
   const cc=e.target.closest('[data-cl]');
