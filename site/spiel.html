@@ -244,6 +244,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .pos{color:var(--good)}.neg{color:var(--bad)}
 .news{font-size:14px;border-bottom:1px solid var(--line);padding:8px 0}
 .news time{color:var(--mute);font-size:12px;display:block}
+.tbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.tpill{display:grid;grid-template-columns:10px 1fr auto;grid-template-areas:'d n s' 'd f f' 'l l l';gap:0 8px;align-items:center;text-align:left;padding:7px 10px;min-height:0;border-radius:10px}.tpill.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}.tpill i{grid-area:d;width:10px;height:10px;border-radius:50%}.tpill .tn{grid-area:n;font-weight:700;font-size:14px}.tpill .tf{grid-area:f;font-size:12px;color:var(--mute)}.tpill .ts{grid-area:s;font-size:12px;font-weight:700}.tpill .tl{grid-area:l;height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.tpill .tl em{display:block;height:100%}
 .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btnrow select,.btnrow input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-size:15px}.btnrow label{display:inline-flex;align-items:center;gap:6px}.btnrow button.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.btnrow button.go:disabled{opacity:.45}
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
 #over div{background:var(--panel);border-radius:14px;padding:22px;max-width:420px}
@@ -1201,21 +1202,37 @@ function dPitchChance(t){let c=.18+S.ruf/220-t.comp*.04;for(const id of dSel){co
 function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
 let dAcc=null;const dSel=new Set();let hlCl=null;
 function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+(awayOf(e,Math.floor(S.day))?0:HPD*dP(e,p.art))/Math.max(1,dLoad(e)),0);return per?Math.ceil((effOf(p)-p.done)/per):null}
-function dTeamEdit(p){const art=p.kind==='personal'?'personal':p.art;
-  return`<div style="margin-top:8px;font-size:13px;color:var(--mute)">Team anpassen (antippen zum Hinzufügen oder Abziehen)</div><div class="btnrow" style="margin-top:4px">${S.team.map(e=>{const on=p.team.includes(e.id),n=dLoad(e)-(on?1:0),fit=e.art===art?'':e.art2===art?' · Zweitfach':' · fachfremd',aw=awayOf(e,Math.floor(S.day));
-    return`<button data-dpt="${p.id}:${e.id}" class="chip${on?' on':''}" title="${esc(e.name)}: ${SKN[e.skill]}, ${ART[e.art].n}${n?`, arbeitet noch an ${n} weiteren Aufträgen`:''}">${esc(e.name.split(' ')[0])}${fit}${n?` · +${n}`:''}${aw?' · abwesend':''}</button>`}).join('')}</div>`}
+let dHlE=null;const dAll=new Set();
+function dNm(e){const fn=e.name.split(' ')[0],dup=S.team.some(x=>x!==e&&x.name.split(' ')[0]===fn);return dup?fn+' '+(e.name.split(' ')[1]||'').charAt(0)+'.':fn}
+function dAwayTxt(e,d){return e.sickUntil>d&&!e.sub?'krank':e.trainUntil>d?'Weiterbildung':'unterwegs'}
+function dEtaT(p,ids){const d=Math.floor(S.day);let per=0;for(const id of ids){const e=S.team.find(x=>x.id===id);if(!e||awayOf(e,d))continue;const ld=S.projects.filter(q=>q!==p&&q.team.includes(e.id)).length+1;per+=HPD*dP(e,p.art)/ld}return per?Math.ceil((effOf(p)-p.done)/per):null}
+function dStat(e){const d=Math.floor(S.day),n=dLoad(e);if(awayOf(e,d))return{c:'#8a8f8e',t:dAwayTxt(e,d),n};return n===0?{c:'#2f9e5f',t:'frei',n}:n===1?{c:'#e0a43a',t:'1 Auftrag',n}:{c:'var(--bad)',t:n+' Aufträge',n}}
+function dTeamBar(){if(!S.team.length)return'';const d=Math.floor(S.day);
+  const ts=S.team.slice().sort((a,b)=>(awayOf(a,d)-awayOf(b,d))||(dLoad(a)-dLoad(b))||a.name.localeCompare(b.name));const free=ts.filter(e=>!awayOf(e,d)&&!dLoad(e)).length;
+  return`<div class="card" style="margin-bottom:18px"><div class="gh"><b>Dein Team</b><span class="tag">${free} frei · ${S.team.length} insgesamt</span></div>
+  <div style="font-size:13px;color:var(--mute);margin:2px 0 8px">Klicke eine Person, um ihre Aufträge hervorzuheben.</div>
+  <div class="tbar">${ts.map(e=>{const st=dStat(e);return`<button class="tpill${dHlE===e.id?' on':''}" data-dhle="${e.id}"><i style="background:${st.c}"></i><span class="tn">${esc(dNm(e))}</span><span class="tf">${ART[e.art].n}${e.skill===3?' · Senior':e.skill===1?' · Junior':''}</span><span class="ts" style="color:${st.c}">${st.t}</span><span class="tl"><em style="width:${Math.min(100,st.n*50)}%;background:${st.c}"></em></span></button>`}).join('')}</div></div>`}
+function dTeamEdit(p){const art=p.kind==='personal'?'personal':p.art,d=Math.floor(S.day),all=dAll.has(p.id),base=p.kind==='personal'?null:dEtaT(p,p.team);
+  const rel=e=>p.team.includes(e.id)||e.art===art||e.art2===art||(!dLoad(e)&&!awayOf(e,d));
+  const list=S.team.filter(e=>all||rel(e)).sort((a,b)=>(p.team.includes(b.id)-p.team.includes(a.id))||((b.art===art)-(a.art===art))||(dLoad(a)-dLoad(b))),hidden=S.team.length-S.team.filter(rel).length;
+  return`<div style="margin-top:8px;font-size:13px;color:var(--mute)">Team anpassen</div><div class="btnrow" style="margin-top:4px">${list.map(e=>{const on=p.team.includes(e.id),oth=S.projects.filter(q=>q!==p&&q.team.includes(e.id)).length,aw=awayOf(e,d);
+    const fit=e.art===art?'':e.art2===art?'Zweitfach':'fachfremd',col=aw?'#8a8f8e':oth===0?'#2f9e5f':oth===1?'#e0a43a':'var(--bad)';
+    let eff='';if(p.kind!=='personal'){const ids=on?p.team.filter(x=>x!==e.id):[...p.team,e.id],nw=dEtaT(p,ids);if(base!==null&&nw!==null&&nw!==base)eff=on?`+${nw-base} Tage ohne`:`−${base-nw} Tage`;else if(!on&&base===null&&nw!==null)eff=`fertig in ${nw} Tagen`}
+    const sub=[fit,aw?dAwayTxt(e,d):oth?(oth===1?'1 weiterer Auftrag':oth+' weitere Aufträge'):on?'nur hier':'frei',eff].filter(Boolean).join(' · ');
+    return`<button data-dpt="${p.id}:${e.id}" class="chip${on?' on':''}" style="display:inline-flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${on?'#fff':col};flex:none"></i><span><b>${esc(dNm(e))}</b> <span style="font-weight:500;opacity:.85">${sub}</span></span></button>`}).join('')}
+  ${hidden>0||all?`<button class="linkbtn" data-dall="${p.id}" style="min-height:32px">${all?'Weniger zeigen':`Alle zeigen (+${hidden})`}</button>`:''}</div>`}
 function dProjCards(){
   if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
-  return`<div class="sgrid">${S.projects.map(p=>{if(p.kind==='personal'){const cl=dCl(p.cl);return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">Personalvermittlung</span></div>
+  return`<div class="sgrid">${S.projects.map(p=>{if(p.kind==='personal'){const cl=dCl(p.cl);return`<div class="card${hlCl===cl.id||(dHlE&&p.team.includes(dHlE))?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">Personalvermittlung</span></div>
     <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pos} ${p.pos===1?'Stelle':'Stellen'} · ${eur.format(p.fee)} je Vermittlung</div>
     <div class="bar"><i style="width:${(p.filled/p.pos*100).toFixed(1)}%"></i></div>
-    <div class="kv" style="margin-top:6px"><span>Besetzt</span><span>${p.filled} von ${p.pos}</span><span>Frist</span><span class="${p.due<Math.floor(S.day)?'neg':''}">${dstr(p.due)}</span><span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div>${dTeamEdit(p)}</div>`}
+    <div class="kv" style="margin-top:6px"><span>Besetzt</span><span>${p.filled} von ${p.pos}</span><span>Frist</span><span class="${p.due<Math.floor(S.day)?'neg':''}">${dstr(p.due)}</span><span>Team</span><span>${p.team.map(id=>{const e=S.team.find(x=>x.id===id);return e?esc(dNm(e)):'–'}).join(', ')}</span></div>${dTeamEdit(p)}</div>`}
     const cl=dCl(p.cl),f=Math.min(1,p.done/effOf(p)),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
-    return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${p.pitch?'Pitch':ART[p.art].n}</span></div>
+    return`<div class="card${hlCl===cl.id||(dHlE&&p.team.includes(dHlE))?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${p.pitch?'Pitch':ART[p.art].n}</span></div>
     <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pitch?'Vorbereitung 16 Stunden':p.hours+' Stunden · '+eur.format(p.honorar)+(p.q&&p.q!=='s'?' · '+DQ[p.q].n:'')}</div>
     <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
     <div class="kv" style="margin-top:6px"><span>Frist</span><span class="${left<0?'neg':''}">${dstr(p.due)}</span><span>Fertig in</span><span class="${risk?'neg':''}">${eta==null?'kein Team':eta+' Tagen'}</span>
-    <span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')||'–'}</span></div>${risk?'<div class="m2 neg" style="font-size:13px;margin-top:4px">Die Frist wird knapp: Nimm weitere Leute dazu.</div>':''}${dTeamEdit(p)}</div>`}).join('')}</div>`;
+    <span>Team</span><span>${p.team.map(id=>{const e=S.team.find(x=>x.id===id);return e?esc(dNm(e)):'–'}).join(', ')||'–'}</span></div>${risk?'<div class="m2 neg" style="font-size:13px;margin-top:4px">Die Frist wird knapp: Nimm weitere Leute dazu.</div>':''}${dTeamEdit(p)}</div>`}).join('')}</div>`;
 }
 function renderDienst(p){
   const city=esc(CITY[S.city].n),stamm=S.clients.filter(c=>c.stamm).length,open=S.recv.reduce((a,r)=>a+r.amt,0);
@@ -1249,7 +1266,7 @@ function renderDienst(p){
         <p style="margin:6px 0 0;font-size:14px;font-weight:600">${dSel.size?`Gewinnchance etwa ${Math.round(dPitchChance(t)*100)} % · Senior-Leute und passendes Fachgebiet erhöhen sie`:'Wähle mindestens eine Person.'}</p>
         <div class="btnrow"><button class="go" data-pitch="${t.id}" ${btnA} ${dSel.size?'':'disabled'}>Pitch starten</button><button data-cancel="1">Abbrechen</button></div>`
       :`<div class="btnrow"><button class="go" data-tender="${t.id}" ${btnA}>Pitch vorbereiten …</button><button data-skip="${t.id}">Nicht teilnehmen</button></div>`}</div>`}).join('');
-    p.innerHTML=`<div class="split"><div>${tend?`<h2>Ausschreibungen</h2><p class="m">Große Aufträge gibt es nur über einen Pitch gegen andere Agenturen. Gewinnst du, bekommst du den Auftrag angeboten.</p>${tend}`:''}
+    p.innerHTML=`${dTeamBar()}<div class="split"><div>${tend?`<h2>Ausschreibungen</h2><p class="m">Große Aufträge gibt es nur über einen Pitch gegen andere Agenturen. Gewinnst du, bekommst du den Auftrag angeboten.</p>${tend}`:''}
     <h2 ${tend?'style="margin-top:20px"':''}>Neue Anfragen</h2><p class="m">Nimm Aufträge an, die dein Team rechtzeitig schafft. Fachfremde Leute arbeiten nur halb so schnell. Wer an mehreren Aufträgen sitzt, teilt seine Zeit.</p>`+
     `<div class="fbar"><span class="m">Fachgebiet</span>${['alle',...aks(S)].map(k=>{const n=k==='alle'?S.offers.length:S.offers.filter(o=>o.art===k).length;return`<button class="chip${dFilt===k?' on':''}" data-dfilt="${k}">${k==='alle'?'Alle':ART[k].n} (${n})</button>`}).join('')}</div>`+
     (S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).length?S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id,neg=dNeg===o.id;
@@ -1289,6 +1306,8 @@ function renderDienst(p){
 }
 let dFilt='alle';
 function dClick(b){
+  if(b.dataset.dhle){const id=+b.dataset.dhle;dHlE=dHlE===id?null:id;lastSig='';render();return true}
+  if(b.dataset.dall){const id=+b.dataset.dall;dAll.has(id)?dAll.delete(id):dAll.add(id);lastSig='';render();return true}
   if(b.dataset.dfilt){dFilt=b.dataset.dfilt;lastSig='';render();return true}
   if(b.dataset.dpt){const[pid,eid]=b.dataset.dpt.split(':').map(Number),p=S.projects.find(x=>x.id===pid),e=S.team.find(x=>x.id===eid);if(p&&e){if(p.team.includes(eid)){p.team=p.team.filter(x=>x!==eid);news(`${e.name} arbeitet nicht mehr am Auftrag für ${dCl(p.cl).n}.`)}else{p.team.push(eid);news(`${e.name} hilft jetzt beim Auftrag für ${dCl(p.cl).n} mit.`)}}lastSig='';render();save(true);return true}
   if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
