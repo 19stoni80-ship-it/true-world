@@ -448,7 +448,10 @@ const demand=(s,g)=>G[g].dem*demMult(s,g)*Math.pow(G[g].vk/s.price[g],2.2);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
 function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;$('#newsbar').textContent=t}
-function dstr(d){const m=Math.floor(d/30);return`${Math.floor(d%30)+1}. ${MON[m%12]} ${2027+Math.floor(m/12)}`}
+// Echter Kalender: Spieltag 0 = 1. Januar 2027
+const T0=Date.UTC(2027,0,1);
+function calOf(d){const x=new Date(T0+Math.floor(d)*864e5),y=x.getUTCFullYear(),m=x.getUTCMonth();return{y,m,day:x.getUTCDate(),mi:(y-2027)*12+m,len:new Date(Date.UTC(y,m+1,0)).getUTCDate()}}
+function dstr(d){const c=calOf(d);return`${c.day}. ${MON[c.m]} ${c.y}`}
 
 /* Karte */
 const MAPBOX=$('#mapbox');const svg=$('#map');const NS='http://www.w3.org/2000/svg';
@@ -624,7 +627,7 @@ function render(){
   }else if(tab==='laden'){
     const m=S.mon,fc=fixCost(S),int=intr(S),pr=m.ums-m.cogs-fc-int;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
-    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+    <div class="month"><small>Laufender Monat · ${MON[calOf(S.day).m]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Wareneinsatz</span><span>−${eur.format(m.cogs)}</span><span>Fixkosten</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Fixkosten: Miete ${eur.format(S.miete)}, Personal ${eur.format(personal(S))}, Strom ${eur.format(500*energy(S))}</small></div></div>
     <div class="h2row"><h2>Waren im Laden</h2><span class="m2" style="font-size:14px;color:var(--mute)">Höhere Preise bringen mehr Marge, aber weniger Kunden.</span></div>
@@ -749,7 +752,7 @@ function monthEnd(d){
   if(isD())for(const c of S.contracts||[]){S.mon.ums+=c.fee;S.money+=c.fee}
   if(isL())lStoreMonth();
   if(isI())iMonthPre();
-  const m=d/30-1,fc=fixCost(S),int=intr(S);
+  const m=calOf(d).mi-1,fc=fixCost(S),int=intr(S);
   const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*CITY[S.city].tax,g=pre-tax;
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
@@ -1098,7 +1101,7 @@ function renderDienst(p){
   if(tab==='buero'){
     const m=S.mon,fc=dFix(S),int=intr(S),pr=m.ums-m.cogs-fc-int,util=m.cap?Math.round(m.work/m.cap*100):0;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
-    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+    <div class="month"><small>Laufender Monat · ${MON[calOf(S.day).m]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Abgeschlossene Aufträge</span><span>${eur.format(m.ums)}</span><span>Reisekosten</span><span>−${eur.format(m.cogs)}</span><span>Gehälter, Büro, Strom</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen)</small></div></div>
     ${S.trend?`<div class="card" style="border:2px solid var(--acc);margin-bottom:16px"><b>Trend: ${esc(S.trend.n)}</b><div style="font-size:14px;color:var(--mute)">${esc(S.trend.t)} Honorar dort +20 %, bis ${dstr(S.trend.until)}.</div></div>`:''}
@@ -1154,7 +1157,7 @@ function renderDienst(p){
         ${aks(S).filter(a=>a!==e.art&&a!==e.art2).map(a=>`<button data-train="${a}" ${S.money<4000?'disabled':''}>${ART[a].n} lernen: 4.000 €, 10 Tage weg · arbeitet dort fast voll mit</button>`).join('')}
         <button data-cancel="1">Abbrechen</button></div>`
       :`<div class="btnrow"><button data-trainopen="${e.id}" ${e.trainUntil>Math.floor(S.day)?'disabled':''}>Weiterbildung …</button><button data-fire="${e.id}">Kündigen …</button></div>`}</div>`).join('')}
-      <div class="card"><div class="gh"><b>Teamabend</b><span class="tag">${eur.format(150*S.team.length)}</span></div><p class="m" style="margin:6px 0 0">Ein gemeinsamer Abend hebt die Stimmung: alle +12 Zufriedenheit. Einmal pro Monat.</p><div class="btnrow"><button data-party="1" ${S.party===Math.floor(S.day/30)||S.money<150*S.team.length?'disabled':''}>${S.party===Math.floor(S.day/30)?'Diesen Monat schon gefeiert':'Teamabend veranstalten'}</button></div></div>
+      <div class="card"><div class="gh"><b>Teamabend</b><span class="tag">${eur.format(150*S.team.length)}</span></div><p class="m" style="margin:6px 0 0">Ein gemeinsamer Abend hebt die Stimmung: alle +12 Zufriedenheit. Einmal pro Monat.</p><div class="btnrow"><button data-party="1" ${S.party===calOf(S.day).mi||S.money<150*S.team.length?'disabled':''}>${S.party===calOf(S.day).mi?'Diesen Monat schon gefeiert':'Teamabend veranstalten'}</button></div></div>
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div>
       <div class="card"><div class="gh"><b>Zweite Niederlassung</b>${S.branch?`<span class="tag">${esc(CITY[S.branch.city].n)}</span>`:''}</div>${S.branch?`<div class="kv" style="margin-top:6px"><span>Miete</span><span>${eur.format(S.branch.rent)} / Monat</span><span>Plätze</span><span>+4</span></div>`:lvl(S)<3?`<p class="m" style="margin:6px 0 0">Ab der Stufe Beratungshaus kannst du eine zweite Niederlassung eröffnen.</p>`:`<p class="m" style="margin:6px 0 8px">30.000 € einmalig. Bringt Platz für 4 weitere Leute, neue Kunden in der Umgebung und kürzere Reisen.</p><div class="btnrow"><select id="brcity" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${CK.filter(k=>k!==S.city).map(k=>`<option value="${k}">${CITY[k].n}</option>`).join('')}</select><button data-branch="1" ${S.money<30000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Niederlassung eröffnen</button></div>`}</div></div>
       <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${aks(S).map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(ART[a].ref)}</span></div><div class="price"><button data-rate="${a}" data-d="${a==='personal'?-500:-5}" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="${a==='personal'?500:5}" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">${a==='personal'?'€ pro Vermittlung':'€ pro Stunde'}</span></div>`).join('')}</div>
@@ -1169,7 +1172,7 @@ function dClick(b){
     if(b.dataset.train==='xp'){if(S.money<3000)return true;S.money-=3000;S.mon.cogs+=3000;e.trainUntil=d+5;e.xp=(e.xp||0)+200;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} ist 5 Tage auf einem Aufbaukurs.`)}
     else{if(S.money<4000)return true;S.money-=4000;S.mon.cogs+=4000;e.trainUntil=d+10;e.trainArt=b.dataset.train;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} lernt 10 Tage lang ${ART[b.dataset.train].n}.`)}
     lastSig='';render();hud();save(true);return true}
-  if(b.dataset.party){const c=150*S.team.length;if(S.money<c||S.party===Math.floor(S.day/30))return true;S.money-=c;S.mon.cogs+=c;S.party=Math.floor(S.day/30);for(const e of S.team)e.mood=Math.min(100,moodOf(e)+12);news(`Teamabend für ${eur.format(c)}: Die Stimmung im Team steigt.`);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.party){const c=150*S.team.length;if(S.money<c||S.party===calOf(S.day).mi)return true;S.money-=c;S.mon.cogs+=c;S.party=calOf(S.day).mi;for(const e of S.team)e.mood=Math.min(100,moodOf(e)+12);news(`Teamabend für ${eur.format(c)}: Die Stimmung im Team steigt.`);lastSig='';render();hud();save(true);return true}
   if(b.dataset.cancel){dTrain=null;dAcc=null;dNeg=null;dSel.clear();lastSig='';render();return true}
   if(b.dataset.endc){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich kündigen?';b.style.background='var(--bad)';b.style.color='#fff';return true}
     const c=(S.contracts||[]).find(x=>x.id===+b.dataset.endc);if(c){S.contracts=S.contracts.filter(x=>x!==c);news(`Wartungsvertrag mit ${dCl(c.cl).n} gekündigt.`)}lastSig='';render();return true}
@@ -1586,7 +1589,7 @@ function lPendView(){
 function lGantt(){
   const d0=Math.floor(S.day),D=10,X=t=>Math.max(0,Math.min(100,(t-d0)/D*100));
   const seg=(t0,t1,cls,txt,extra='',minW=.6)=>{if(t1<=d0||t0>=d0+D)return'';const l=X(t0),w=Math.max(minW,X(t1)-l);return`<div class="gb ${cls}" style="left:${l}%;width:${w}%"${extra}>${txt}</div>`};
-  let h=`<div class="gantt"><div class="grow ghead"><div class="glab"></div><div class="gtrack">${Array.from({length:D},(_,i)=>`<span style="left:${i*10}%">${((d0+i)%30)+1}.${i===0?' heute':''}</span>`).join('')}</div></div>`;
+  let h=`<div class="gantt"><div class="grow ghead"><div class="glab"></div><div class="gtrack">${Array.from({length:D},(_,i)=>`<span style="left:${i*10}%">${calOf(d0+i).day}.${i===0?' heute':''}</span>`).join('')}</div></div>`;
   for(const t of S.trucks){
     const a=lAnchor(t),nl=a.locked.length,off=a.lock?1:0;let bars='',k=0;
     if(t.shop>S.day)bars+=seg(S.day,t.shop,'gshop','Werkstatt');
@@ -1694,7 +1697,7 @@ function renderLog(p){
   if(tab==='depot'){
     const run=S.trucks.filter(t=>t.stops.length).length,util=m.km?Math.round(m.kmL/m.km*100):0,fill=m.capKm?Math.round(m.palKm/m.capKm*100):0;
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
-    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+    <div class="month"><small>Laufender Monat · ${MON[calOf(S.day).m]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Frachten und Lager</span><span>${eur.format(m.ums)}</span><span>Diesel, Maut, Schiffe</span><span>−${eur.format(m.cogs)}</span><span>Leasing, Fahrer, Depot</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (bezahlt nach 14 Tagen). Lagererlöse werden am Monatsende gebucht.</small></div></div>
     ${S.see?'':`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Nächstes Ziel: Erste internationale Route</b><span class="tag">Ruf ${Math.round(S.ruf)} von 45</span></div><p class="m" style="margin:4px 0 0">Ab einem Ruf von 45 bieten dir Reedereien Containerplätze an. Dann fährst du Frachten bis nach Übersee.</p><div class="bar"><i style="width:${Math.min(100,S.ruf/45*100).toFixed(0)}%"></i></div></div>`}
@@ -2020,7 +2023,7 @@ function renderProd(p){
     const N=PSTAGE[S.stage],L=PSTAGE[S.stage-1];
     const cov=RMK.filter(g=>pNeed(S,g)>0).map(g=>({g,days:(S.stock[g]+pOnWay(S,g))/pNeed(S,g)}));
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
-    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+    <div class="month"><small>Laufender Monat · ${MON[calOf(S.day).m]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Umsatz</span><span>${eur.format(m.ums)}</span><span>Material, Energie, Fracht</span><span>−${eur.format(m.cogs)}</span><span>Löhne, Miete, Instandhaltung</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Offene Rechnungen: ${eur.format(open)} (Händler zahlen nach 14 Tagen). Rohstoffe unterwegs: ${eur.format(S.orders.reduce((a,o)=>a+o.cost,0))}.</small></div></div>
     <div class="card" style="margin-bottom:16px"><div class="gh"><b>${S.lines.length<2?'Erstes Ziel: Zweite Fertigungsstraße':'Unternehmensstufe: '+esc(L.n)}</b><span class="tag">Stufe ${S.stage} von ${PSTAGE.length}</span></div>
@@ -2270,7 +2273,7 @@ function iFacCard(f){
 }
 function iForecast(){
   // was am Monatsende voraussichtlich noch hereinkommt: Lieferverträge und automatischer Verkauf
-  const left=30-(S.day%30);let con=0,auto=0;
+  const cc=calOf(S.day),left=cc.len-cc.day+1;let con=0,auto=0;
   for(const g of IGK){const prod=iFac(S).filter(f=>iT(f).g===g).reduce((a,f)=>a+iOut(f,S),0)-S.plants.reduce((a,f)=>a+IPLANT[f.t].in.filter(x=>x[0]===g).reduce((b,x)=>b+x[1]*iOut(f,S),0),0);
     let avail=Math.max(0,S.stock[g]+prod*left);
     for(const c of S.cons.filter(c=>c.g===g&&c.left>0)){const d=Math.min(c.qty,avail);con+=d*c.price;avail-=d}
@@ -2283,7 +2286,7 @@ function renderInd(p){
     const N=ISTAGE[S.stage],L=ISTAGE[S.stage-1],emis=iFac(S).filter(iRun).reduce((a,f)=>a+iT(f).em*f.thr/100*(f.filter?.35:1)*ireg(f.reg).st,0);
     const stockV=IGK.reduce((a,g)=>a+S.stock[g]*iPrice(S,g),0);
     p.innerHTML=`<div class="top2"><div class="mapslot" id="mslot"></div>
-    <div class="month"><small>Laufender Monat · ${MON[Math.floor(S.day/30)%12]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
+    <div class="month"><small>Laufender Monat · ${MON[calOf(S.day).m]}</small><div class="big ${pr<0?'neg':''}">${pr<0?'−':'+'} ${eur.format(Math.abs(pr))}</div><small>Gewinn vor Steuern (Prognose)</small>
       <div class="kv"><span>Umsatz bisher</span><span>${eur.format(m.ums)}</span>${fo.con?`<span>Lieferverträge am Monatsende</span><span>ca. ${eur.format(fo.con)}</span>`:''}${fo.auto?`<span>Automatischer Verkauf am Monatsende</span><span>ca. ${eur.format(fo.auto)}</span>`:''}<span>Förderung, Energie, Abgaben</span><span>−${eur.format(m.cogs)}</span><span>Personal und Zentrale</span><span>−${eur.format(fc)}</span>${int?`<span>Zinsen</span><span>−${eur.format(int)}</span>`:''}</div>
       <small style="font-size:12px;margin-top:6px">Ware im Lager: ${eur.format(stockV)} zum Weltmarktpreis. Kredit: ${eur.format(S.loan)}. Lieferverträge werden am Monatsende abgerechnet.</small></div></div>
     <div class="card" style="margin-bottom:16px"><div class="gh"><b>${S.sites.filter(iRun).length<2?'Erstes Ziel: Zweiter Förderstandort':'Unternehmensstufe: '+esc(L.n)}</b><span class="tag">Stufe ${S.stage} von ${ISTAGE.length}</span></div>
@@ -2379,7 +2382,7 @@ function frame(now){
     const before=S.day;S.day+=dt*speed/30;
     for(let d=Math.floor(before)+1;d<=Math.floor(S.day);d++){
       dayTick();
-      if(d%30===0)monthEnd(d);
+      if(calOf(d).day===1)monthEnd(d);
     }
     const add=S.day-before;
     for(const o of S.orders)o.el+=add;
