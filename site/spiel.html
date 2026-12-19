@@ -1201,18 +1201,21 @@ function dPitchChance(t){let c=.18+S.ruf/220-t.comp*.04;for(const id of dSel){co
 function dLoad(e){return S.projects.filter(p=>p.team.includes(e.id)).length}
 let dAcc=null;const dSel=new Set();let hlCl=null;
 function dEta(p){const per=p.team.map(id=>S.team.find(e=>e.id===id)).filter(Boolean).reduce((a,e)=>a+(awayOf(e,Math.floor(S.day))?0:HPD*dP(e,p.art))/Math.max(1,dLoad(e)),0);return per?Math.ceil((effOf(p)-p.done)/per):null}
+function dTeamEdit(p){const art=p.kind==='personal'?'personal':p.art;
+  return`<div style="margin-top:8px;font-size:13px;color:var(--mute)">Team anpassen (antippen zum Hinzufügen oder Abziehen)</div><div class="btnrow" style="margin-top:4px">${S.team.map(e=>{const on=p.team.includes(e.id),n=dLoad(e)-(on?1:0),fit=e.art===art?'':e.art2===art?' · Zweitfach':' · fachfremd',aw=awayOf(e,Math.floor(S.day));
+    return`<button data-dpt="${p.id}:${e.id}" class="chip${on?' on':''}" title="${esc(e.name)}: ${SKN[e.skill]}, ${ART[e.art].n}${n?`, arbeitet noch an ${n} weiteren Aufträgen`:''}">${esc(e.name.split(' ')[0])}${fit}${n?` · +${n}`:''}${aw?' · abwesend':''}</button>`}).join('')}</div>`}
 function dProjCards(){
   if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
   return`<div class="sgrid">${S.projects.map(p=>{if(p.kind==='personal'){const cl=dCl(p.cl);return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">Personalvermittlung</span></div>
     <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pos} ${p.pos===1?'Stelle':'Stellen'} · ${eur.format(p.fee)} je Vermittlung</div>
     <div class="bar"><i style="width:${(p.filled/p.pos*100).toFixed(1)}%"></i></div>
-    <div class="kv" style="margin-top:6px"><span>Besetzt</span><span>${p.filled} von ${p.pos}</span><span>Frist</span><span class="${p.due<Math.floor(S.day)?'neg':''}">${dstr(p.due)}</span><span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div></div>`}
+    <div class="kv" style="margin-top:6px"><span>Besetzt</span><span>${p.filled} von ${p.pos}</span><span>Frist</span><span class="${p.due<Math.floor(S.day)?'neg':''}">${dstr(p.due)}</span><span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div>${dTeamEdit(p)}</div>`}
     const cl=dCl(p.cl),f=Math.min(1,p.done/effOf(p)),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
     return`<div class="card${hlCl===cl.id?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${p.pitch?'Pitch':ART[p.art].n}</span></div>
     <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pitch?'Vorbereitung 16 Stunden':p.hours+' Stunden · '+eur.format(p.honorar)+(p.q&&p.q!=='s'?' · '+DQ[p.q].n:'')}</div>
     <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
     <div class="kv" style="margin-top:6px"><span>Frist</span><span class="${left<0?'neg':''}">${dstr(p.due)}</span><span>Fertig in</span><span class="${risk?'neg':''}">${eta==null?'kein Team':eta+' Tagen'}</span>
-    <span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')}</span></div></div>`}).join('')}</div>`;
+    <span>Team</span><span>${p.team.map(id=>esc((S.team.find(e=>e.id===id)||{name:'–'}).name.split(' ')[0])).join(', ')||'–'}</span></div>${risk?'<div class="m2 neg" style="font-size:13px;margin-top:4px">Die Frist wird knapp: Nimm weitere Leute dazu.</div>':''}${dTeamEdit(p)}</div>`}).join('')}</div>`;
 }
 function renderDienst(p){
   const city=esc(CITY[S.city].n),stamm=S.clients.filter(c=>c.stamm).length,open=S.recv.reduce((a,r)=>a+r.amt,0);
@@ -1284,6 +1287,7 @@ function renderDienst(p){
   }
 }
 function dClick(b){
+  if(b.dataset.dpt){const[pid,eid]=b.dataset.dpt.split(':').map(Number),p=S.projects.find(x=>x.id===pid),e=S.team.find(x=>x.id===eid);if(p&&e){if(p.team.includes(eid)){p.team=p.team.filter(x=>x!==eid);news(`${e.name} arbeitet nicht mehr am Auftrag für ${dCl(p.cl).n}.`)}else{p.team.push(eid);news(`${e.name} hilft jetzt beim Auftrag für ${dCl(p.cl).n} mit.`)}}lastSig='';render();save(true);return true}
   if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
   if(b.dataset.trainopen){dTrain=+b.dataset.trainopen;lastSig='';render();return true}
   if(b.dataset.train){const e=S.team.find(x=>x.id===dTrain);dTrain=null;if(!e){lastSig='';render();return true}const d=Math.floor(S.day);
