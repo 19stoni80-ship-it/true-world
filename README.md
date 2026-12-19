@@ -4,7 +4,8 @@ Wirtschaftssimulation im Browser. Man gründet ein Unternehmen in einer Welt nac
 und wählt einen von sieben Zweigen: Industrie, Produktion, Handel, Forschung & Entwicklung,
 Logistik, Finanzen/Bank oder Dienstleistungen.
 
-Aktueller Stand: spielbar sind die Zweige **Handel**, **Dienstleistungen**, **Logistik**, **Produktion** und **Industrie**. Handel: (Laden in Wien, Einkauf aus
+Aktueller Stand: spielbar sind die Zweige **Handel**, **Dienstleistungen**, **Logistik**, **Produktion** und **Industrie**. Firmensitz in 20 Städten weltweit (Europa, Amerika, Asien, Ozeanien, Afrika, Golf) mit Seewege-Netz über Suez, Panama und den Pazifik.
+Handel: (Laden z. B. in Wien, Einkauf aus
 20 Wirtschaftsregionen, Schiffe und Lkw live auf der Weltkarte, Echtzeit mit Pause und
 Geschwindigkeitsstufen, Monatsabrechnung, Kredite, Wirtschaftsereignisse).
 Dienstleistungen: Agentur für Marketing, IT-Service und Beratung (Kundenanfragen aus ganz Europa und

@@ -152,7 +152,10 @@ header{padding:12px 16px}.hud{margin-left:0;text-align:left}
   </svg>
   <div class="mapbtns" role="group" aria-label="Kartenausschnitt">
     <button id="vWelt" data-v="welt">Welt</button>
+    <button id="vHeim" data-v="heim" hidden>Heimat</button>
     <button id="vEuropa" data-v="europa">Europa</button>
+    <button id="vAmerika" data-v="amerika">Amerika</button>
+    <button id="vAfrika" data-v="afrika">Afrika</button>
     <button id="vAsien" data-v="asien">Asien</button>
   </div>
   <div id="tip"></div>
@@ -196,7 +199,7 @@ header{padding:12px 16px}.hud{margin-left:0;text-align:left}
 #map .land path.trend{stroke:#ff5a36;stroke-width:2;vector-effect:non-scaling-stroke;filter:brightness(1.12)}
 .route{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .route.hl{stroke:var(--acc);stroke-opacity:1;stroke-width:2}
-.mapbtns{position:absolute;left:12px;top:12px;display:flex;gap:4px}
+.mapbtns{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.mapbtns button{pointer-events:auto}
 .mapbtns button{background:rgba(255,255,255,.92);color:#17201f;border:0;font-weight:600;min-height:36px}
 .mapbtns button[aria-pressed=true]{background:var(--acc);color:#fff}
 #tip{position:absolute;pointer-events:none;background:#fff;color:#17201f;padding:4px 8px;border-radius:6px;font-size:13px;font-weight:600;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -287,6 +290,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 #setup input[type=text]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
 .opt{position:relative}
+.cgrp{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);margin:6px 0 -2px}
 .opt input{position:absolute;opacity:0;inset:0}
 .opt span{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--mute);height:100%}
 .opt span b{display:block;font-size:15px;color:var(--ink)}
@@ -353,33 +357,53 @@ const GK=Object.keys(G);
 
 /* Firmensitze, Häfen und Routen (Länge, Breite) */
 const CITY={
-wien:{n:'Wien',c:[16.37,48.21],land:'Österreich',port:'triest',miete:3000,lohn:1,dem:1,tax:.23},
-berlin:{n:'Berlin',c:[13.40,52.52],land:'Deutschland',port:'hamburg',miete:3400,lohn:1.05,dem:1.05,tax:.30},
-hamburg:{n:'Hamburg',c:[9.99,53.55],land:'Deutschland',port:'hamburg',miete:3300,lohn:1.05,dem:1,tax:.30},
-muenchen:{n:'München',c:[11.58,48.14],land:'Deutschland',port:'triest',miete:3800,lohn:1.1,dem:1.1,tax:.30},
-zuerich:{n:'Zürich',c:[8.54,47.37],land:'Schweiz',port:'genua',miete:5200,lohn:1.6,dem:1.35,tax:.20},
-mailand:{n:'Mailand',c:[9.19,45.46],land:'Italien',port:'genua',miete:3600,lohn:.95,dem:1,tax:.24},
-paris:{n:'Paris',c:[2.35,48.86],land:'Frankreich',port:'rotterdam',miete:4800,lohn:1.1,dem:1.2,tax:.25},
-warschau:{n:'Warschau',c:[21.01,52.23],land:'Polen',port:'hamburg',miete:1900,lohn:.5,dem:.75,tax:.19}};
+wien:{n:'Wien',c:[16.37,48.21],land:'Österreich',port:'triest',miete:3000,lohn:1,dem:1,tax:.23,reg:'westeuropa',lm:'eura',bloc:'eu'},
+berlin:{n:'Berlin',c:[13.40,52.52],land:'Deutschland',port:'hamburg',miete:3400,lohn:1.05,dem:1.05,tax:.30,reg:'westeuropa',lm:'eura',bloc:'eu'},
+hamburg:{n:'Hamburg',c:[9.99,53.55],land:'Deutschland',port:'hamburg',miete:3300,lohn:1.05,dem:1,tax:.30,reg:'westeuropa',lm:'eura',bloc:'eu'},
+muenchen:{n:'München',c:[11.58,48.14],land:'Deutschland',port:'triest',miete:3800,lohn:1.1,dem:1.1,tax:.30,reg:'westeuropa',lm:'eura',bloc:'eu'},
+zuerich:{n:'Zürich',c:[8.54,47.37],land:'Schweiz',port:'genua',miete:5200,lohn:1.6,dem:1.35,tax:.20,reg:'westeuropa',lm:'eura',bloc:'eu'},
+mailand:{n:'Mailand',c:[9.19,45.46],land:'Italien',port:'genua',miete:3600,lohn:.95,dem:1,tax:.24,reg:'suedeuropa',lm:'eura',bloc:'eu'},
+paris:{n:'Paris',c:[2.35,48.86],land:'Frankreich',port:'rotterdam',miete:4800,lohn:1.1,dem:1.2,tax:.25,reg:'westeuropa',lm:'eura',bloc:'eu'},
+warschau:{n:'Warschau',c:[21.01,52.23],land:'Polen',port:'hamburg',miete:1900,lohn:.5,dem:.75,tax:.19,reg:'osteuropa',lm:'eura',bloc:'eu'},
+newyork:{n:'New York',c:[-74.0,40.71],land:'USA',port:'nyc',miete:6500,lohn:1.3,dem:1.4,tax:.26,reg:'usa',lm:'nam',bloc:'usmca'},
+toronto:{n:'Toronto',c:[-79.38,43.65],land:'Kanada',port:'nyc',miete:4200,lohn:1.1,dem:1.15,tax:.27,reg:'kanada',lm:'nam',bloc:'usmca'},
+mexiko:{n:'Mexiko-Stadt',c:[-99.13,19.43],land:'Mexiko',port:'veracruz',alt:['manzanillo'],miete:1500,lohn:.35,dem:.6,tax:.30,reg:'mexiko',lm:'nam',bloc:'usmca'},
+saopaulo:{n:'São Paulo',c:[-46.63,-23.55],land:'Brasilien',port:'santos',miete:1800,lohn:.4,dem:.65,tax:.34,reg:'brasilien',lm:'sam',bloc:'br'},
+dubai:{n:'Dubai',c:[55.27,25.2],land:'Vereinigte Arabische Emirate',port:'jebelali',miete:5000,lohn:.9,dem:1.25,tax:.09,reg:'nahost',lm:'eura',bloc:'gcc'},
+mumbai:{n:'Mumbai',c:[72.88,19.08],land:'Indien',port:'mumbai',miete:1300,lohn:.25,dem:.5,tax:.25,reg:'suedasien',lm:'ind',bloc:'in'},
+singapur:{n:'Singapur',c:[103.82,1.35],land:'Singapur',port:'singapur',miete:5500,lohn:1.1,dem:1.3,tax:.17,reg:'suedostasien',lm:'soa',bloc:'asean'},
+shanghai:{n:'Shanghai',c:[121.47,31.23],land:'China',port:'shanghai',miete:3200,lohn:.55,dem:.95,tax:.25,reg:'china',lm:'chn',bloc:'cn'},
+tokio:{n:'Tokio',c:[139.69,35.69],land:'Japan',port:'tokio',miete:5200,lohn:1.15,dem:1.25,tax:.30,reg:'ostasien',lm:'jpn',bloc:'jp'},
+sydney:{n:'Sydney',c:[151.21,-33.87],land:'Australien',port:'sydney',miete:4300,lohn:1.2,dem:1.2,tax:.30,reg:'ozeanien',lm:'aus',bloc:'au'},
+johannesburg:{n:'Johannesburg',c:[28.05,-26.2],land:'Südafrika',port:'durban',miete:1400,lohn:.35,dem:.55,tax:.27,reg:'ostafrika',lm:'afr',bloc:'za'},
+lagos:{n:'Lagos',c:[3.38,6.52],land:'Nigeria',port:'lagos',miete:1100,lohn:.25,dem:.45,tax:.30,reg:'westafrika',lm:'afr',bloc:'ng'}};
 const CK=Object.keys(CITY);
-const PORT={triest:[13.77,45.65],genua:[8.93,44.41],rotterdam:[4.1,51.95],hamburg:[9.99,53.55]};
-const NORTH=[[-5.5,48.3],[-1,50],[1.6,50.9],[3.6,51.7]];
-const NTAIL={rotterdam:[PORT.rotterdam],hamburg:[[4,52.8],[6.5,53.8],[8.2,54],PORT.hamburg]};
-const MED_FROM_SUEZ={triest:[[19,38],[17.5,40.5],PORT.triest],genua:[[19,36],[15,36.6],[12.3,37.6],[11,39.5],[9.8,42.8],PORT.genua]};
-const SUEZ_N=[[19,35.5],[12,37.2],[3,37.6],[-5.6,36],[-9.8,37.2],[-9.8,43.6],...NORTH];
-const MED_FROM_GIB={triest:[[3,37.8],[12,36.8],[16.5,37.4],[18.8,39.8],PORT.triest],genua:[[3,38],[7.5,41],PORT.genua]};
-const SUEZ_IN=[[45,12.5],[43.3,12.7],[38,20],[32.6,29.9],[32.3,31.3],[26,33.8]];
-const IND=[[98,5.5],[80,6],[60,13],...SUEZ_IN];
-const ASIA={
-suedostasien:[[106.7,10.8],[104.5,1.5],...IND],
-suedasien:[[72.8,18.9],[60,14],...SUEZ_IN],
-china:[[121.5,31.2],[122,25],[116,20],[109,12],[104.5,1.5],...IND],
-ostasien:[[129,35.1],[125,30],[122,25],[116,20],[109,12],[104.5,1.5],...IND]};
-const AMER={
-usa:{med:[[-74,40.6],[-45,40],[-15,37],[-5.6,36]],nord:[[-74,40.6],[-45,43],[-15,48],...NORTH]},
-brasilien:{med:[[-46.3,-24],[-34,-8],[-20,15],[-12,33],[-5.6,36]],nord:[[-46.3,-24],[-34,-8],[-20,15],[-15,40],[-9.8,43.6],...NORTH]}};
-const SEA={...ASIA,...AMER};
-const ROAD={nahost:[29,41],suedeuropa:[9.19,45.46],osteuropa:[19.94,50.06],westeuropa:[11.58,48.14],nordeuropa:[14.16,57.78]};
+const CGRP=[['Europa',['wien','berlin','hamburg','muenchen','zuerich','mailand','paris','warschau']],['Amerika',['newyork','toronto','mexiko','saopaulo']],['Asien & Ozeanien',['shanghai','tokio','singapur','mumbai','sydney']],['Afrika & Nahost',['dubai','johannesburg','lagos']]];
+const isEU=ck=>(CITY[ck]||CITY.wien).bloc==='eu';
+/* Seewege: Knoten (Länge, Breite) und Kanten; Häfen sind Knoten mit Namen */
+const PN={
+hamburg:[9.99,53.55],elbe:[8,54],nsea:[4,53],rotterdam:[4.1,51.95],dover:[1.6,50.9],chan:[-1,50],ushant:[-5.5,48.3],finist:[-9.8,43.6],stv:[-10,37],gib:[-5.6,36],
+nsea2:[6.5,56],skag:[9.5,58.2],goteborg:[11.85,57.7],kattegat:[11.6,56.4],oresund:[12.7,55.6],baltic:[14.5,55.5],gdansk:[18.65,54.45],
+medw:[3,37.8],ligur:[7.5,41],genua:[8.93,44.41],sic:[12,36.8],ionian:[17,37],otranto:[18.8,39.8],adria:[17.5,41.2],triest:[13.77,45.65],
+aegean:[25.3,36.3],dard:[26.2,40],istanbul:[28.98,41.01],emed:[26,33.8],psaid:[32.3,31.3],suez:[32.6,29.9],red:[38,20],bab:[43.3,12.7],gaden:[48,12.6],
+arab:[60,14],arab2:[62,20],goman:[58.8,25],hormuz:[56.3,26.6],gulf:[55.5,25.9],jebelali:[55.03,25.0],mumbai:[72.8,18.9],kerala:[74.5,9.5],ceylon:[80.5,5.2],
+aceh:[98,5.5],malacca:[100.5,3],singapur:[103.85,1.2],sgex:[105,2],saigon:[107,10.2],scs:[109,12],hkapp:[116,20],twstr:[119.7,24],zhej:[122.5,28.5],shanghai:[122.1,30.8],
+yellow:[125.5,32],busan:[129.05,35.0],kyushu:[131,30.5],shikoku:[134,32.6],kii:[138.5,34.2],izu:[139.6,34.75],tokio:[139.8,35.4],
+karimata:[107.5,-3],javasea:[113,-5.8],bali:[115.6,-7.6],lombok:[115.8,-9.2],timor:[120,-12],arafura:[130,-10.5],torres:[142.5,-10],coral:[147,-12],coralS:[155,-22],nsw:[153.8,-30],sydney:[151.3,-33.9],
+moro:[-11,33],canary:[-15,27],maur:[-18.5,21],dakar:[-18,14.7],guinea:[-14.5,8],palmas:[-8,3.8],ghana:[-1,4],lagos:[3.4,6.1],gog:[5,0],angola:[11,-15],namib:[13,-30],kap:[18.5,-35.3],agulhas:[22,-35.6],ecape:[28.5,-34],durban:[31.6,-30.2],
+moz:[36,-25],mozch:[41,-17],delgado:[41.5,-11],mombasa:[39.8,-4.1],somal:[44,-2],somaln:[51.5,8],horn:[52.5,12.3],
+madS:[46,-28],satl:[-5,-5],cv:[-26,18],yuc:[-85.5,21.8],caribw:[-80.5,14],colon:[-79.9,9.6],balboa:[-79.5,8.7],cr:[-87,10],oax:[-96,14.5],manzanillo:[-104.4,18.9],baja:[-111,21.5],bajan:[-117.5,31],la:[-118.3,33.6],np1:[-150,38],np2:[160,40],boso:[141,34.6],ryukyu:[128,27],hawaii:[-158,17],recife:[-34,-5],bahia:[-38.5,-18.5],cfrio:[-42,-23.8],santos:[-46.3,-24.1],midatl:[-40,41],atln:[-15,47],nyc:[-73.9,40.4],hatteras:[-74.5,35],flae:[-79.7,26.5],flstr:[-81.5,24],gom:[-86,25],veracruz:[-96,19.3]};
+const PE=[['hamburg','elbe'],['elbe','nsea'],['elbe','nsea2'],['nsea','rotterdam'],['nsea','dover'],['rotterdam','dover'],['dover','chan'],['chan','ushant'],['ushant','finist'],['finist','stv'],['stv','gib'],
+['nsea2','skag'],['skag','goteborg'],['goteborg','kattegat'],['kattegat','oresund'],['oresund','baltic'],['baltic','gdansk'],
+['gib','medw'],['medw','ligur'],['ligur','genua'],['medw','sic'],['sic','ionian'],['ionian','otranto'],['otranto','adria'],['adria','triest'],['ionian','emed'],['ionian','aegean'],['aegean','emed'],['aegean','dard'],['dard','istanbul'],
+['emed','psaid'],['psaid','suez','S'],['suez','red'],['red','bab'],['bab','gaden'],['gaden','arab'],['gaden','horn'],['arab','arab2'],['arab2','goman'],['goman','hormuz'],['hormuz','gulf'],['gulf','jebelali'],
+['arab','mumbai'],['mumbai','kerala'],['kerala','ceylon'],['arab','ceylon'],['ceylon','aceh'],['aceh','malacca'],['malacca','singapur'],['singapur','sgex'],['sgex','saigon'],['saigon','scs'],['sgex','scs'],
+['scs','hkapp'],['hkapp','twstr'],['twstr','zhej'],['zhej','shanghai'],['shanghai','yellow'],['zhej','yellow'],['yellow','busan'],['yellow','kyushu'],['busan','kyushu'],['kyushu','shikoku'],['shikoku','kii'],['kii','izu'],['izu','tokio'],
+['singapur','karimata'],['karimata','javasea'],['javasea','bali'],['bali','lombok'],['lombok','timor'],['timor','arafura'],['arafura','torres'],['torres','coral'],['coral','coralS'],['coralS','nsw'],['nsw','sydney'],['ceylon','lombok'],
+['gib','moro'],['stv','moro'],['moro','canary'],['canary','maur'],['maur','dakar'],['dakar','guinea'],['guinea','palmas'],['palmas','ghana'],['ghana','lagos'],['lagos','gog'],['ghana','gog'],['gog','angola'],['angola','namib'],['namib','kap'],['kap','agulhas'],['agulhas','ecape'],['ecape','durban'],
+['durban','moz'],['moz','mozch'],['mozch','delgado'],['delgado','mombasa'],['mombasa','somal'],['somal','somaln'],['somaln','horn'],['horn','gaden'],['delgado','arab'],
+['dakar','recife'],['palmas','recife'],['recife','bahia'],['bahia','cfrio'],['cfrio','santos'],['santos','kap'],['recife','flae'],['canary','midatl'],
+['nyc','midatl'],['midatl','stv'],['midatl','atln'],['atln','ushant'],['nyc','hatteras'],['hatteras','flae'],['flae','flstr'],['flstr','gom'],['gom','veracruz'],['midatl','canary'],['ceylon','madS'],['madS','agulhas'],['madS','durban'],['madS','mozch'],['kap','satl'],['satl','cv'],['cv','canary'],['cv','midatl'],['cv','recife'],['satl','gog'],['satl','recife'],['cv','dakar'],['gom','yuc'],['flstr','yuc'],['yuc','caribw'],['caribw','colon'],['colon','balboa','P'],['balboa','cr'],['cr','oax'],['oax','manzanillo'],['manzanillo','baja'],['baja','bajan'],['bajan','la'],['la','np1'],['np1','np2'],['np2','boso'],['boso','tokio'],['boso','izu'],['np2','ryukyu'],['ryukyu','zhej'],['ryukyu','kyushu'],['ryukyu','twstr'],['coralS','hawaii'],['hawaii','la'],['hawaii','np1'],['hawaii','balboa']];
 const ZOLL={kleidung:{suedostasien:.12,suedasien:.12,china:.12},phone:{},moebel:{suedostasien:.05,china:.05},essen:{brasilien:.1,usa:.1}};
 const SUP={
 kleidung:[['suedostasien',.92],['suedasien',.88],['china',.95],['nahost',1.08],['suedeuropa',1.3]],
@@ -391,17 +415,47 @@ const K=1000/360,TOP=84;
 const P=p=>[(p[0]+180)*K,(TOP-p[1])*K];
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const plen=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=hav(pts[i-1],pts[i]);return s};
-function seaPts(reg,port){
-  if(ASIA[reg])return port==='triest'||port==='genua'?[...ASIA[reg],...MED_FROM_SUEZ[port]]:[...ASIA[reg],...SUEZ_N,...NTAIL[port]];
-  const a=AMER[reg];return port==='triest'||port==='genua'?[...a.med,...MED_FROM_GIB[port]]:[...a.nord,...NTAIL[port]];
+const PADJ={};for(const[a,b,f]of PE){const d=hav(PN[a],PN[b]);(PADJ[a]=PADJ[a]||[]).push([b,d,f]);(PADJ[b]=PADJ[b]||[]).push([a,d,f])}
+const SRC={};
+function seaRoute(a,b,blk){
+  const key=a+'>'+b+(blk?'!':'');if(SRC[key])return SRC[key];
+  const dist={[a]:0},prev={},via={},done=new Set();
+  for(;;){let u=null;for(const k in dist)if(!done.has(k)&&(u===null||dist[k]<dist[u]))u=k;if(u===null||u===b)break;done.add(u);
+    for(const[v,d,f]of PADJ[u]||[]){if(f&&blk)continue;const nd=dist[u]+d;if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u;via[v]=!!f}}}
+  const pts=[],r={pts,suez:false};if(dist[b]===undefined){r.pts=[PN[a],PN[b]];return SRC[key]=r}
+  for(let k=b;k;k=prev[k]){pts.unshift(PN[k]);if(via[k])r.suez=true;if(k===a)break}
+  return SRC[key]=r;
 }
-function legsFor(reg,ck){
-  const c=CITY[ck]||CITY.wien;
-  if(SEA[reg]){const pp=PORT[c.port],legs=[{m:'ship',pts:seaPts(reg,c.port)}];if(hav(pp,c.c)>30)legs.push({m:'truck',pts:[pp,c.c]});return legs}
-  return[{m:'truck',pts:[ROAD[reg],c.c]}];
+/* Lieferregionen: Sammelpunkt, Landmasse, Ausfuhrhafen, Zollgebiet */
+const SREG={
+suedostasien:{hub:[106.7,10.8],lm:'soa',port:'saigon',bloc:'asean'},suedasien:{hub:[72.8,18.9],lm:'ind',port:'mumbai',bloc:'in'},
+china:{hub:[121.5,31.2],lm:'chn',port:'shanghai',bloc:'cn'},ostasien:{hub:[129,35.1],lm:'kor',port:'busan',bloc:'kr'},
+usa:{hub:[-74,40.6],lm:'nam',port:'nyc',alt:['la'],bloc:'usmca'},brasilien:{hub:[-46.3,-24],lm:'sam',port:'santos',bloc:'br'},
+nahost:{hub:[29,41],lm:'eura',port:'istanbul',bloc:'eu'},suedeuropa:{hub:[9.19,45.46],lm:'eura',port:'genua',bloc:'eu'},
+osteuropa:{hub:[19.94,50.06],lm:'eura',port:'gdansk',bloc:'eu'},westeuropa:{hub:[11.58,48.14],lm:'eura',port:'hamburg',bloc:'eu'},
+nordeuropa:{hub:[14.16,57.78],lm:'eura',port:'goteborg',bloc:'eu'}};
+const suezBlk=()=>!!(S&&S.ev&&S.ev.some(e=>e.id==='suez'));
+function legsFor(reg,ck,blk){
+  const c=CITY[ck]||CITY.wien,R=SREG[reg];if(blk===undefined)blk=suezBlk();
+  const road=[{m:'truck',pts:[R.hub,c.c]}],cost=l=>l.reduce((a,x)=>a+plen(x.pts)*RATE[x.m],0);
+  const sea=()=>{let best=null,bc=1e18;
+    for(const rp of[R.port,...(R.alt||[])])for(const cp of[c.port,...(c.alt||[])]){
+      const legs=[],a=PN[rp],b=PN[cp],sr=seaRoute(rp,cp,blk);
+      if(hav(R.hub,a)>30)legs.push({m:'truck',pts:[R.hub,a]});legs.push({m:'ship',pts:sr.pts,suez:sr.suez});if(hav(b,c.c)>30)legs.push({m:'truck',pts:[b,c.c]});
+      const k=cost(legs);if(k<bc){bc=k;best=legs}}
+    return best};
+  if(R.lm===c.lm){const rd=hav(R.hub,c.c);if(rd<3000||R.port===c.port)return road;
+    const s=sea();return cost(s)<cost(road)?s:road}
+  return sea();
 }
-const hubOf=r=>ASIA[r]?ASIA[r][0]:AMER[r]?AMER[r].med[0]:ROAD[r];
+const viaSuez=(reg,ck)=>legsFor(reg,ck,false).some(l=>l.suez);
+const hubOf=r=>SREG[r].hub;
+function seaPts(reg,port){const R=SREG[reg];return[R.port,...(R.alt||[])].map(rp=>seaRoute(rp,port,suezBlk()).pts).reduce((a,b)=>plen(b)<plen(a)?b:a)}
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
+function zollRate(s,g,reg){const c=CITY[s.city]||CITY.wien,R=SREG[reg];
+  if(c.bloc==='eu')return ZOLL[g][reg]||0;
+  if(R.bloc===c.bloc)return 0;return ZOLL[g][reg]!==undefined?ZOLL[g][reg]:.06}
+const PORTN={triest:'Triest',genua:'Genua',rotterdam:'Rotterdam',hamburg:'Hamburg',nyc:'New York',veracruz:'Veracruz',santos:'Santos',jebelali:'Jebel Ali',mumbai:'Mumbai',singapur:'Singapur',shanghai:'Shanghai',tokio:'Tokio',sydney:'Sydney',durban:'Durban',lagos:'Lagos',gdansk:'Danzig',goteborg:'Göteborg',istanbul:'Istanbul',busan:'Busan',saigon:'Saigon'};
 
 /* Zweige */
 const ZWEIG=[['handel','Handel','60.000 €',true],['dienst','Dienstleistungen','36.000 €',true],['logistik','Logistik','180.000 €',true],['produktion','Produktion','300.000 €',true],['industrie','Industrie','1,2 Mio. €',true],['forschung','Forschung & Entwicklung','600.000 €'],['bank','Finanzen/Bank','2,4 Mio. €']];
@@ -421,7 +475,7 @@ function fresh(cfg){
     for(const[r]of SUP[g])s.fluct[g+':'+r]=1;}
   const o=mkOrder(s,'kleidung','suedostasien',40);o.el=9;s.orders.push(o);s.money-=o.cost;
   s.stock.kleidung=10;s.avg.kleidung=o.unit;
-  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat in ${c.n} eröffnet. Nach Ladeneinrichtung (15.000 €) und Kaution (drei Monatsmieten) sind 40 Kartons Kleidung bereits per Schiff aus Südostasien unterwegs.`});
+  s.news.unshift({d:0,t:`Willkommen, ${cfg.player}! ${cfg.firm} hat in ${c.n} eröffnet. Nach Ladeneinrichtung (15.000 €) und Kaution (drei Monatsmieten) sind 40 Kartons Kleidung bereits per ${o.legs.some(l=>l.m==='ship')?'Schiff':'Lkw'} aus Südostasien unterwegs.`});
   return s;
 }
 function evOn(s,id){return s.ev.some(e=>e.id===id)}
@@ -429,14 +483,13 @@ function fuel(s){return evOn(s,'oil')?1.4:1}
 function energy(s){return evOn(s,'energy')?2:1}
 function demMult(s,g){let m=CITY[s.city].dem;if((s.svc||[]).some(x=>x.k==='marketing'&&x.g===g))m*=1.3;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
 function quote(s,g,reg,f){
-  const legs=legsFor(reg,s.city);let tc=0,days=0;
+  const legs=legsFor(reg,s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
-  if(ASIA[reg]&&evOn(s,'suez')){days+=14;tc*=1.3}
   tc*=fuel(s);
   const ek=G[g].ek*f*s.fluct[g+':'+reg]*((s.svc||[]).some(x=>x.k==='beratung')?.94:1);
-  let z=(ZOLL[g][reg]||0);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
+  let z=zollRate(s,g,reg);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
   const zoll=ek*z;
-  return{ek,zoll,tc,unit:ek+zoll+tc,days:Math.round(days),legs,mode:legs[0].m};
+  return{ek,zoll,tc,unit:ek+zoll+tc,days:Math.round(days),legs,mode:legs.some(l=>l.m==='ship')?'ship':'truck'};
 }
 function mkOrder(s,g,reg,q){
   const f=SUP[g].find(x=>x[0]===reg)[1],qt=quote(s,g,reg,f);
@@ -474,12 +527,16 @@ function recolor(){for(const p of document.querySelectorAll('#land path')){const
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
 new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-const VIEWS={welt:[0,0,1000,394],europa:[440,40,170,90],asien:[560,60,360,190]};
+const VIEWS={welt:[0,0,1000,394],europa:[440,40,170,90],asien:[560,55,390,275],amerika:[125,65,305,280],afrika:[430,120,240,220]};
+const inView=(p,v)=>{const[x,y]=P(p),b=VIEWS[v];return x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]};
+function homeView(){const c=CITY[S&&S.city]||CITY.wien,hb=$('#vHeim');if(inView(c.c,'europa')){hb.hidden=true;delete VIEWS.heim;return'europa'}
+  const[x,y]=P(c.c);VIEWS.heim=[Math.max(0,Math.min(830,x-85)),Math.max(0,Math.min(304,y-45)),170,90];hb.hidden=false;hb.textContent=REG[c.reg][0];return'heim'}
+function showFit(pts){if(pts.every(p=>inView(p,view)))return;setView([...(VIEWS.heim?['heim']:[]),'europa','asien','amerika','afrika'].find(v=>pts.every(p=>inView(p,v)))||'welt')}
 let vb=[...VIEWS.europa],vbT=[...VIEWS.europa];
 function setView(v){view=v;vbT=[...VIEWS[v]];for(const b of document.querySelectorAll('.mapbtns button'))b.setAttribute('aria-pressed',b.dataset.v===v)}
 function scl(){return vb[2]/1000}
 
-function polyPath(pts){return'M'+pts.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join('L')}
+function polyPath(pts){return pts.map((p,i)=>(i&&Math.abs(p[0]-pts[i-1][0])<=180?'L':'M')+P(p).map(n=>n.toFixed(1)).join(',')).join('')}
 function drawMarks(){
   const g=$('#marks');g.replaceChildren();const sc=scl();
   if(isD()){
@@ -521,7 +578,7 @@ function drawRoutes(){
 /* Fahrzeuge */
 function along(pts,f){
   const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=hav(pts[i-1],pts[i]);L.push(d);tot+=d}
-  let t=f*tot;for(let i=0;i<L.length;i++){if(t<=L[i]||i===L.length-1){const k=L[i]?Math.min(1,t/L[i]):0;const a=P(pts[i]),b=P(pts[i+1]);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI]}t-=L[i]}
+  let t=f*tot;for(let i=0;i<L.length;i++){if(t<=L[i]||i===L.length-1){const k=L[i]?Math.min(1,t/L[i]):0;const pa=pts[i],pb=pts[i+1];let bl=pb[0];if(bl-pa[0]>180)bl-=360;else if(pa[0]-bl>180)bl+=360;let lo=pa[0]+(bl-pa[0])*k;if(lo>180)lo-=360;if(lo<-180)lo+=360;const a=P(pa),q=P([lo,pa[1]+(pb[1]-pa[1])*k]);return[q[0],q[1],Math.atan2((pb[1]-pa[1])*-K,(bl-pa[0])*K)*180/Math.PI]}t-=L[i]}
   return[...P(pts[pts.length-1]),0];
 }
 function vehPos(o){
@@ -685,7 +742,7 @@ function updSum(r){const i=document.getElementById('q-'+r),s=document.getElement
 const intr=s=>s.loan*.06/12+Math.max(0,-s.money)*.12/12;
 $('#pane').addEventListener('click',e=>{
   const b=e.target.closest('button');const card=e.target.closest('[data-sup]');
-  if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();if(SEA[hlSup]&&view==='europa')setView('welt');return}
+  if(card&&!b){hlSup=card.dataset.sup;render();drawRoutes();drawMarks();showFit(legsFor(hlSup,S.city).flatMap(l=>l.pts));return}
   const cc=e.target.closest('[data-cl]');
   if(isD()&&cc&&!b&&!e.target.closest('label,input')){hlCl=+cc.dataset.cl;lastSig='';render();drawRoutes();drawMarks();return}
   if(isL()&&lCard(e,b))return;
@@ -782,6 +839,7 @@ function showToast(m,r){
 const ART={marketing:{n:'Marketing',ref:70},it:{n:'IT-Service',ref:85},beratung:{n:'Beratung',ref:95},personal:{n:'Personalvermittlung',ref:9000}};
 const AK=['marketing','it','beratung'];
 const aks=s=>s.arts||AK;
+const artRef=(s,a)=>Math.round(ART[a].ref*(.5+.5*(CITY[s.city]||CITY.wien).dem)/5)*5;
 const LEVELS=[{n:'Startup-Agentur'},
  {n:'Etablierte Agentur',req:{ruf:40,stamm:2,ums:60000},un:'Neues Fachgebiet Personalvermittlung: Stellen besetzen und Provision kassieren.'},
  {n:'Beratungshaus',req:{ruf:60,stamm:4,ums:250000,team:5},un:'IT-Wartungsverträge mit festen monatlichen Einnahmen und eine zweite Niederlassung in einer anderen Stadt.'},
@@ -800,7 +858,25 @@ const nearOff=(s,c)=>offices(s).reduce((b,o)=>hav(o,c)<hav(b,c)?o:b);
 const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+c.share,0);
 const SKF={1:.82,2:1,3:1.3},SKN={1:'Junior',2:'Fachkraft',3:'Senior'},PROD={1:.8,2:1,3:1.25};
 const HPD=160/30;
+const LCW=[
+ ['New York',[-74,40.71],'usa','us','nam'],['Boston',[-71.06,42.36],'usa','us','nam'],['Philadelphia',[-75.17,39.95],'usa','us','nam'],['Baltimore',[-76.61,39.29],'usa','us','nam'],['Washington',[-77.04,38.91],'usa','us','nam'],['Pittsburgh',[-79.99,40.44],'usa','us','nam'],['Buffalo',[-78.88,42.89],'usa','us','nam'],['Cleveland',[-81.69,41.5],'usa','us','nam'],['Detroit',[-83.05,42.33],'usa','us','nam'],['Columbus',[-83,39.96],'usa','us','nam'],['Chicago',[-87.63,41.88],'usa','us','nam'],['Charlotte',[-80.84,35.23],'usa','us','nam'],['Atlanta',[-84.39,33.75],'usa','us','nam'],['Nashville',[-86.78,36.16],'usa','us','nam'],['Miami',[-80.19,25.76],'usa','us','nam'],['Houston',[-95.37,29.76],'usa','us','nam'],['Dallas',[-96.8,32.78],'usa','us','nam'],['San Antonio',[-98.49,29.42],'usa','us','nam'],['Denver',[-104.99,39.74],'usa','us','nam'],['Phoenix',[-112.07,33.45],'usa','us','nam'],['Los Angeles',[-118.24,34.05],'usa','us','nam'],
+ ['Toronto',[-79.38,43.65],'kanada','ca','nam'],['Montreal',[-73.57,45.5],'kanada','ca','nam'],['Ottawa',[-75.7,45.42],'kanada','ca','nam'],['Québec',[-71.21,46.81],'kanada','ca','nam'],['London (Ontario)',[-81.25,42.98],'kanada','ca','nam'],
+ ['Mexiko-Stadt',[-99.13,19.43],'mexiko','mx','nam'],['Puebla',[-98.2,19.04],'mexiko','mx','nam'],['Querétaro',[-100.39,20.59],'mexiko','mx','nam'],['León',[-101.68,21.12],'mexiko','mx','nam'],['Guadalajara',[-103.35,20.67],'mexiko','mx','nam'],['Veracruz',[-96.13,19.17],'mexiko','mx','nam'],['San Luis Potosí',[-100.98,22.15],'mexiko','mx','nam'],['Monterrey',[-100.32,25.69],'mexiko','mx','nam'],
+ ['São Paulo',[-46.63,-23.55],'brasilien','br','sam'],['Santos',[-46.33,-23.96],'brasilien','br','sam'],['Campinas',[-47.06,-22.91],'brasilien','br','sam'],['Rio de Janeiro',[-43.17,-22.91],'brasilien','br','sam'],['Belo Horizonte',[-43.94,-19.92],'brasilien','br','sam'],['Curitiba',[-49.27,-25.43],'brasilien','br','sam'],['Florianópolis',[-48.55,-27.6],'brasilien','br','sam'],['Porto Alegre',[-51.23,-30.03],'brasilien','br','sam'],['Brasília',[-47.88,-15.79],'brasilien','br','sam'],['Montevideo',[-56.16,-34.9],'suedamerika','uy','sam'],['Buenos Aires',[-58.38,-34.6],'suedamerika','ar','sam'],['Asunción',[-57.58,-25.26],'suedamerika','py','sam'],
+ ['Dubai',[55.27,25.2],'nahost','ae','eura'],['Sharjah',[55.39,25.35],'nahost','ae','eura'],['Abu Dhabi',[54.37,24.45],'nahost','ae','eura'],['Al Ain',[55.76,24.21],'nahost','ae','eura'],['Maskat',[58.41,23.59],'nahost','om','eura'],['Doha',[51.53,25.29],'nahost','qa','eura'],['Manama',[50.59,26.23],'nahost','bh','eura'],['Dammam',[50.1,26.43],'nahost','sa','eura'],['Riad',[46.68,24.71],'nahost','sa','eura'],['Kuwait',[47.98,29.38],'nahost','kw','eura'],
+ ['Mumbai',[72.88,19.08],'suedasien','in','ind'],['Pune',[73.86,18.52],'suedasien','in','ind'],['Nashik',[73.79,20],'suedasien','in','ind'],['Surat',[72.83,21.17],'suedasien','in','ind'],['Ahmedabad',[72.57,23.02],'suedasien','in','ind'],['Panaji',[73.83,15.49],'suedasien','in','ind'],['Indore',[75.86,22.72],'suedasien','in','ind'],['Nagpur',[79.09,21.15],'suedasien','in','ind'],['Hyderabad',[78.49,17.39],'suedasien','in','ind'],['Bangalore',[77.59,12.97],'suedasien','in','ind'],['Chennai',[80.27,13.08],'suedasien','in','ind'],['Delhi',[77.21,28.61],'suedasien','in','ind'],
+ ['Singapur',[103.82,1.35],'suedostasien','sg','soa'],['Johor Bahru',[103.76,1.49],'suedostasien','my','soa'],['Malakka',[102.25,2.19],'suedostasien','my','soa'],['Kuala Lumpur',[101.69,3.14],'suedostasien','my','soa'],['Kuantan',[103.33,3.82],'suedostasien','my','soa'],['Ipoh',[101.08,4.6],'suedostasien','my','soa'],['Penang',[100.33,5.41],'suedostasien','my','soa'],['Hat Yai',[100.47,7],'suedostasien','th','soa'],['Bangkok',[100.5,13.76],'suedostasien','th','soa'],['Phnom Penh',[104.92,11.56],'suedostasien','kh','soa'],['Ho-Chi-Minh-Stadt',[106.63,10.82],'suedostasien','vn','soa'],
+ ['Shanghai',[121.47,31.23],'china','cn','chn'],['Suzhou',[120.59,31.3],'china','cn','chn'],['Wuxi',[120.31,31.49],'china','cn','chn'],['Nanjing',[118.8,32.06],'china','cn','chn'],['Hangzhou',[120.16,30.27],'china','cn','chn'],['Ningbo',[121.55,29.87],'china','cn','chn'],['Hefei',[117.23,31.82],'china','cn','chn'],['Wuhan',[114.31,30.59],'china','cn','chn'],['Zhengzhou',[113.63,34.75],'china','cn','chn'],['Qingdao',[120.38,36.07],'china','cn','chn'],['Tianjin',[117.2,39.13],'china','cn','chn'],['Peking',[116.4,39.9],'china','cn','chn'],['Xiamen',[118.09,24.48],'china','cn','chn'],['Guangzhou',[113.26,23.13],'china','cn','chn'],['Shenzhen',[114.06,22.54],'china','cn','chn'],['Hongkong',[114.17,22.32],'china','hk','chn'],
+ ['Tokio',[139.69,35.69],'ostasien','jp','jpn'],['Yokohama',[139.64,35.44],'ostasien','jp','jpn'],['Shizuoka',[138.38,34.98],'ostasien','jp','jpn'],['Nagoya',[136.91,35.18],'ostasien','jp','jpn'],['Kyoto',[135.77,35.01],'ostasien','jp','jpn'],['Osaka',[135.5,34.69],'ostasien','jp','jpn'],['Kobe',[135.2,34.69],'ostasien','jp','jpn'],['Niigata',[139.04,37.92],'ostasien','jp','jpn'],['Sendai',[140.87,38.27],'ostasien','jp','jpn'],['Hiroshima',[132.46,34.39],'ostasien','jp','jpn'],['Fukuoka',[130.4,33.59],'ostasien','jp','jpn'],
+ ['Sydney',[151.21,-33.87],'ozeanien','au','aus'],['Newcastle',[151.78,-32.93],'ozeanien','au','aus'],['Wollongong',[150.89,-34.42],'ozeanien','au','aus'],['Canberra',[149.13,-35.28],'ozeanien','au','aus'],['Dubbo',[148.6,-32.25],'ozeanien','au','aus'],['Port Macquarie',[152.91,-31.43],'ozeanien','au','aus'],['Coffs Harbour',[153.11,-30.3],'ozeanien','au','aus'],['Albury',[146.92,-36.08],'ozeanien','au','aus'],['Melbourne',[144.96,-37.81],'ozeanien','au','aus'],['Brisbane',[153.03,-27.47],'ozeanien','au','aus'],['Adelaide',[138.6,-34.93],'ozeanien','au','aus'],
+ ['Johannesburg',[28.05,-26.2],'ostafrika','za','afr'],['Pretoria',[28.19,-25.75],'ostafrika','za','afr'],['Polokwane',[29.45,-23.9],'ostafrika','za','afr'],['Nelspruit',[30.97,-25.47],'ostafrika','za','afr'],['Bloemfontein',[26.21,-29.09],'ostafrika','za','afr'],['Kimberley',[24.76,-28.73],'ostafrika','za','afr'],['Durban',[31.03,-29.86],'ostafrika','za','afr'],['Port Elizabeth',[25.6,-33.96],'ostafrika','za','afr'],['Kapstadt',[18.42,-33.92],'ostafrika','za','afr'],['Gaborone',[25.91,-24.65],'ostafrika','bw','afr'],['Maputo',[32.58,-25.97],'ostafrika','mz','afr'],['Maseru',[27.48,-29.31],'ostafrika','ls','afr'],
+ ['Lagos',[3.38,6.52],'westafrika','ng','afr'],['Ibadan',[3.9,7.38],'westafrika','ng','afr'],['Ilorin',[4.54,8.5],'westafrika','ng','afr'],['Benin City',[5.63,6.34],'westafrika','ng','afr'],['Onitsha',[6.79,6.15],'westafrika','ng','afr'],['Port Harcourt',[7.01,4.82],'westafrika','ng','afr'],['Abuja',[7.49,9.06],'westafrika','ng','afr'],['Kano',[8.52,12],'westafrika','ng','afr'],['Cotonou',[2.42,6.37],'westafrika','bj','afr'],['Lomé',[1.23,6.13],'westafrika','tg','afr'],['Accra',[-0.19,5.6],'westafrika','gh','afr'],['Kumasi',[-1.62,6.69],'westafrika','gh','afr']];
 const CL_CITIES=[['Wien',[16.37,48.21],'westeuropa',1],['Graz',[15.44,47.07],'westeuropa',1],['Linz',[14.29,48.31],'westeuropa',1],['Salzburg',[13.04,47.81],'westeuropa',1],['München',[11.58,48.14],'westeuropa',1],['Berlin',[13.4,52.52],'westeuropa',1],['Hamburg',[9.99,53.55],'westeuropa',1],['Frankfurt',[8.68,50.11],'westeuropa',1],['Zürich',[8.54,47.37],'westeuropa',1],['Mailand',[9.19,45.46],'suedeuropa',0],['Paris',[2.35,48.86],'westeuropa',0],['Prag',[14.42,50.08],'osteuropa',0],['Budapest',[19.04,47.5],'osteuropa',0],['Warschau',[21.01,52.23],'osteuropa',0],['Ljubljana',[14.5,46.05],'osteuropa',0],['Barcelona',[2.17,41.39],'suedeuropa',0],['London',[-0.13,51.51],'uk',0],['Stockholm',[18.07,59.33],'nordeuropa',0],['Istanbul',[28.98,41.01],'nahost',0],['Dubai',[55.27,25.2],'nahost',0],['New York',[-74,40.71],'usa',0],['Singapur',[103.82,1.35],'suedostasien',0],['Bangalore',[77.59,12.97],'suedasien',0]];
+const CL_DACH=['Wien','Graz','Linz','Salzburg','München','Berlin','Hamburg','Frankfurt','Zürich'];
+for(const x of LCW)if(!CL_CITIES.some(y=>y[0]===x[0]))CL_CITIES.push([x[0],x[1],x[2],0,x[3],x[4]]);
+const CL_INTL=['New York','London','Dubai','Singapur','Bangalore','Shanghai','Tokio','Sydney','São Paulo','Frankfurt','Paris','Zürich','Toronto','Mumbai','Johannesburg','Hongkong'];
+const clLm=x=>x[5]||(x[2]==='usa'?'nam':x[2]==='suedasien'?'ind':x[2]==='suedostasien'?'soa':'eura');
+function clW(s,x){const c=CITY[s.city],hq=c.c,d=hav(hq,x[1]);if(d>2500)return 0;const home=isEU(s.city)&&['Österreich','Deutschland','Schweiz'].includes(c.land)?CL_DACH.includes(x[0]):(x[4]||'eu')===(isEU(s.city)?'eu':LCW.find(y=>y[0]===c.n)?.[3]);return(home?2:1)/(1+d/500)}
 const CL_PRE=['Alpenblick','Nordwind','Kranich','Donau','Sonnberg','Atlas','Blaufeld','Eichenhof','Polaris','Silberstein','Vierkant','Rotfuchs','Weitblick','Grünwerk','Lindenhof','Meridian','Sternquell','Bergkristall','Hafenlicht','Ostwind','Falkenau','Seeblick','Morgenrot','Steinbrück'];
 const CL_SUF=[['Hotels','Hotellerie'],['Logistik','Logistik'],['Möbelwerk','Möbel'],['Software','Software'],['Bau','Bauwesen'],['Foods','Lebensmittel'],['Textil','Mode'],['Privatbank','Finanzen'],['Kliniken','Gesundheit'],['Autohaus','Autohandel'],['Energie','Energie'],['Versand','Onlinehandel']];
 const FN=['Anna','Lukas','Sophie','David','Lena','Jonas','Marie','Felix','Laura','Tobias','Sarah','Paul','Julia','Elias','Nina','Simon','Clara','Matteo','Hannah','Leon','Eva','Moritz','Lea','Jakob'];
@@ -814,10 +890,10 @@ function freshDienst(cfg){
   const c=CITY[cfg.city],miete=Math.round(c.miete*.5/50)*50;
   const s={...cfg,day:0,money:36000-5000-3*miete,loan:0,stock:{},avg:{},price:{},acc:{},orders:[],nextId:1,
     mon:{ums:0,cogs:0,buy:0,sold:{},work:0,cap:0},hist:[],news:[],fluct:{},ev:[],miete,unread:0,over:false,
-    ruf:20,rates:{marketing:70,it:85,beratung:95},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[],tenders:[],trips:[],level:1,totalUms:0,contracts:[]};
+    ruf:20,rates:{marketing:artRef(cfg,'marketing'),it:artRef(cfg,'it'),beratung:artRef(cfg,'beratung')},team:[],apps:[],offers:[],projects:[],recv:[],clients:[],cap:4,big:false,goal5:false,ask:[],tenders:[],trips:[],level:1,totalUms:0,contracts:[]};
   s.team.push(dEmp(s,'marketing',2),dEmp(s,'it',2));
   const used=new Set(),hq=c.c;
-  const cand=CL_CITIES.map(x=>({x,w:(x[3]?2:1)/(1+hav(hq,x[1])/500)}));
+  const cand=CL_CITIES.map(x=>({x,w:clW(s,x)})).filter(q=>q.w>0);
   while(s.clients.length<18){
     let t=Math.random()*cand.reduce((a,b)=>a+b.w,0),k=cand[0];for(const q of cand){t-=q.w;if(t<=0){k=q;break}}
     const [pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)],nm=pre+' '+suf;if(used.has(nm))continue;used.add(nm);
@@ -835,7 +911,7 @@ function dTravel(s,cl,art){if(art==='it'||art==='personal')return 0;const km=hav
 function dOffer(s,cl,rush,fol){
   if(s.offers.length>=8)return;
   if(!cl){const w=s.clients.map(c=>(c.lost>s.day?0:1+c.ok*2+(c.stamm?3:0))*(s.trend&&c.reg===s.trend.reg?4:1)*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
-  const AKS=aks(s);const ws=AKS.map(a=>{let w=Math.pow(ART[a].ref/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
+  const AKS=aks(s);const ws=AKS.map(a=>{let w=Math.pow(artRef(s,a)/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
   let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AKS[0];for(let i=0;i<AKS.length;i++){t-=ws[i];if(t<=0){art=AKS[i];break}}
   if(rush&&art==='personal')art='marketing';
   {const e=ecoCl(s,cl);if(!rush&&!fol){if(e<.88&&Math.random()<.5)art='beratung';else if(e>1.12&&Math.random()<.4)art=pick(['marketing',aks(s).includes('personal')?'personal':'marketing'])}}
@@ -852,7 +928,7 @@ function dOffer(s,cl,rush,fol){
 function dDay(){
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
-  const rf=aks(s).reduce((a,k)=>a+Math.pow(ART[k].ref/s.rates[k],2.5),0)/aks(s).length;
+  const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
   if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
   if(!s.ask)s.ask=[];
@@ -1032,7 +1108,7 @@ const TRENDS=[
  {reg:'westeuropa',art:'marketing',n:'Konsumfrühling',t:'Konsumfrühling in Westeuropa: Händler wollen mit Marketing neue Kunden gewinnen.'},
  {reg:'suedeuropa',art:'marketing',n:'Tourismus-Rekord',t:'Rekordsaison im Süden: Hotels und Gastronomie in Südeuropa buchen Marketing.'}];
 function dWorld(s,d){
-  if(!s.rivals){const hq=CITY[s.city].c;let cs=CL_CITIES.filter(x=>hav(hq,x[1])>250&&x[2].match(/europa|uk/)).sort(()=>Math.random()-.5);s.rivals=[];
+  if(!s.rivals){const hq=CITY[s.city].c;let cs=CL_CITIES.filter(x=>hav(hq,x[1])>250&&hav(hq,x[1])<2500).sort(()=>Math.random()-.5);s.rivals=[];
     for(const n of RIVAL_N.slice(0,4)){const c=cs.shift()||pick(CL_CITIES);s.rivals.push({id:s.nextId++,n,city:c[0],c:[c[1][0]+.25,c[1][1]-.15]})}}
   if(s.trend&&s.trend.until<d){news(`Der Trend „${s.trend.n}“ ist vorbei.`);s.trend=null}
   if(!s.trend&&s.ruf>=20&&Math.random()<.012){
@@ -1053,8 +1129,8 @@ function dGrow(s,d){
   if(!s.level)s.level=1;if(!s.contracts)s.contracts=[];
   const nx=LEVELS[s.level];
   if(nx&&dReq(s,nx).every(x=>x.ok)){s.level++;
-    if(s.level>=2&&!aks(s).includes('personal')){s.arts=[...AK,'personal'];s.rates.personal=9000;dApplicants(s)}
-    if(s.level>=4){const g=CL_CITIES.filter(x=>['usa','nahost','suedostasien','suedasien','uk'].includes(x[2]));for(let i=0;i<5;i++){const k=pick(g),[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:k[0],reg:k[2],c:[k[1][0]+(Math.random()-.5)*.6,k[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}}
+    if(s.level>=2&&!aks(s).includes('personal')){s.arts=[...AK,'personal'];s.rates.personal=artRef(s,'personal');dApplicants(s)}
+    if(s.level>=4){const hq=CITY[s.city].c,g=CL_CITIES.filter(x=>CL_INTL.includes(x[0])&&hav(hq,x[1])>2500);for(let i=0;i<5;i++){const k=pick(g),[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:k[0],reg:k[2],c:[k[1][0]+(Math.random()-.5)*.6,k[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}}
     s.ask.push({t:'level',l:s.level});news(`Neue Unternehmensstufe: ${s.firm} ist jetzt ${LEVELS[s.level-1].n}!`)}
   if(s.level>=3&&s.contracts.length<6&&s.offers.length<8&&Math.random()<.03){const cl=pick(s.clients.filter(c=>!s.contracts.some(k=>k.cl===c.id)));
     if(cl){s.offers.push({id:s.nextId++,cl:cl.id,art:'it',kind:'wartung',fee:pick([1800,2400,3000,3600]),share:.25,hours:0,honorar:0,frist:0,exp:d+6,reise:0});news(`${cl.n} fragt nach einem IT-Wartungsvertrag mit fester Monatspauschale.`)}}
@@ -1160,7 +1236,7 @@ function renderDienst(p){
       <div class="card"><div class="gh"><b>Teamabend</b><span class="tag">${eur.format(150*S.team.length)}</span></div><p class="m" style="margin:6px 0 0">Ein gemeinsamer Abend hebt die Stimmung: alle +12 Zufriedenheit. Einmal pro Monat.</p><div class="btnrow"><button data-party="1" ${S.party===calOf(S.day).mi||S.money<150*S.team.length?'disabled':''}>${S.party===calOf(S.day).mi?'Diesen Monat schon gefeiert':'Teamabend veranstalten'}</button></div></div>
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div>
       <div class="card"><div class="gh"><b>Zweite Niederlassung</b>${S.branch?`<span class="tag">${esc(CITY[S.branch.city].n)}</span>`:''}</div>${S.branch?`<div class="kv" style="margin-top:6px"><span>Miete</span><span>${eur.format(S.branch.rent)} / Monat</span><span>Plätze</span><span>+4</span></div>`:lvl(S)<3?`<p class="m" style="margin:6px 0 0">Ab der Stufe Beratungshaus kannst du eine zweite Niederlassung eröffnen.</p>`:`<p class="m" style="margin:6px 0 8px">30.000 € einmalig. Bringt Platz für 4 weitere Leute, neue Kunden in der Umgebung und kürzere Reisen.</p><div class="btnrow"><select id="brcity" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${CK.filter(k=>k!==S.city).map(k=>`<option value="${k}">${CITY[k].n}</option>`).join('')}</select><button data-branch="1" ${S.money<30000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Niederlassung eröffnen</button></div>`}</div></div>
-      <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${aks(S).map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(ART[a].ref)}</span></div><div class="price"><button data-rate="${a}" data-d="${a==='personal'?-500:-5}" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="${a==='personal'?500:5}" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">${a==='personal'?'€ pro Vermittlung':'€ pro Stunde'}</span></div>`).join('')}</div>
+      <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${aks(S).map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(artRef(S,a))}</span></div><div class="price"><button data-rate="${a}" data-d="${a==='personal'?-500:-5}" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="${a==='personal'?500:5}" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">${a==='personal'?'€ pro Vermittlung':'€ pro Stunde'}</span></div>`).join('')}</div>
       <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Neue Bewerbungen kommen mit dem Monatswechsel.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span></div>
       <div class="btnrow"><button class="go" data-hire="${e.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${S.team.length>=S.cap||S.money<1500?'disabled':''}>Einstellen</button></div></div>`).join(''):'<p class="m">Gerade keine Bewerbungen. Fachkräfte sind knapp.</p>'}</div></div>`;
   }
@@ -1219,14 +1295,22 @@ const LC=[['Wien',[16.37,48.21],'westeuropa'],['Graz',[15.44,47.07],'westeuropa'
  ['Mailand',[9.19,45.46],'suedeuropa'],['Genua',[8.93,44.41],'suedeuropa'],['Triest',[13.77,45.65],'suedeuropa'],['Bologna',[11.34,44.49],'suedeuropa'],['Barcelona',[2.17,41.39],'suedeuropa'],['Madrid',[-3.7,40.42],'suedeuropa'],
  ['Prag',[14.42,50.08],'osteuropa'],['Brünn',[16.61,49.2],'osteuropa'],['Bratislava',[17.11,48.15],'osteuropa'],['Budapest',[19.04,47.5],'osteuropa'],['Warschau',[21.01,52.23],'osteuropa'],['Krakau',[19.94,50.06],'osteuropa'],['Ljubljana',[14.5,46.05],'osteuropa'],['Zagreb',[15.98,45.81],'osteuropa'],['Bukarest',[26.1,44.43],'osteuropa'],
  ['Kopenhagen',[12.57,55.68],'nordeuropa'],['London',[-0.13,51.51],'uk',1],['Istanbul',[28.98,41.01],'nahost',1]];
+LC.push(...LCW);
+const lBloc=n=>{const x=lci(n);return typeof x[3]==='string'?x[3]:x[3]?n:'eu'};
+const lLm=n=>lci(n)[4]||'eura';
+const lHomeLm=s=>lLm(CITY[s.city].n);
+const lReach=(s,x)=>(x[4]||'eura')===lHomeLm(s)&&hav(x[1],CITY[s.city].c)<1500;
+const lRate=s=>.5+.5*(CITY[s.city]||CITY.wien).dem;
 const lci=n=>LC.find(x=>x[0]===n)||LC[0];
 const lpos=n=>lci(n)[1];
 const roadKm=(a,b)=>Math.round(hav(a,b)*1.22);
-const LPORTS={Hamburg:'hamburg',Rotterdam:'rotterdam',Triest:'triest',Genua:'genua'};
-const OV=[['New York','usa'],['Santos','brasilien'],['Shanghai','china'],['Singapur','suedostasien'],['Mumbai','suedasien'],['Busan','ostasien']];
+const LPORTS={Hamburg:'hamburg',Rotterdam:'rotterdam',Triest:'triest',Genua:'genua','New York':'nyc','Los Angeles':'la',Veracruz:'veracruz',Santos:'santos',Dubai:'jebelali',Mumbai:'mumbai',Singapur:'singapur',Shanghai:'shanghai',Yokohama:'tokio',Sydney:'sydney',Durban:'durban',Lagos:'lagos'};
+const OV=[['New York','nyc','nam'],['Los Angeles','la','nam'],['Santos','santos','sam'],['Shanghai','shanghai','chn'],['Singapur','singapur','soa'],['Mumbai','mumbai','ind'],['Busan','busan','kor'],['Yokohama','tokio','jpn'],['Sydney','sydney','aus'],['Durban','durban','afr'],['Lagos','lagos','afr'],['Rotterdam','rotterdam','eura'],['Jebel Ali','jebelali','eura']];
+const lSeaPts=see=>see.dport?seaRoute(see.port,see.dport,suezBlk()).pts:seaPts(see.reg,see.port).slice().reverse();
+const lSuezDelay=see=>evOn(S,'suez')&&(see.dport?seaRoute(see.port,see.dport).suez:seaRoute(SREG[see.reg].port,see.port).suez)?14:0;
 const LSUF=[['Foods','Lebensmittel'],['Frischdienst','Lebensmittel'],['Pharma','Gesundheit'],['Möbelwerk','Möbel'],['Textil','Mode'],['Autoteile','Autohandel'],['Versand','Onlinehandel'],['Baustoffe','Bauwesen'],['Anlagenbau','Energie']];
 const LGOOD={Lebensmittel:['Lebensmittel',true],Gesundheit:['Medikamente',true],'Möbel':['Möbel',false],Mode:['Kleidung',false],Autohandel:['Autoteile',false],Onlinehandel:['Pakete',false],Bauwesen:['Baustoffe',false],Energie:['Anlagenteile',false]};
-const LSPOT=['am Brenner','vor dem Gotthard','auf der Westautobahn','an der Grenze','im Großraum Mailand','rund um Frankfurt','auf der A9'];
+const LSPOT=['am Brenner','vor dem Gotthard','auf der Westautobahn','an der Grenze','im Großraum Mailand','rund um Frankfurt','auf der A9'],LSPOTW=['auf der Autobahn','an einer Baustelle','im Berufsverkehr','an der Grenze','auf einer Landstraße','rund um die Innenstadt'];
 const lJob=id=>S.jobs.find(j=>j.id===id);
 const lCl=id=>S.clients.find(c=>c.id===id);
 let lSel=null,hlO=null;
@@ -1259,7 +1343,7 @@ function freshLog(cfg){
     eco:Object.fromEntries(Object.keys(ZW).map(k=>[k,1]))};
   for(const ty of ['plane','plane','plane','kuehl'])lNewTruck(s,ty,'lease');
   const hq=lpos(c.n),used=new Set();
-  const cand=LC.map(x=>({x,w:1/(1+hav(hq,x[1])/400)}));
+  const cand=LC.filter(x=>lReach(s,x)).map(x=>({x,w:1/(1+hav(hq,x[1])/400)}));
   while(s.clients.length<22){
     let t=Math.random()*cand.reduce((a,b)=>a+b.w,0),k=cand[0];for(const q of cand){t-=q.w;if(t<=0){k=q;break}}
     const pre=pick(CL_PRE),[suf,ind]=pick(LSUF),nm=pre+' '+suf;if(used.has(nm))continue;used.add(nm);
@@ -1298,18 +1382,20 @@ function lOffer(s,o={}){
   if(o.from){from=o.from;to=lFar(from)}else if(Math.random()<.6){from=cl.city;to=lFar(from)}else{to=cl.city;from=lFar(to)}
   const ruf=.92+s.ruf/600,eco=Math.min(1.12,Math.max(.88,ecoCl(s,cl))),pal=lSize(g,o);
   if(o.see){
-    const pt=Object.keys(LPORTS).reduce((b,k)=>hav(lpos(k),lpos(from))<hav(lpos(b),lpos(from))?k:b);
+    const lm=lLm(from),pts0=Object.keys(LPORTS).filter(k=>lLm(k)===lm);if(!pts0.length)return null;
+    const pt=pts0.reduce((b,k)=>hav(lpos(k),lpos(from))<hav(lpos(b),lpos(from))?k:b);
+    if(hav(lpos(pt),lpos(from))>1500)return null;
     if(pt===from)from=lFar(pt,150,700);
-    const[dest,reg]=pick(OV),pts=seaPts(reg,LPORTS[pt]).slice().reverse(),days=Math.round(plen(pts)/SPEED.ship+HANDLE.ship);
+    const[dest,dport]=pick(OV.filter(x=>x[2]!==lm&&x[1]!==LPORTS[pt])),pts=seaRoute(LPORTS[pt],dport,suezBlk()).pts,days=Math.round(plen(pts)/SPEED.ship+HANDLE.ship);
     const shipCost=Math.round((700+plen(pts)*.09)/10)*10,km=roadKm(lpos(from),lpos(pt));
-    const pay=Math.round((km*1.85*ruf+180+shipCost*1.4+700)*eco/10)*10;
+    const pay=Math.round((km*1.85*ruf*lRate(s)+180+shipCost*1.4+700)*eco/10)*10;
     const need=km/650+2*LOADT;
-    s.offers.push({id:s.nextId++,cl:cl.id,from,to:pt,km,pal,ware:g[0],kuehl:false,pay,due:Math.ceil(Math.floor(s.day)+3+need+days+4+Math.random()*4),exp:Math.floor(s.day)+3,border:false,see:{dest,reg,port:LPORTS[pt],days,cost:shipCost}});
+    s.offers.push({id:s.nextId++,cl:cl.id,from,to:pt,km,pal,ware:g[0],kuehl:false,pay,due:Math.ceil(Math.floor(s.day)+3+need+days+4+Math.random()*4),exp:Math.floor(s.day)+3,border:false,see:{dest,dport,port:LPORTS[pt],days,cost:shipCost}});
     return s.offers[s.offers.length-1];
   }
-  const km=roadKm(lpos(from),lpos(to)),border=!!(lci(from)[3]||lci(to)[3]),ferry=from==='London'||to==='London';
+  const km=roadKm(lpos(from),lpos(to)),border=lBloc(from)!==lBloc(to),ferry=from==='London'||to==='London';
   const rate=(.9+.05*pal)*(g[1]?1.32:1)*(.9+Math.random()*.22)*(cl.stamm?1.05:1)*ruf*eco*(o.rush?1.6:1);
-  const pay=Math.round((km*rate+100+8*pal+(border?150:0)+(ferry?150:0))/10)*10;
+  const pay=Math.round((km*rate*lRate(s)+100+8*pal+(border?150:0)+(ferry?150:0))/10)*10;
   const need=km/(pal<=6?750:650)+2*LOADT+(border?.3:0)+(ferry?.3:0);
   const exp=Math.floor(s.day)+(o.rush?1:2+Math.floor(Math.random()*3));
   s.offers.push({id:s.nextId++,cl:cl.id,from,to,km,pal,ware:g[0],kuehl:g[1],pay,due:Math.ceil(o.rush?s.day+need+1.3:exp+need+1+Math.random()*3),exp,border,ferry,rush:!!o.rush});
@@ -1321,10 +1407,10 @@ function lBuild(t,stops,time,pos,load){
   for(const st of stops){const j=lJ(st.j);if(!j)continue;const city=st.k==='L'?j.from:j.to,c=lpos(city);
     if(hav(p,c)>5){const k=roadKm(p,c),d=k/L.spd;segs.push({k:'drive',a:p,b:c,t0:time,t1:time+d,km:k,load:ld,to:city});time+=d;km+=k;if(!ld)leer+=k;p=c}
     if(st.k==='L'&&j.ready&&time<j.ready){segs.push({k:'wait',a:c,b:c,t0:time,t1:j.ready,to:city});time=j.ready}
-    const sv=LOADT+(lci(city)[3]?.3:0)+(city==='London'?.3:0);if(city==='London')ferry+=150;
+    const sv=LOADT+(lBloc(city)!==lBloc(CITY[S.city].n)?.3:0)+(city==='London'?.3:0);if(city==='London')ferry+=150;
     segs.push({k:'stop',a:c,b:c,t0:time,t1:time+sv,st:{j:st.j,k:st.k},city});time+=sv;
     ld+=st.k==='L'?jPal(j):-jPal(j);
-    if(st.k==='E'){arr[st.j]=time+(j.see?j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0):0);if(j.see)ship+=j.see.cost}
+    if(st.k==='E'){arr[st.j]=time+(j.see?j.see.days+lSuezDelay(j.see):0);if(j.see)ship+=j.see.cost}
   }
   return{segs,end:time,pos:p,load:ld,km,leer,ferry,ship,arr};
 }
@@ -1392,7 +1478,7 @@ function lTick(t){
     const j=lJob(s.st.j);if(!j)continue;
     if(s.st.k==='L'){j.state='geladen';t.load+=jPal(j)}
     else{t.load=Math.max(0,t.load-jPal(j));
-      if(j.see){j.state='see';j.shipStart=s.t1;j.shipEnd=s.t1+j.see.days+(ASIA[j.see.reg]&&evOn(S,'suez')?14:0);j.pts=seaPts(j.see.reg,j.see.port).slice().reverse();
+      if(j.see){j.state='see';j.shipStart=s.t1;j.shipEnd=s.t1+j.see.days+lSuezDelay(j.see);j.pts=lSeaPts(j.see);
         S.money-=j.see.cost;S.mon.cogs+=j.see.cost;news(`Container in ${j.to} aufs Schiff verladen. Er erreicht ${j.see.dest} am ${dstr(j.shipEnd)}${j.shipEnd>j.due?' – das wird zu spät':''}.`)}
       else lPay(j,s.t1)}}
   if(!t.tl.length&&t.stops.length)lReplan(t);
@@ -1417,7 +1503,7 @@ function lDay(){
     if(t.zust<55&&cs&&cs.k==='drive'&&Math.random()<.012){s.money-=600;s.mon.cogs+=600;news(`Polizeikontrolle: ${lName(t)} ist in schlechtem Zustand. 600 € Strafe. Ab in die Werkstatt!`)}
   }
   const moving=s.trucks.filter(t=>{const c=lCurSeg(t);return c&&c.k==='drive'&&c.t0<=s.day});
-  if(moving.length&&Math.random()<.05){const t=pick(moving),dd=.3+Math.random()*.5;lShift(t,dd);news(`Stau ${pick(LSPOT)}: ${lName(t)} verliert etwa ${Math.round(dd*24)} Stunden.`)}
+  if(moving.length&&Math.random()<.05){const t=pick(moving),dd=.3+Math.random()*.5;lShift(t,dd);news(`Stau ${pick(lHomeLm(S)==='eura'&&isEU(S.city)?LSPOT:LSPOTW)}: ${lName(t)} verliert etwa ${Math.round(dd*24)} Stunden.`)}
   for(const j of s.jobs.filter(j=>j.state==='see'&&s.day>=j.shipEnd))lPay(j,j.shipEnd);
   for(const r of s.recv.filter(r=>r.due<=d)){s.money+=r.amt;s.recv=s.recv.filter(x=>x!==r)}
   if(!s.see&&s.ruf>=45){s.see=true;s.ask.push({t:'see'});news('Meilenstein: Reedereien bieten dir Containerplätze an. Ab jetzt gibt es Frachten nach Übersee.')}
@@ -1475,7 +1561,7 @@ function lRoutes(g){
   for(const j of S.jobs)if(j.state==='see')g.append(el('path',{d:polyPath(j.pts),class:'route'}));
   const o=hlO&&S.offers.find(x=>x.id===hlO);
   if(o){g.append(el('path',{d:polyPath([lpos(o.from),lpos(o.to)]),class:'route hl'}));
-    if(o.see)g.append(el('path',{d:polyPath(seaPts(o.see.reg,o.see.port).slice().reverse()),class:'route hl'}))}
+    if(o.see)g.append(el('path',{d:polyPath(lSeaPts(o.see)),class:'route hl'}))}
 }
 const lSig=()=>isL()?S.jobs.length+'/'+S.trucks.map(t=>(t.stops||[]).length+':'+((t.tl||[])[0]||{}).k).join(',')+'/'+S.store.length+'/'+S.sOffers.length+'/'+lSel+'/'+lTruckF+lSortK+lSizeF+lPlanT+(lPend?JSON.stringify(lPend):'')+(lSplit?JSON.stringify(lSplit):'')+'/'+(S.lcon||[]).map(c=>c.truck+':'+c.done+':'+c.fails+':'+c.end).join(',')+'/'+(S.conOffers||[]).length:'';
 const LBTN='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
@@ -1491,8 +1577,8 @@ function lTruckCard(t){
 }
 
 function lFar(from,minK=120,maxK=1700){
-  const a=lpos(from),c=LC.filter(x=>x[0]!==from).map(x=>({n:x[0],k:roadKm(a,x[1])})).filter(x=>x.k>=minK&&x.k<=maxK);
-  if(!c.length)return LC.find(x=>x[0]!==from)[0];
+  const a=lpos(from),lm=lLm(from),c=LC.filter(x=>x[0]!==from&&(x[4]||'eura')===lm).map(x=>({n:x[0],k:roadKm(a,x[1])})).filter(x=>x.k>=minK&&x.k<=maxK);
+  if(!c.length){const q=LC.filter(x=>x[0]!==from&&(x[4]||'eura')===lm).sort((u,v)=>hav(u[1],a)-hav(v[1],a))[0];return(q||LC.find(x=>x[0]!==from))[0]}
   const w=c.map(x=>x.k<300?.6:x.k<1100?1.4:.7);let t=Math.random()*w.reduce((p,q)=>p+q,0);
   for(let i=0;i<c.length;i++){t-=w[i];if(t<=0)return c[i].n}return c[0].n;
 }
@@ -1500,7 +1586,7 @@ const lNear=pos=>LC.reduce((b,x)=>hav(x[1],pos)<hav(b[1],pos)?x:b)[0];
 function lPickCl(s){const w=s.clients.map(c=>(1+c.ok*.6+(c.stamm?3:0))*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){t-=w[i];if(t<=0)return s.clients[i]}return s.clients[0]}
 function lStoreOffer(s){
   if(s.sOffers.length>=3)return;const cl=pick(s.clients);
-  s.sOffers.push({id:s.nextId++,cl:cl.id,pal:pick([40,60,80,100,120,160,200]),price:pick([9,10,11,12,13,14]),months:pick([3,4,6,6,9,12]),exp:Math.floor(s.day)+5});
+  s.sOffers.push({id:s.nextId++,cl:cl.id,pal:pick([40,60,80,100,120,160,200]),price:Math.round(pick([9,10,11,12,13,14])*lRate(s)*10)/10,months:pick([3,4,6,6,9,12]),exp:Math.floor(s.day)+5});
 }
 
 function lPay(j,when){
@@ -1772,7 +1858,7 @@ function lConOffer(s,base){
   const st=s.clients.filter(c=>c.stamm),cl=st.length&&Math.random()<.6?pick(st):lPickCl(s),g=LGOOD[cl.ind]||['Stückgut',false];
   const from=Math.random()<.5?cl.city:CITY[s.city].n,to=lFar(from,150,800),pal=lSize(g,{}),km=roadKm(lpos(from),lpos(to));
   const rate=(.9+.05*pal)*(g[1]?1.32:1)*(cl.stamm?1.05:1)*.9*(.95+Math.random()*.1);
-  s.conOffers.push({id:s.nextId++,cl:cl.id,from,to,km,pal,ware:g[0],kuehl:g[1],border:!!(lci(from)[3]||lci(to)[3]),price:Math.round((km*rate+100+8*pal)/10)*10,freq:pick([1,1,2,2,3]),months:pick([3,4,6]),exp:Math.floor(s.day)+6});
+  s.conOffers.push({id:s.nextId++,cl:cl.id,from,to,km,pal,ware:g[0],kuehl:g[1],border:lBloc(from)!==lBloc(to),price:Math.round((km*rate*lRate(s)+100+8*pal)/10)*10,freq:pick([1,1,2,2,3]),months:pick([3,4,6]),exp:Math.floor(s.day)+6});
 }
 function lConMiss(c,j,why){
   const pen=Math.round(j.pay*.25);S.money-=pen;S.mon.cogs+=pen;S.ruf=Math.max(0,S.ruf-3);c.fails++;
@@ -1826,7 +1912,7 @@ function lConClick(b){
 function lCard(e,b){
   if(b)return false;const c=e.target.closest('[data-lo]');if(!c)return false;
   hlO=+c.dataset.lo;lastSig='';render();drawRoutes();drawMarks();
-  const o=S.offers.find(x=>x.id===hlO);if(o&&o.see&&view==='europa')setView('welt');return true;
+  const o=S.offers.find(x=>x.id===hlO);if(o&&o.see)showFit(lSeaPts(o.see));return true;
 }
 /* ===== Zweig Produktion ===== */
 const isP=()=>S&&S.zweig==='produktion';
@@ -1855,9 +1941,8 @@ const pCl=id=>S.clients.find(c=>c.id===id);
 let selRM='getreide',pSelP=null;
 function pRaw(s,g){return RM[g].ek*(g==='kunststoff'&&evOn(s,'oil')?1.3:1)*(g==='stahl'&&evOn(s,'energy')?1.15:1)*(g==='elektronik'&&evOn(s,'chip')?1.6:1)*Math.min(1.12,Math.max(.92,ecoOf(s,'industrie')))}
 function pQuote(s,g,reg){
-  const f=RSUP[g].find(x=>x[0]===reg)[1],legs=legsFor(reg,s.city);let tc=0,days=0;
+  const f=RSUP[g].find(x=>x[0]===reg)[1],legs=legsFor(reg,s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*RM[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
-  if(ASIA[reg]&&evOn(s,'suez')){days+=14;tc*=1.3}
   if(g==='elektronik'&&evOn(s,'chip'))days+=10;
   tc*=fuel(s);const ek=pRaw(s,g)*f*(s.fluct[g+':'+reg]||1),z=reg==='china'&&evOn(s,'zoll')?ek*.1:0;
   return{ek,zoll:z,tc,unit:ek+z+tc,days:Math.round(days),legs};
@@ -1880,7 +1965,7 @@ function freshProd(cfg){
     eco:Object.fromEntries(Object.keys(ZW).map(k=>[k,1]))};
   for(const g of RMK){s.stock[g]=0;s.avg[g]=0;for(const[r]of RSUP[g])s.fluct[g+':'+r]=1}
   for(const p of PK){s.stock[p]=0;s.avg[p]=0;s.sat[p]=0}
-  const hq=c.c,used=new Set(),cand=LC.map(x=>({x,w:1/(1+hav(hq,x[1])/500)}));
+  const hq=c.c,used=new Set(),cand=LC.filter(x=>lReach(s,x)).map(x=>({x,w:1/(1+hav(hq,x[1])/500)}));
   while(s.clients.length<18){
     let t=Math.random()*cand.reduce((a,b)=>a+b.w,0),k=cand[0];for(const q of cand){t-=q.w;if(t<=0){k=q;break}}
     const nm=pick(CL_PRE)+' '+pick(PCL);if(used.has(nm))continue;used.add(nm);
@@ -2089,7 +2174,7 @@ function pClick(b){
   return false;
 }
 function pCard(e,b){if(b)return false;const c=e.target.closest('[data-sup]');if(!c)return false;hlSup=c.dataset.sup;lastSig='';render();drawRoutes();drawMarks();
-  if((SEA[hlSup])&&view==='europa')setView('welt');return true}
+  showFit(legsFor(hlSup,S.city).flatMap(l=>l.pts));return true}
 
 /* ===== Zweig Industrie ===== */
 const isI=()=>S&&S.zweig==='industrie';
@@ -2357,11 +2442,11 @@ function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.s
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
 $('#restart').addEventListener('click',()=>{$('#over').style.display='none';openSetup(false)});
-const cityRadios=CK.map(k=>{const c=CITY[k];return`<label class="opt"><input type="radio" name="city" value="${k}"${k==='wien'?' checked':''}><span><b>${c.n}</b>${c.land}</span></label>`}).join('');
+const cityRadios=CGRP.map(([gn,ks])=>`<div class="cgrp">${gn}</div>`+ks.map(k=>{const c=CITY[k];return`<label class="opt"><input type="radio" name="city" value="${k}"${k==='wien'?' checked':''}><span><b>${c.n}</b>${c.land}</span></label>`}).join('')).join('');
 $('#cityopts').innerHTML=cityRadios;
 $('#zweigopts').innerHTML=ZWEIG.map(([k,n,cap,on])=>`<label class="opt"><input type="radio" name="zweig" value="${k}"${k==='handel'?' checked':''}${on?'':' disabled'}><span><b>${n}</b>${on?'Start mit '+cap:'In Entwicklung'}</span></label>`).join('');
 function cityInfo(){const k=document.querySelector('input[name=city]:checked').value,c=CITY[k];
-  $('#cityinfo').textContent=`${c.n}: Miete ${eur.format(c.miete)} im Monat, Personal ${eur.format(Math.round(7000*c.lohn))}, Kaufkraft ${Math.round(c.dem*100)} %, Gewinnsteuer ${Math.round(c.tax*100)} %. Ware aus Übersee kommt über den Hafen ${({triest:'Triest',genua:'Genua',rotterdam:'Rotterdam',hamburg:'Hamburg'})[c.port]}.`}
+  $('#cityinfo').textContent=`${c.n}: Miete ${eur.format(c.miete)} im Monat, Personal ${eur.format(Math.round(7000*c.lohn))}, Kaufkraft ${Math.round(c.dem*100)} %, Gewinnsteuer ${Math.round(c.tax*100)} %. Ware aus Übersee kommt über den Hafen ${PORTN[c.port]}.`}
 $('#cityopts').addEventListener('change',cityInfo);
 let prevSpeed=1;
 function openSetup(canCancel){prevSpeed=speed;speed=0;syncSpeed();$('#setupcancel').style.display=canCancel?'':'none';$('#setuperr').textContent='';
@@ -2373,7 +2458,7 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
   S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
-  $('#vehicles').replaceChildren();speed=1;syncSpeed();buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
+  $('#vehicles').replaceChildren();speed=1;syncSpeed();setView(homeView());buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;
 function frame(now){
@@ -2431,7 +2516,7 @@ async function flush(force,keep){
 function migrate(s){if(!s.city){s.city='wien';s.player=s.player||'Spieler';s.firm=s.firm||'Mein Handel';s.zweig='handel'}return s}
 function beginGame(needSetup){
   $('#newsbar').textContent=S.news[0]?.t||'';
-  $('#vehicles').replaceChildren();syncSpeed();buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();
+  $('#vehicles').replaceChildren();syncSpeed();setView(homeView());vb=[...vbT];buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();
   if(!started){started=true;requestAnimationFrame(t=>{last=t;frame(t)})}
   if(needSetup)openSetup(false);
 }
