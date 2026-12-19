@@ -245,6 +245,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .news{font-size:14px;border-bottom:1px solid var(--line);padding:8px 0}
 .news time{color:var(--mute);font-size:12px;display:block}
 .kzsw{display:grid;gap:4px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.15)}.kzsw small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding:0 10px}.kzsw button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;gap:1px;padding:6px 10px!important;min-height:0!important;width:100%;text-align:left;line-height:1.25;border-radius:8px}.kzsw button b{font-size:14px}.kzsw button span{font-size:11.5px;opacity:.8;font-weight:500}.kzsw button em{font-style:normal;background:var(--acc);color:#fff;border-radius:8px;padding:0 5px}.kzsw button.on{background:rgba(255,255,255,.14)}
+.pa .pa-h{font-size:14px;margin:14px 0 4px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.pa .pa-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}.pa .pa-row b{display:block;font-size:15px}.pa .pa-row span{font-size:13px;color:var(--mute)}.pa .pa-row button{flex:none;min-height:38px}.pa select{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px}
 .tbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.tpill{display:grid;grid-template-columns:10px 1fr auto;grid-template-areas:'d n s' 'd f f' 'l l l';gap:0 8px;align-items:center;text-align:left;padding:7px 10px;min-height:0;border-radius:10px}.tpill.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}.tpill i{grid-area:d;width:10px;height:10px;border-radius:50%}.tpill .tn{grid-area:n;font-weight:700;font-size:14px}.tpill .tf{grid-area:f;font-size:12px;color:var(--mute)}.tpill .ts{grid-area:s;font-size:12px;font-weight:700}.tpill .tl{grid-area:l;height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.tpill .tl em{display:block;height:100%}
 .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btnrow select,.btnrow input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-size:15px}.btnrow label{display:inline-flex;align-items:center;gap:6px}.btnrow button.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.btnrow button.go:disabled{opacity:.45}
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
@@ -1069,7 +1070,7 @@ function dEvents(d){
   }
   for(const e of s.team)if(e.sickUntil&&e.sickUntil<=d){if(e.sub||e.sickUntil===d)news(`${e.name} ist wieder gesund und zurück im Team.`);e.sickUntil=0;e.sub=false}
   if(s.offers.length<8&&s.ruf>=15&&Math.random()<.025)dOffer(s,null,true);
-  {const good=s.team.filter(e=>e.skill>=2&&!e.poached);if(good.length&&Math.random()<.012){const e=pick(good.filter(x=>x.skill===3).length&&Math.random()<.6?good.filter(x=>x.skill===3):good);e.poached=true;s.ask.push({t:'poach',eid:e.id})}}
+  {const good=s.team.filter(e=>e.skill>=2&&!e.poached&&!(e.loyal>d));if(good.length&&Math.random()<.012){const e=pick(good.filter(x=>x.skill===3).length&&Math.random()<.6?good.filter(x=>x.skill===3):good);e.poached=true;s.ask.push({t:'poach',eid:e.id})}}
   if(!s.tenders)s.tenders=[];
   s.tenders=s.tenders.filter(t=>t.exp>=d||s.projects.some(p=>p.pitch===t.id));
   if(s.ruf>=25&&s.tenders.length<2&&Math.random()<.035){
@@ -1231,13 +1232,13 @@ const dLocOk=e=>dLocF==='alle'||(e.loc||0)===dLocF;
 function dLocBar(){dMigBr(S);if(!S.branches.length)return'';const ls=[0,...S.branches.map(b=>b.id)];if(dLocF!=='alle'&&!ls.includes(dLocF))dLocF='alle';
   return`<div class="fbar" style="margin-bottom:10px"><span class="m">Standort</span><button class="chip${dLocF==='alle'?' on':''}" data-dlocf="alle">Alle (${S.team.length})</button>${ls.map(l=>{const n=S.team.filter(e=>(e.loc||0)===l).length,fr=S.team.filter(e=>(e.loc||0)===l&&!dLoad(e)&&!awayOf(e,Math.floor(S.day))).length;return`<button class="chip${dLocF===l?' on':''}" data-dlocf="${l}">${esc(dLocN(S,l))} (${n}${fr?`, ${fr} frei`:''})</button>`}).join('')}</div>`}const dAll=new Set();
 function dNm(e){const fn=e.name.split(' ')[0],dup=S.team.some(x=>x!==e&&x.name.split(' ')[0]===fn);return dup?fn+' '+(e.name.split(' ')[1]||'').charAt(0)+'.':fn}
-function dAwayTxt(e,d){return e.sickUntil>d&&!e.sub?'krank':e.trainUntil>d?'Weiterbildung':'unterwegs'}
+function dAwayTxt(e,d){return e.sickUntil>d&&!e.sub?'krank':e.trainUntil>d?'Weiterbildung':e.vacUntil>d?'Urlaub':'unterwegs'}
 function dEtaT(p,ids){const d=Math.floor(S.day);let per=0;for(const id of ids){const e=S.team.find(x=>x.id===id);if(!e||awayOf(e,d))continue;const ld=S.projects.filter(q=>q!==p&&q.team.includes(e.id)).length+1;per+=HPD*dP(e,p.art)/ld}return per?Math.ceil((effOf(p)-p.done)/per):null}
 function dStat(e){const d=Math.floor(S.day),n=dLoad(e);if(awayOf(e,d))return{c:'#8a8f8e',t:dAwayTxt(e,d),n};return n===0?{c:'#2f9e5f',t:'frei',n}:n===1?{c:'#e0a43a',t:'1 Auftrag',n}:{c:'var(--bad)',t:n+' Aufträge',n}}
 function dTeamBar(){if(!S.team.length)return'';const d=Math.floor(S.day);
   const ts=S.team.filter(dLocOk).sort((a,b)=>(awayOf(a,d)-awayOf(b,d))||(dLoad(a)-dLoad(b))||a.name.localeCompare(b.name));const free=ts.filter(e=>!awayOf(e,d)&&!dLoad(e)).length;
   return`<div class="card" style="margin-bottom:18px"><div class="gh"><b>Dein Team</b><span class="tag">${free} frei · ${S.team.length} insgesamt</span></div>
-  <div style="font-size:13px;color:var(--mute);margin:2px 0 8px">Klicke eine Person, um ihre Aufträge hervorzuheben.</div>
+  <div style="font-size:13px;color:var(--mute);margin:2px 0 8px">Klicke eine Person für Gehalt, Weiterbildung, Urlaub, Versetzung und mehr.</div>
   ${dLocBar()}<div class="tbar">${ts.map(e=>{const st=dStat(e);return`<button class="tpill${dHlE===e.id?' on':''}" data-dhle="${e.id}"><i style="background:${st.c}"></i><span class="tn">${esc(dNm(e))}</span><span class="tf">${ART[e.art].n}${e.skill===3?' · Senior':e.skill===1?' · Junior':''}${(S.branches||[]).length?' · '+esc(dLocN(S,e.loc||0)):''}</span><span class="ts" style="color:${st.c}">${st.t}</span><span class="tl"><em style="width:${Math.min(100,st.n*50)}%;background:${st.c}"></em></span></button>`}).join('')}</div></div>`}
 function dTeamEdit(p){const art=p.kind==='personal'?'personal':p.art,d=Math.floor(S.day),all=dAll.has(p.id),base=p.kind==='personal'?null:dEtaT(p,p.team);
   const rel=e=>p.team.includes(e.id)||e.art===art||e.art2===art||(!dLoad(e)&&!awayOf(e,d));
@@ -1312,7 +1313,7 @@ function renderDienst(p){
     `${(S.contracts||[]).length?`<h2 style="margin-top:20px">Wartungsverträge</h2><div class="sgrid">${S.contracts.map(c=>{const cl=dCl(c.cl),e=S.team.find(x=>x.id===c.emp);return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${eur.format(c.fee)} / Monat</span></div><div class="kv" style="margin-top:6px"><span>Betreut von</span><span>${e?esc(e.name):'–'}</span><span>Seit</span><span>${dstr(c.since)}</span></div><div class="btnrow"><button data-endc="${c.id}">Vertrag kündigen …</button></div></div>`}).join('')}</div>`:''}
     <h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='team'){
-    p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${dCap(S)} Plätzen</small></h2>${dLocBar()}${dLocF!=='alle'?`<p class="m" style="margin:0 0 10px">${esc(dLocN(S,dLocF))}: ${S.team.filter(dLocOk).length} von ${dLocCap(S,dLocF)} Plätzen belegt.</p>`:''}${S.team.filter(dLocOk).map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div>
+    p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${dCap(S)} Plätzen</small></h2>${dLocBar()}${dLocF!=='alle'?`<p class="m" style="margin:0 0 10px">${esc(dLocN(S,dLocF))}: ${S.team.filter(dLocOk).length} von ${dLocCap(S,dLocF)} Plätzen belegt.</p>`:''}${S.team.filter(dLocOk).map(e=>`<div class="card"><div class="gh"><button class="linkbtn" data-pakte="${e.id}" style="font-size:17px;padding:0;min-height:0" title="Personalakte öffnen">${esc(e.name)}</button><span class="tag">${SKN[e.skill]}</span></div>
       <div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}${e.art2?' + '+ART[e.art2].n:''}</span><span>Gehalt inkl. Nebenkosten</span><span>${eur.format(e.sal)} / Monat</span>${S.branches.length?`<span>Standort</span><span><select data-eloc="${e.id}" aria-label="Standort" style="min-height:32px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)">${[0,...S.branches.map(b=>b.id)].map(l=>`<option value="${l}" ${(e.loc||0)===l?'selected':''} ${(e.loc||0)!==l&&dLocFree(S,l)<=0?'disabled':''}>${esc(dLocN(S,l))}${(e.loc||0)!==l&&dLocFree(S,l)<=0?' (voll)':''}</option>`).join('')}</select></span>`:''}<span>Arbeitet an</span><span>${dLoad(e)?dLoad(e)+' Auftr.':'nichts – frei'}</span>${shareOf(e)?`<span>Wartung</span><span>${Math.round(shareOf(e)*100)} % der Zeit</span>`:''}${e.sickUntil>Math.floor(S.day)?`<span>Status</span><span class="neg">krank bis ${dstr(e.sickUntil)}${e.sub?' · Freelancer springt ein':''}</span>`:''}${e.trainUntil>Math.floor(S.day)?`<span>Status</span><span>Weiterbildung bis ${dstr(e.trainUntil)}</span>`:''}</div>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px;margin-top:8px">
         <span>Zufriedenheit</span><div class="bar" style="margin:0"><i style="width:${moodOf(e)}%;background:${moodOf(e)<35?'var(--bad)':moodOf(e)<50?'#e0a030':'var(--good)'}"></i></div><span class="${moodOf(e)<35?'neg':''}">${moodName(moodOf(e))}</span>
@@ -1340,7 +1341,8 @@ function renderDienst(p){
 let dFilt='alle';
 function dClick(b){
   if(b.dataset.dlocf){const v=b.dataset.dlocf;dLocF=v==='alle'?'alle':+v;lastSig='';render();return true}
-  if(b.dataset.dhle){const id=+b.dataset.dhle;dHlE=dHlE===id?null:id;lastSig='';render();return true}
+  if(b.dataset.dhle){paOpen(+b.dataset.dhle);return true}
+  if(b.dataset.pakte){paOpen(+b.dataset.pakte);return true}
   if(b.dataset.dall){const id=+b.dataset.dall;dAll.has(id)?dAll.delete(id):dAll.add(id);lastSig='';render();return true}
   if(b.dataset.dfilt){dFilt=b.dataset.dfilt;lastSig='';render();return true}
   if(b.dataset.dpt){const[pid,eid]=b.dataset.dpt.split(':').map(Number),p=S.projects.find(x=>x.id===pid),e=S.team.find(x=>x.id===eid);if(p&&e){if(p.team.includes(eid)){p.team=p.team.filter(x=>x!==eid);news(`${e.name} arbeitet nicht mehr am Auftrag für ${dCl(p.cl).n}.`)}else{p.team.push(eid);news(`${e.name} hilft jetzt beim Auftrag für ${dCl(p.cl).n} mit.`)}}lastSig='';render();save(true);return true}
@@ -3320,6 +3322,53 @@ function beginGame(needSetup){
 
 /* Dialoge */
 const dlg=$('#dlg'),dlgBox=$('#dlgbox');
+/* Personalakte: Fenster für Personalangelegenheiten eines Mitarbeiters */
+let paId=null,paSure=false;
+function paOpen(id){paId=id;paSure=false;paShow()}
+function paShow(){const e=S.team.find(x=>x.id===paId);if(!e){hideDlg();paId=null;return}
+  const d=Math.floor(S.day),mi=calOf(S.day).mi,m=moodOf(e),loc=e.loc||0,aw=awayOf(e,d),projs=S.projects.filter(p=>p.team.includes(e.id)),brs=S.branches||[];
+  const lead=brs.find(b=>b.lead===e.id),here=brs.find(b=>b.id===loc),markt=dSal(S,e.skill),r5=Math.round(e.sal*1.05/50)*50,r10=Math.round(e.sal*1.1/50)*50,bonus=Math.round(e.sal*.5/50)*50;
+  const raised=e.raiseM===mi,bon=e.bonusM===mi,vac=e.vacM!==undefined&&mi-e.vacM<3,dis=c=>S.money<c||aw?'disabled':'';
+  const learn=aks(S).filter(a=>a!==e.art&&a!==e.art2);
+  const row=(t,sub,attr,btn,go)=>`<div class="pa-row"><div><b>${t}</b><span>${sub}</span></div><button data-pa="${attr}" ${go?'class="go"':''}>${btn}</button></div>`;
+  showDlg(`<div class="pa"><div class="gh" style="align-items:center"><h2 style="margin:0">${esc(e.name)}</h2><span class="tag">${SKN[e.skill]}</span></div>
+    <p class="sub" style="margin:4px 0 10px">${ART[e.art].n}${e.art2?' + '+ART[e.art2].n:''}${brs.length?' · '+esc(dLocN(S,loc)):''}${lead?' · leitet die Niederlassung':''}</p>
+    <div class="kv"><span>Gehalt</span><span>${eur.format(e.sal)} / Monat <small style="color:var(--mute)">(Markt ${eur.format(markt)})</small></span>
+      <span>Zufriedenheit</span><span class="${m<35?'neg':m>=75?'pos':''}">${moodName(m)} (${Math.round(m)})</span>
+      ${e.skill<3?`<span>Erfahrung</span><span>${Math.round(Math.min(100,(e.xp||0)/XPN[e.skill]*100))} % bis ${SKN[e.skill+1]}</span>`:''}
+      <span>Status</span><span>${aw?(e.vacUntil>d?'im Urlaub bis '+dstr(e.vacUntil):dAwayTxt(e,d)):projs.length?projs.length+(projs.length===1?' Auftrag':' Aufträge'):'frei'}</span>
+      ${projs.length?`<span>Arbeitet für</span><span>${projs.map(p=>esc((dCl(p.cl)||{n:'?'}).n)).join(', ')}</span>`:''}</div>
+    <h3 class="pa-h">Gehalt und Anerkennung</h3>
+    ${row('Gehaltserhöhung 5 %',raised?'diesen Monat schon erhöht':`${eur.format(r5)} statt ${eur.format(e.sal)} · Zufriedenheit +12`,'r5',raised?'erledigt':'Erhöhen')}
+    ${row('Gehaltserhöhung 10 %',raised?'diesen Monat schon erhöht':`${eur.format(r10)} · Zufriedenheit +25, bleibt eher bei Abwerbeversuchen`,'r10',raised?'erledigt':'Erhöhen')}
+    ${row('Einmaliger Bonus',bon?'diesen Monat schon bekommen':`${eur.format(bonus)} · Zufriedenheit +18`,'bonus',bon?'erledigt':'Auszahlen')}
+    ${row('Urlaub',vac?'erst wieder in ein paar Wochen':'7 Tage frei · Zufriedenheit +30 · arbeitet in der Zeit nicht','vac',vac?'gesperrt':'Urlaub geben')}
+    <h3 class="pa-h">Weiterbildung</h3>
+    ${row(`Aufbaukurs ${ART[e.art].n}`,'3.000 € · 5 Tage weg · +200 Stunden Erfahrung','xp','Schicken')}
+    ${learn.map(a=>row(`${ART[a].n} lernen`,'4.000 € · 10 Tage weg · arbeitet danach in beiden Fachgebieten','learn:'+a,'Schicken')).join('')}
+    ${brs.length?`<h3 class="pa-h">Standort</h3><div class="pa-row"><div><b>Versetzen</b><span>Nach dem Umzug arbeitet ${esc(e.name.split(' ')[0])} für die Kunden dieses Standorts.</span></div><div style="display:flex;gap:6px"><select id="pa-loc">${[0,...brs.map(b=>b.id)].map(l=>`<option value="${l}" ${l===loc?'selected':''} ${l!==loc&&dLocFree(S,l)<=0?'disabled':''}>${esc(dLocN(S,l))}${l!==loc&&dLocFree(S,l)<=0?' (voll)':''}</option>`).join('')}</select><button data-pa="move">Versetzen</button></div></div>
+      ${here&&e.skill>=2?row(lead?'Niederlassungsleitung abgeben':'Niederlassungsleitung übernehmen',lead?'die Niederlassung nimmt dann keine Aufträge mehr selbst an':'+800 € Gehalt · nimmt kleine Aufträge der Region selbst an',lead?'unlead':'lead',lead?'Abgeben':'Übernehmen'):''}`:''}
+    <h3 class="pa-h">Sonstiges</h3>
+    ${row('Aufträge hervorheben','zeigt auf der Seite Aufträge, woran gearbeitet wird','hl','Hervorheben')}
+    <div class="pa-row"><div><b>Kündigen</b><span>Abfindung: ein Monatsgehalt (${eur.format(e.sal)}). Laufende Aufträge verlieren die Person.</span></div><button data-pa="fire" style="${paSure?'background:var(--bad);color:#fff;border-color:var(--bad)':''}">${paSure?'Wirklich kündigen':'Kündigen …'}</button></div>
+    <div class="act"><button class="go" data-pa="close">Schließen</button></div></div>`,true);
+  for(const b of dlgBox.querySelectorAll('[data-pa]')){const a=b.dataset.pa;if(['r5','r10'].includes(a)&&raised||a==='bonus'&&bon||a==='vac'&&vac)b.disabled=true;
+    if(a==='bonus'&&S.money<bonus||a==='xp'&&(S.money<3000||aw)||a.startsWith('learn:')&&(S.money<4000||aw)||a==='vac'&&aw)b.disabled=true}
+}
+function paAct(a){const e=S.team.find(x=>x.id===paId);if(!e)return;const d=Math.floor(S.day),mi=calOf(S.day).mi;
+  if(a==='close'){hideDlg();paId=null;return}
+  if(a==='hl'){dHlE=e.id;hideDlg();paId=null;if(tab!=='auftraege')setTab('auftraege');else{lastSig='';render()}return}
+  if(a==='r5'||a==='r10'){const f=a==='r5'?1.05:1.1;e.sal=Math.round(e.sal*f/50)*50;e.raiseM=mi;e.mood=Math.min(100,moodOf(e)+(a==='r5'?12:25));if(a==='r10')e.loyal=d+180;news(`${e.name} bekommt mehr Gehalt: ${eur.format(e.sal)} im Monat.`)}
+  if(a==='bonus'){const c=Math.round(e.sal*.5/50)*50;if(S.money<c)return;S.money-=c;S.mon.cogs+=c;e.bonusM=mi;e.mood=Math.min(100,moodOf(e)+18);news(`${e.name} bekommt einen Bonus von ${eur.format(c)}.`)}
+  if(a==='vac'){e.busyUntil=d+7;e.vacUntil=d+7;e.vacM=mi;e.mood=Math.min(100,moodOf(e)+30);news(`${e.name} ist eine Woche im Urlaub.`)}
+  if(a==='xp'){if(S.money<3000)return;S.money-=3000;S.mon.cogs+=3000;e.trainUntil=d+5;e.xp=(e.xp||0)+200;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} ist 5 Tage auf einem Aufbaukurs.`)}
+  if(a.startsWith('learn:')){const k=a.split(':')[1];if(S.money<4000)return;S.money-=4000;S.mon.cogs+=4000;e.trainUntil=d+10;e.trainArt=k;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} lernt 10 Tage lang ${ART[k].n}.`)}
+  if(a==='move'){const l=+$('#pa-loc').value;if(l!==(e.loc||0)&&dLocFree(S,l)>0){e.loc=l;for(const br of S.branches||[])if(br.lead===e.id&&br.id!==l)br.lead=null;news(`${e.name} arbeitet jetzt in ${dLocN(S,l)}.`)}}
+  if(a==='lead'||a==='unlead'){const br=(S.branches||[]).find(b=>b.id===(e.loc||0));if(br){br.lead=a==='lead'?e.id:null;news(a==='lead'?`${e.name} leitet jetzt die Niederlassung ${CITY[br.city].n}.`:`Die Niederlassung ${CITY[br.city].n} hat keine Leitung mehr.`)}}
+  if(a==='fire'){if(!paSure){paSure=true;paShow();return}S.money-=e.sal;S.mon.cogs+=e.sal;S.team=S.team.filter(x=>x!==e);for(const br of S.branches||[])if(br.lead===e.id)br.lead=null;for(const p of S.projects)p.team=p.team.filter(id=>id!==e.id);if(dHlE===e.id)dHlE=null;news(`${e.name} hat das Team verlassen (Abfindung ${eur.format(e.sal)}).`);hideDlg();paId=null;lastSig='';render();hud();save(true);return}
+  paSure=false;lastSig='';render();hud();save(true);paShow()}
+dlgBox.addEventListener('click',ev=>{const b=ev.target.closest('[data-pa]');if(!b||!paId)return;ev.stopPropagation();paAct(b.dataset.pa)});
+
 function showDlg(html,wide){dlgBox.innerHTML=html;dlgBox.classList.toggle('wide',!!wide);pwEyes();dlg.style.display='grid';const f=dlgBox.querySelector('input');f&&setTimeout(()=>f.focus(),50)}
 const EYE='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
 const EYE_OFF='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
