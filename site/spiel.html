@@ -226,7 +226,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .kv .t{font-weight:700;border-top:1px solid var(--line);padding-top:4px}
 .goods{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .goods button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px}.gh .tag{white-space:nowrap;flex:none;margin-left:0}
 .gh b{font-size:16px}
 .price{display:flex;align-items:center;gap:6px;margin-top:8px}
 .price input{width:110px;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);font-size:16px}
@@ -716,7 +716,7 @@ function render(){
     for(const {r} of list)updSum(r);
   }else if(tab==='dienste'){
     const sv=S.svc||[],agency=k=>RIVAL_N[{marketing:1,it:3,beratung:0}[k]];
-    const card=(k,t,price,txt,act,ctrl)=>`<div class="card"><div class="gh"><b>${t}</b><span class="tag">${esc(agency(k))}</span></div><p class="m" style="margin:6px 0">${txt}</p><div class="kv"><span>Preis</span><span>${eur.format(price)}</span></div>${act}${ctrl}</div>`;
+    const card=(k,t,price,txt,act,ctrl)=>`<div class="card" style="display:flex;flex-direction:column"><div class="gh"><b>${t}</b><span class="tag">${esc(agency(k))}</span></div><p class="m" style="margin:6px 0">${txt}</p><div class="kv" style="margin-top:auto"><span>Preis</span><span>${eur.format(price)}</span></div>${act}${ctrl}</div>`;
     const mk=sv.filter(x=>x.k==='marketing'),bt=sv.find(x=>x.k==='beratung');
     p.innerHTML=`<p class="m" style="max-width:760px">Auch Händler brauchen Dienstleister. Diese Agenturen arbeiten für Firmen wie deine – genau so eine Agentur kannst du im Zweig Dienstleistungen selbst führen.</p><div class="sgrid">`+
     card('marketing','Werbekampagne',6000,'Eine Kampagne für eine Ware: 30 % mehr Nachfrage für zwei Monate.',
