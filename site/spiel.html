@@ -991,7 +991,7 @@ function dOffer(s,cl,rush,fol){
 function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.until??d+7)>=d);for(const e of s.apps)if(e.until===undefined)e.until=d+7;
   if(s.apps.length<dAppMax(s)&&Math.random()<dAppRate(s)){const e=dNewApp(s);if(e.skill===3)news(`Neue Bewerbung: ${e.name}, Senior im Fachgebiet ${ART[e.art].n}.`)}}
 function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S);dRivDay(S);
-  for(const e of S.team)if(!e.ldc&&dLrn(e).length+1>=4){e.ldc=true;news(`${e.name} beherrscht alle Fachgebiete und hat damit automatisch die Ausbildung zur Niederlassungsleitung.`)}
+  for(const e of S.team)dLdcChk(e);
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
   const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
@@ -1017,7 +1017,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S)
   for(const e of [...s.team])if(moodOf(e)<20&&!(e.trainUntil>d)&&Math.random()<.015){
     s.team=s.team.filter(x=>x!==e);for(const p of s.projects)p.team=p.team.filter(id=>id!==e.id);
     news(`${e.name} hat frustriert gekündigt. Zu viel Arbeit, zu wenig Anerkennung.`)}
-  for(const e of s.team)if(e.trainUntil&&e.trainUntil<=d){news(`${e.name} ist von der Weiterbildung zurück${e.trainArt?' und kann jetzt auch '+ART[e.trainArt].n:''}.`);if(e.trainLdc){e.ldc=true;e.trainLdc=false;news(`${e.name} hat die Ausbildung zur Niederlassungsleitung abgeschlossen.`)}if(e.trainArt){e.lr=[...dLrn(e),e.trainArt];delete e.art2;if(dLrn(e).length>=2){e.sal=Math.round(e.sal*1.05/50)*50;news(`${e.name} beherrscht jetzt ${dLrn(e).length+1} Fachgebiete und verdient dafür ${eur.format(e.sal)}.`)}}e.trainUntil=0;e.trainArt=null}
+  for(const e of s.team)if(e.trainUntil&&e.trainUntil<=d){news(`${e.name} ist von der Weiterbildung zurück${e.trainArt?' und kann jetzt auch '+ART[e.trainArt].n:''}.`);if(e.trainLdc){e.ldc=true;e.trainLdc=false;news(`${e.name} hat die Ausbildung zur Niederlassungsleitung abgeschlossen.`)}if(e.trainArt){e.lr=[...dLrn(e),e.trainArt];delete e.art2;if(dLrn(e).length>=2){e.sal=Math.round(e.sal*1.05/50)*50;news(`${e.name} beherrscht jetzt ${dLrn(e).length+1} Fachgebiete und verdient dafür ${eur.format(e.sal)}.`)}}e.trainUntil=0;e.trainArt=null;dLdcChk(e)}
   if(!s.tenders)s.tenders=[];
   for(const p of [...s.projects]){
     const cl=dCl(p.cl);
@@ -1192,6 +1192,7 @@ const moodName=m=>m>=75?'begeistert':m>=50?'zufrieden':m>=30?'genervt':'frustrie
 const awayOf=(e,d)=>(e.sickUntil>d&&!e.sub)||e.trainUntil>d||e.busyUntil>d;
 const dLrn=e=>[...new Set([...(e.art2?[e.art2]:[]),...(e.lr||[])])].filter(a=>a!==e.art);
 const dKn=(e,a)=>e.art===a||dLrn(e).includes(a);
+function dLdcChk(e){if(e&&!e.ldc&&dLrn(e).length+1>=Object.keys(ART).length){e.ldc=true;e.trainLdc=false;news(`${e.name} beherrscht alle Fachgebiete und hat damit automatisch die Ausbildung zur Niederlassungsleitung.`)}}
 const dSecF=e=>Math.max(.7,.9-.05*dLrn(e).length);
 const dLearnCost=e=>4000+2000*dLrn(e).length;
 const dLdBr=(s,loc)=>{if(!loc||!s||!s.branches)return null;const br=s.branches.find(b=>b.id===loc);if(!br||!br.lead)return null;const L=s.team.find(e=>e.id===br.lead);return L&&L.ldc&&!awayOf(L,Math.floor(s.day))?br:null};
@@ -3530,7 +3531,7 @@ const dlg=$('#dlg'),dlgBox=$('#dlgbox');
 /* Personalakte: Fenster für Personalangelegenheiten eines Mitarbeiters */
 let paId=null,paSure=false;
 function paOpen(id){paId=id;paSure=false;paShow()}
-function paShow(){const e=S.team.find(x=>x.id===paId);if(!e){hideDlg();paId=null;return}
+function paShow(){const e=S.team.find(x=>x.id===paId);if(!e){hideDlg();paId=null;return}dLdcChk(e);
   const d=Math.floor(S.day),mi=calOf(S.day).mi,m=moodOf(e),loc=e.loc||0,aw=awayOf(e,d),projs=S.projects.filter(p=>p.team.includes(e.id)),brs=S.branches||[];
   const lead=brs.find(b=>b.lead===e.id),here=brs.find(b=>b.id===loc),markt=dSal(S,e.skill),r5=Math.round(e.sal*1.05/50)*50,r10=Math.round(e.sal*1.1/50)*50,bonus=Math.round(e.sal*.5/50)*50;
   const raised=e.raiseM===mi,bon=e.bonusM===mi,vac=e.vacM!==undefined&&mi-e.vacM<3,dis=c=>S.money<c||aw?'disabled':'';
