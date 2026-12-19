@@ -244,6 +244,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 .pos{color:var(--good)}.neg{color:var(--bad)}
 .news{font-size:14px;border-bottom:1px solid var(--line);padding:8px 0}
 .news time{color:var(--mute);font-size:12px;display:block}
+.kzsw{display:grid;gap:4px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.15)}.kzsw small{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;padding:0 10px}.kzsw button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;gap:1px;padding:6px 10px!important;min-height:0!important;width:100%;text-align:left;line-height:1.25;border-radius:8px}.kzsw button b{font-size:14px}.kzsw button span{font-size:11.5px;opacity:.8;font-weight:500}.kzsw button em{font-style:normal;background:var(--acc);color:#fff;border-radius:8px;padding:0 5px}.kzsw button.on{background:rgba(255,255,255,.14)}
 .tbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.tpill{display:grid;grid-template-columns:10px 1fr auto;grid-template-areas:'d n s' 'd f f' 'l l l';gap:0 8px;align-items:center;text-align:left;padding:7px 10px;min-height:0;border-radius:10px}.tpill.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}.tpill i{grid-area:d;width:10px;height:10px;border-radius:50%}.tpill .tn{grid-area:n;font-weight:700;font-size:14px}.tpill .tf{grid-area:f;font-size:12px;color:var(--mute)}.tpill .ts{grid-area:s;font-size:12px;font-weight:700}.tpill .tl{grid-area:l;height:4px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.tpill .tl em{display:block;height:100%}
 .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btnrow select,.btnrow input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-size:15px}.btnrow label{display:inline-flex;align-items:center;gap:6px}.btnrow button.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.btnrow button.go:disabled{opacity:.45}
 #over{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
@@ -496,8 +497,8 @@ function demMult(s,g,ck){let m=CITY[ck||s.city].dem;if((s.svc||[]).some(x=>x.k==
 function quote(s,g,reg,f,q=1,ck){
   const legs=legsFor(reg,ck||s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
-  tc*=fuel(s);
-  const ek=G[g].ek*f*(s.fluct[g+':'+reg]||1)*((s.svc||[]).some(x=>x.k==='beratung')?.94:1)*(1-hRab(q))*hFx(s,reg);
+  tc*=fuel(s)*(kzHas('logistik')?.75:1);
+  const ek=(kzHas('produktion')&&PR[g]?.9:1)*G[g].ek*f*(s.fluct[g+':'+reg]||1)*((s.svc||[]).some(x=>x.k==='beratung')?.94:1)*(1-hRab(q))*hFx(s,reg);
   let z=zollRate(s,g,reg);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
   const zoll=ek*z;
   return{ek,zoll,tc,unit:ek+zoll+tc,days:Math.round(days),legs,mode:legs.some(l=>l.m==='ship')?'ship':'truck'};
@@ -511,7 +512,7 @@ const fixCost=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig
 const demand=(s,g)=>hDemand(s,g,0);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
-function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;$('#newsbar').textContent=t}
+function news(t){S.news.unshift({d:S.day,t});S.news.length=Math.min(S.news.length,60);S.unread++;if(!BG)$('#newsbar').textContent=t}
 // Echter Kalender: Spieltag 0 = 1. Januar 2027
 const T0=Date.UTC(2027,0,1);
 function calOf(d){const x=new Date(T0+Math.floor(d)*864e5),y=x.getUTCFullYear(),m=x.getUTCMonth();return{y,m,day:x.getUTCDate(),mi:(y-2027)*12+m,len:new Date(Date.UTC(y,m+1,0)).getUTCDate()}}
@@ -661,9 +662,9 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={kzn:'Konzern',filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const NICON={filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+const NICON={kzn:'<path d="M3 21h18"/><path d="M5 21V8l5-3v16M10 21V3l9 4v14"/><path d="M13 9h3M13 13h3M13 17h3"/>',filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
 bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
@@ -677,10 +678,10 @@ forschung:[['karte','Weltkarte'],['labor','Labor'],['projekte','Forschung'],['pa
 bank:[['karte','Weltkarte'],['bank','Bank'],['kredite','Kredite'],['einlagen','Einlagen'],['anlagen','Anlagen'],['bilanz','Bilanz'],['news','Nachrichten']],
 dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['bilanz','Bilanz'],['news','Nachrichten']]};
 const homeTab=()=>isD()?'buero':isL()?'depot':isP()?'werk':isI()?'konzern':isF()?'labor':isB()?'bank':'laden';
-function buildNav(){$('#navmain').innerHTML=(NAV[S.zweig]||NAV.handel).map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
+function buildNav(){const nv=[...(NAV[S.zweig]||NAV.handel)];if((R&&R.subs&&R.subs.length)||kzStage(S)>=2)nv.splice(nv.length-2,0,['kzn','Konzern']);$('#navmain').innerHTML=kzBar()+nv.map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   lastSig='';render();drawRoutes();drawMarks();$('#pane').scrollTop=0}
-$('#navmain').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
+$('#navmain').addEventListener('click',e=>{const k=e.target.closest('[data-kzsw]');if(k){kzSwitch(+k.dataset.kzsw);return}const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
 function shipCards(){
   return S.orders.length?`<div class="sgrid">${S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${(G[o.g]||RM[o.g]).n}</b><span class="tag">${o.legs[0].m==='ship'?'Schiff':'Lkw'}</span></div>
     <div class="m2" style="font-size:13px;color:var(--mute)">${o.kind?'von '+esc(hName(o.from)):'aus '+REG[o.reg][0]}${isH()&&(o.to||o.kind)?' nach '+esc(hName(o.to||0)):''}</div>
@@ -697,6 +698,7 @@ function render(){
   if(isL()&&tab==='vertraege'){lMigrate(S);renderCon(p)}else
   if(isL()&&['depot','fracht','fuhrpark','lager'].includes(tab)){renderLog(p)}else
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
+  if(tab==='kzn'){kzRender(p)}else
   if(isH()&&tab==='laden'){hLaden(p)}else if(isH()&&tab==='filialen'){hFilialen(p)}else
   if(tab==='karte'){
     p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isF()?'Weiße Punkte sind Firmen, die deine Patente in Lizenz nutzen, rosa Punkte Firmen mit einer Lizenzanfrage.':isB()?'Orange Quadrate sind deine Filialen. Weiße Punkte sind Kreditkunden (je größer, desto mehr Geld), rosa Punkte neue Anträge, blaue Punkte deine Beteiligungen.':isI()?'Orange Kreise sind deine Förderstandorte, blaue Quadrate deine Werke. Helle Zeichen sind noch im Bau. Klicke einen Standort in der Liste, um ihn hervorzuheben.':isP()?'Rohstoffe kommen per Schiff und Lkw zu deinem Werk. Punkte sind Händler: hellrosa mit Anfrage, weiß mit laufendem Auftrag, orange sind Stammkunden. Lkw bringen deine Ware zu den Händlern.':isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
@@ -736,15 +738,15 @@ function render(){
     const card=(k,t,price,txt,act,ctrl)=>`<div class="card" style="display:flex;flex-direction:column"><div class="gh"><b>${t}</b><span class="tag">${esc(agency(k))}</span></div><p class="m" style="margin:6px 0">${txt}</p><div class="kv" style="margin-top:auto"><span>Preis</span><span>${eur.format(price)}</span></div>${act}${ctrl}</div>`;
     const mk=sv.filter(x=>x.k==='marketing'),bt=sv.find(x=>x.k==='beratung');
     p.innerHTML=`<p class="m" style="max-width:760px">Auch Händler brauchen Dienstleister. Diese Agenturen arbeiten für Firmen wie deine – genau so eine Agentur kannst du im Zweig Dienstleistungen selbst führen.</p><div class="sgrid">`+
-    card('marketing','Werbekampagne',6000,'Eine Kampagne für eine Ware: 30 % mehr Nachfrage für zwei Monate.',
+    card('marketing','Werbekampagne',Math.round(6000*(kzHas('dienst')?.6:1)),'Eine Kampagne für eine Ware: 30 % mehr Nachfrage für zwei Monate.',
       mk.length?`<div class="kv" style="margin-top:4px">${mk.map(x=>`<span>${G[x.g].n}</span><span class="pos">läuft bis ${dstr(x.until)}</span>`).join('')}</div>`:'',
       `<div class="btnrow"><select id="svcg" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:16px">${hGoods(S).filter(g=>!mk.some(x=>x.g===g)).map(g=>`<option value="${g}">${G[g].n}</option>`).join('')}</select><button data-svc="marketing" ${S.money<6000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
-    card('it','Kassen- und Lagersoftware',9000,'Einmal eingerichtet, spart sie dauerhaft 10 % der Personalkosten.',
+    card('it','Kassen- und Lagersoftware',Math.round(9000*(kzHas('dienst')?.6:1)),'Einmal eingerichtet, spart sie dauerhaft 10 % der Personalkosten.',
       S.itDone?'<p class="pos" style="margin:6px 0 0">Ist eingerichtet und spart jeden Monat.</p>':'',
-      S.itDone?'':`<div class="btnrow"><button data-svc="it" ${S.money<9000?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
-    card('beratung','Einkaufsberatung',7500,'Berater verhandeln mit deinen Lieferanten: 6 % günstigere Einkaufspreise für drei Monate.',
+      S.itDone?'':`<div class="btnrow"><button data-svc="it" ${S.money<9000*(kzHas('dienst')?.6:1)?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+
+    card('beratung','Einkaufsberatung',Math.round(7500*(kzHas('dienst')?.6:1)),'Berater verhandeln mit deinen Lieferanten: 6 % günstigere Einkaufspreise für drei Monate.',
       bt?`<p class="pos" style="margin:6px 0 0">Läuft bis ${dstr(bt.until)}.</p>`:'',
-      bt?'':`<div class="btnrow"><button data-svc="beratung" ${S.money<7500?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+`</div>`;
+      bt?'':`<div class="btnrow"><button data-svc="beratung" ${S.money<7500*(kzHas('dienst')?.6:1)?'disabled':''} style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700">Buchen</button></div>`)+`</div>`;
   }else if(tab==='lief'){
     p.innerHTML=`<div class="mapslot tall" id="mslot"></div><div class="h2row"><h2>${S.orders.length} ${S.orders.length===1?'Lieferung':'Lieferungen'} unterwegs</h2></div>${shipCards()}`;
   }else if(tab==='bilanz'){
@@ -765,7 +767,7 @@ function render(){
 function updSum(r){const i=document.getElementById('q-'+r),s=document.getElementById('sum-'+r);if(!i||!s)return;
   const f=SUP[selGood].find(x=>x[0]===r)[1],q=Math.max(0,Math.floor(+i.value||0)),c=quote(S,selGood,r,f,Math.max(1,q),isH()?hCity(hDest):S.city).unit*q;
   s.textContent=eur.format(c);s.className='num'+(c>S.money?' neg':'');i.parentElement.querySelector('.go').disabled=!q||c>S.money}
-const intr=s=>s.zweig==='bank'?s.loan*(s.lz+1)/1200:s.loan*.06/12+Math.max(0,-s.money)*.12/12;
+const intr=s=>s.zweig==='bank'?s.loan*(s.lz+1)/1200:s.loan*(kzHas('bank')?.035:.06)/12+Math.max(0,-s.money)*.12/12;
 $('#pane').addEventListener('click',e=>{
   if(e.target.closest('input,select,textarea'))return;
   const b=e.target.closest('button');const card=e.target.closest('[data-sup]');
@@ -784,13 +786,14 @@ $('#pane').addEventListener('click',e=>{
   if(isD()&&dClick(b))return;
   if(b.dataset.go){setTab(b.dataset.go);return}
   if(b.dataset.g&&tab==='einkauf'){selGood=b.dataset.g;hlSup=null;render();drawRoutes();drawMarks();return}
+  if(kzClick(b))return;
   if(isH()&&hClick(b))return;
   if(b.dataset.p){const g=b.dataset.p,pr=isH()?(hShop(hSel)||hShop(0)).price:S.price;pr[g]=Math.max(1,pr[g]+ +b.dataset.d);render();return}
   if(b.dataset.buy){const r=b.dataset.buy,q=Math.floor(+document.getElementById('q-'+r).value||0);if(q<1)return;
     if(isH()&&S.out&&S.out[r])return;const o=mkOrder(S,selGood,r,q,isH()?hDest:0);if(o.cost>S.money)return;S.money-=o.cost;S.orders.push(o);S.mon.buy+=o.cost;
     news(`Bestellt: ${nf.format(q)} × ${G[selGood].n} aus ${REG[r][0]}${o.to?' für '+hName(o.to):''} für ${eur.format(o.cost)}. Ankunft in ${o.days} Tagen.`);
     hlSup=r;render();drawRoutes();drawMarks();hud();save(true);return}
-  if(b.dataset.svc){const k=b.dataset.svc,d=Math.floor(S.day),pr={marketing:6000,it:9000,beratung:7500}[k];if(S.money<pr)return;S.svc=S.svc||[];
+  if(b.dataset.svc){const k=b.dataset.svc,d=Math.floor(S.day),pr=Math.round({marketing:6000,it:9000,beratung:7500}[k]*(kzHas('dienst')?.6:1));if(S.money<pr)return;S.svc=S.svc||[];if(kzHas('dienst')){const df=kzFirm('dienst');df.money+=pr;df.mon.ums+=pr;df.news.unshift({d:df.day,t:`Konzernauftrag von ${S.firm}: ${eur.format(pr)}.`})}
     if(k==='marketing'){const g=$('#svcg').value;if(!g)return;S.svc.push({k,g,until:d+60});news(`Werbekampagne für ${G[g].n} gebucht. Die Nachfrage steigt zwei Monate lang um 30 %.`)}
     else if(k==='it'){if(S.itDone)return;S.itDone=true;news('Kassen- und Lagersoftware eingerichtet. Die Personalkosten sinken um 10 %.')}
     else{if(S.svc.some(x=>x.k==='beratung'))return;S.svc.push({k,until:d+90});news('Einkaufsberatung gebucht. Drei Monate lang kaufst du 6 % günstiger ein.')}
@@ -860,12 +863,13 @@ function monthEnd(d){
   S.ev=S.ev.map(e=>({...e,left:e.left-1})).filter(e=>{if(e.left<=0){news('Vorbei: '+EVENTS.find(x=>x.id===e.id).t.split(':')[0]+'.');return false}return true});
   if(Math.random()<.4){const pool=EVENTS.filter(e=>!evOn(S,e.id)&&(isL()?EV_L.includes(e.id):isP()?EV_P.includes(e.id):isI()?['oil','energy','recession'].includes(e.id):isF()?['recession','digital','fachkraft','energy','rent'].includes(e.id):isB()?['recession','oil','energy','rent'].includes(e.id):!EV_LO.includes(e.id)&&(isD()?true:!EV_D.includes(e.id))));const e=pool[Math.floor(Math.random()*pool.length)];
     if(e){if(e.id==='rent')S.miete+=300;else S.ev.push({id:e.id,left:e.n});news(e.t);if((isD()||isL()||isP()||isI()||isF()||isB())&&SHOCK[e.id]){dShock(e.id);news('Das trifft auch deine Kunden: '+Object.entries(SHOCK[e.id]).map(([k,v])=>ZW[k]+(v>0?' legt zu':' leidet')).join(', ')+'.')}}}
-  if(S.over){}else if(S.money<-bankOf(S).dispo){S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
+  if(S.over){}else if(R&&S!==R&&S.money<0&&R.money>0){const need=Math.min(R.money,-S.money+10000);R.money-=need;S.money+=need;news(`Die Konzernmutter ${R.firm} hat ${eur.format(need)} nachgeschossen.`)}
+  else if(S.money<-bankOf(S).dispo){if(BG&&S!==R){S.over=true;news('Insolvent: Die Firma muss schließen.');save(true);return}S.over=true;speed=0;$('#overtxt').textContent=`Am ${dstr(S.day)} liegt dein Konto bei ${eur.format(S.money)}. Die Bank kündigt den Dispo. Tipp: Halte immer einen Puffer für die Fixkosten.`;$('#over').style.display='grid';syncSpeed()}
   else if(S.money<0)news('Achtung: Dein Konto ist im Minus. Ab −20.000 € droht die Insolvenz.');
   save(true);
 }
 let toastT=0;
-function showToast(m,r){
+function showToast(m,r){if(BG)return;
   const t=$('#toast');t.innerHTML=`<h3>Monatsabschluss ${MON[m%12]} ${2027+Math.floor(m/12)}</h3>`+
   [['Umsatz',r.ums],[isD()?'Reisekosten':isL()?'Fahrtkosten':isP()?'Material und Energie':isI()?'Förderkosten':isF()?'Sachkosten':isB()?'Einlagenzinsen, Ausfälle':'Wareneinsatz',-r.cogs],['Fixkosten',-r.fc],['Zinsen',-r.int],['Steuern',-r.tax]].map(([a,b])=>`<div class="row"><span>${a}</span><span class="num">${eur.format(b)}</span></div>`).join('')+
   `<div class="row" style="font-weight:800;margin-top:4px"><span>Gewinn</span><span class="num ${r.g<0?'neg':'pos'}">${eur.format(r.g)}</span></div>`;
@@ -984,7 +988,7 @@ function dOffer(s,cl,rush,fol){
 }
 function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.until??d+7)>=d);for(const e of s.apps)if(e.until===undefined)e.until=d+7;
   if(s.apps.length<dAppMax(s)&&Math.random()<dAppRate(s)){const e=dNewApp(s);if(e.skill===3)news(`Neue Bewerbung: ${e.name}, Senior im Fachgebiet ${ART[e.art].n}.`)}}
-function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);
+function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);
   const s=S,d=Math.floor(s.day);
   let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
   const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
@@ -1028,7 +1032,7 @@ function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);
     if(p.done>=effOf(p)){
       const late=d>p.due,amt=Math.round(p.honorar*(late?.8:1));
       if(p.onsite){const o=nearOff(s,cl.c),km=hav(o,cl.c);(s.trips=s.trips||[]).push({id:s.nextId++,a:cl.c,b:o,start:s.day,dur:tripDur(km),km})}
-      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;
+      s.recv.push({id:s.nextId++,amt,due:d+14,cl:cl.n});s.mon.ums+=amt;kzPaid(s,cl,amt,p.art);
       const senior=p.team.some(id=>(s.team.find(e=>e.id===id)||{}).skill===3);
       const Q=DQ[p.q||'s'];s.ruf=Math.max(0,Math.min(100,s.ruf+(late?-4:Q.ruf+(senior?1:0))));
       s.projects=s.projects.filter(x=>x!==p);
@@ -2040,7 +2044,7 @@ function pQuote(s,g,reg){
   const f=RSUP[g].find(x=>x[0]===reg)[1],legs=legsFor(reg,s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*RM[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
   if(g==='elektronik'&&evOn(s,'chip'))days+=10;
-  tc*=fuel(s);const ek=pRaw(s,g)*f*(s.fluct[g+':'+reg]||1),z=reg==='china'&&evOn(s,'zoll')?ek*.1:0;
+  tc*=fuel(s)*(kzHas('logistik')?.75:1);const ek=pRaw(s,g)*f*(s.fluct[g+':'+reg]||1)*(kzHas('industrie')?.85:1)*(1-kzPat()),z=reg==='china'&&evOn(s,'zoll')?ek*.1:0;
   return{ek,zoll:z,tc,unit:ek+z+tc,days:Math.round(days),legs};
 }
 function pOrder(s,g,reg,q){const qt=pQuote(s,g,reg);return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs}}
@@ -2301,7 +2305,7 @@ const ISTAGE=[{n:'Rohstoffförderer'},{n:'Rohstoffkonzern',req:{sites:2},un:'Ver
 const ITHR=[0,50,75,100,120];
 const IBUY=['Stahl AG','Raffinerie','Chemie','Mühlenwerke','Spinnerei','Möbelwerke','Elektronik','Handelshaus','Bau AG'];
 const BANK={handel:{max:60000,step:20000,dispo:20000},dienst:{max:60000,step:20000,dispo:20000},logistik:{max:200000,step:50000,dispo:50000},produktion:{max:400000,step:50000,dispo:80000},industrie:{max:2000000,step:100000,dispo:200000},forschung:{max:500000,step:50000,dispo:100000},bank:{max:0,step:100000,dispo:1e15}};
-const bankOf=s=>{const b=BANK[s.zweig]||BANK.handel;return s.zweig==='industrie'&&s.stage>=3?{...b,max:4000000}:b};
+const bankOf=s=>{let b=BANK[s.zweig]||BANK.handel;if(s.zweig==='industrie'&&s.stage>=3)b={...b,max:4000000};return kzHas('bank')&&s.zweig!=='bank'?{...b,max:b.max*2}:b};
 let iSelT='oel',iSelF=null;
 const iStageOut=st=>[0,1,1.8,2.6][st];
 const iStaffF=st=>[0,1,1.5,2][st];
@@ -2322,7 +2326,7 @@ function iOut(f,s){
   return T.out*iStageOut(f.st)*(f.q||1)*f.thr/100*(f.drought>s.day?.6:1)*(f.upg>s.day?.5:1);
 }
 function iStaff(s,f){const T=f.kind==='site'?ISITE[f.t]:IPLANT[f.t];return Math.round(T.staff*iStaffF(f.st)*3000*ireg(f.reg).l*(f.thr===0?.5:1))}
-const iFix=s=>12000+iFac(s).reduce((a,f)=>a+(iRun(f)?iStaff(s,f)+3000:0),0);
+const iFix=s=>(12000+iFac(s).reduce((a,f)=>a+(iRun(f)?iStaff(s,f)+3000:0),0))*(1-kzPat());
 function iCap(s,g){
   // Lager: 30 Tage der eigenen Förderung, mindestens 2.000 Einheiten
   const prod=iFac(s).filter(f=>(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).g===g).reduce((a,f)=>a+(f.kind==='site'?ISITE[f.t]:IPLANT[f.t]).out*iStageOut(f.st)*(f.q||1),0);
@@ -3148,7 +3152,97 @@ function hClick(b){const s=S;
 function hMarks(g,sc){for(const f of S.shops||[]){const[x,y]=P(CITY[f.city].c);g.append(el('rect',{x:x-4.5*sc*1.6,y:y-4.5*sc*1.6,width:9*sc*1.6,height:9*sc*1.6,fill:'var(--acc)',stroke:'#fff','stroke-width':1.2*sc}));
   const t=el('text',{x:x+8*sc*1.6,y:y-6*sc*1.6,fill:'#fff','font-size':11*sc*1.6,'font-weight':800,'paint-order':'stroke',stroke:'rgba(0,0,0,.5)','stroke-width':2*sc});t.textContent='Filiale · '+CITY[f.city].n;g.append(t)}}
 
-function hud(){$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':isP()?PSTAGE[(S.stage||1)-1].n:isI()?ISTAGE[(S.stage||1)-1].n:isF()?FSTAGE[(S.stage||1)-1].n:isB()?BSTAGE[(S.stage||1)-1].n:HSTAGE[(S.stage||1)-1].n}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
+/* ===== Konzern: mehrere Firmen in verschiedenen Zweigen ===== */
+let R=null,BG=false;
+const ZNAME={handel:'Handel',dienst:'Dienstleistungen',logistik:'Logistik',produktion:'Produktion',industrie:'Industrie',forschung:'Forschung & Entwicklung',bank:'Finanzen/Bank'};
+const KSTAGE=[{n:'Einzelunternehmen',z:1},{n:'Unternehmensgruppe',z:2},{n:'Konzern',z:4},{n:'Weltkonzern',z:7}];
+const kzFirms=()=>R?[R,...(R.subs||[])]:(S?[S]:[]);
+const kzZw=f=>f.zweig||'handel';
+const kzHas=z=>!!R&&(R.subs||[]).length>0&&kzFirms().some(f=>kzZw(f)===z&&f!==S&&!f.over);
+const kzFirm=z=>kzFirms().find(f=>kzZw(f)===z);
+const kzStage=f=>kzZw(f)==='dienst'?lvl(f):(f.stage||1);
+const kzMaxStage=f=>kzZw(f)==='dienst'?LEVELS.length:kzZw(f)==='handel'?HSTAGE.length:kzZw(f)==='logistik'?99:kzZw(f)==='produktion'?PSTAGE.length:kzZw(f)==='industrie'?ISTAGE.length:kzZw(f)==='forschung'?FSTAGE.length:BSTAGE.length;
+const kzFee=f=>{const st=kzStage(f);return st>=kzMaxStage(f)?.05:st>=3?.12:.25};
+const kzLevel=()=>{const n=new Set(kzFirms().map(kzZw)).size;let i=0;for(let k=0;k<KSTAGE.length;k++)if(n>=KSTAGE[k].z)i=k;return i};
+function kzSet(root){R=root;R.subs=R.subs||[];if(!R.kid)R.kid=1;for(const f of R.subs)migrate(f);const a=R.act||0;return a&&R.subs[a-1]?R.subs[a-1]:R}
+const KZCAP={};function kzCap(z){if(!KZCAP[z]){const s=fresh({player:'X',firm:'X',city:'wien',zweig:z});KZCAP[z]=Math.max(20000,Math.round((s.money-(s.dep||0))/1000)*1000)}return KZCAP[z]}
+const KZSYN=[
+  ['dienst',['handel'],'Dienstleister im Handel 40 % billiger – das Geld bleibt im Konzern. Dazu regelmäßig Konzernaufträge für deine Agentur.'],
+  ['dienst',['logistik','produktion','industrie','forschung','bank'],'Konzernaufträge: deine Agentur arbeitet für die Schwesterfirmen, die dafür an Ansehen gewinnen.'],
+  ['bank',['handel','dienst','logistik','produktion','industrie','forschung'],'Konzernkredit: 3,5 % statt 6 % Zinsen und doppelter Kreditrahmen.'],
+  ['logistik',['handel','produktion'],'Eigene Lkw: Transportkosten beim Einkauf 25 % niedriger.'],
+  ['industrie',['produktion'],'Eigene Rohstoffe: Material 15 % billiger.'],
+  ['produktion',['handel'],'Eigene Fabrik: Kleidung, Lebensmittel, Möbel und Smartphones 10 % billiger im Einkauf.'],
+  ['forschung',['produktion','industrie'],'Eigene Patente: je Patent 2 % weniger Material- bzw. Fixkosten (bis 15 %).']];
+const kzPat=()=>{const f=kzFirm('forschung');return f&&f!==S?Math.min(.15,.02*((f.pat||[]).length+(f.done||[]).length)):0};
+function kzSwitch(i){if(!R)return;save(true);R.act=i;S=i?R.subs[i-1]:R;
+  hSel=0;hDest=0;hlSup=null;hlCl=null;dAcc=null;dNeg=null;if(typeof dSel!=='undefined')dSel.clear();
+  $('#vehicles').replaceChildren();buildNav();setView(homeView());vb=[...vbT];setTab(homeTab());hud();drawRoutes();drawMarks();
+  $('#newsbar').textContent=(S.news[0]||{}).t||'';lastSig='';save(true)}
+const KZDK=new Set(['exp','until','due','ready','since','sickUntil','trainUntil','busyUntil','nextModel','open','d']);
+function kzRebase(o,off){if(Array.isArray(o)){for(const x of o)kzRebase(x,off);return}if(!o||typeof o!=='object')return;for(const k in o){const v=o[k];if(typeof v==='number'&&KZDK.has(k))o[k]=v+off;else if(v&&typeof v==='object')kzRebase(v,off)}}
+function kzFound(z,ck,name){const src=S,cap=kzCap(z),fee=Math.round(cap*kzFee(src)/1000)*1000;
+  if(kzFirms().some(f=>kzZw(f)===z))return'In diesem Zweig hast du schon eine Firma.';
+  if(kzStage(src)<2)return'Erst ab Stufe 2 kann diese Firma eine Tochter gründen.';
+  if(src.money<cap+fee)return`Dafür braucht ${src.firm} ${eur.format(cap+fee)} auf dem Konto.`;
+  if(!R)R=kzSet(S)&&R;
+  src.money-=cap+fee;src.mon.cogs+=fee;
+  const f=fresh({player:R.player,firm:name,city:ck,zweig:z});kzRebase(f,Math.floor(src.day));f.money=cap+(f.dep||0);f.kid=Math.max(...kzFirms().map(x=>x.kid||1))+1;f.day=src.day;
+  f.news.unshift({d:f.day,t:`${name} ist eine Tochter von ${R.firm}. Das Startkapital von ${eur.format(cap)} kam von ${src.firm}.`});
+  R.subs.push(f);news(`Tochterfirma gegründet: ${name} (${ZNAME[z]}) in ${CITY[ck].n}. ${eur.format(cap)} Startkapital plus ${eur.format(fee)} Gründungskosten.`);
+  const lv=kzLevel();if(lv>(R.kzl||0)){R.kzl=lv;news(`${R.firm} ist jetzt ein${lv===1?'e':''} ${KSTAGE[lv].n}!`)}
+  kzSwitch(R.subs.length);return null}
+function kzMove(from,to,amt){const a=kzFirms()[from],b=kzFirms()[to];if(!a||!b||a===b||amt<=0)return'Ungültige Überweisung.';if(a.money<amt)return`${a.firm} hat nicht genug Geld.`;
+  a.money-=amt;b.money+=amt;const t=`Konzernüberweisung: ${eur.format(amt)} von ${a.firm} an ${b.firm}.`;a.news.unshift({d:a.day,t});b.news.unshift({d:b.day,t});$('#newsbar').textContent=t;return null}
+function kzAdvance(nd){const act=S;
+  if(R&&R.subs.length){BG=true;for(const f of kzFirms()){if(f===act||f.over)continue;S=f;try{simTo(nd)}catch(e){console.error(e)}
+    if(f!==R&&f.money<0&&R.money>0){const need=Math.min(R.money,-f.money+10000);R.money-=need;f.money+=need;f.news.unshift({d:f.day,t:`Die Konzernmutter hat ${eur.format(need)} nachgeschossen.`})}}
+    S=act;BG=false}
+  simTo(nd);
+  if(R&&S!==R&&S.money<0&&R.money>0&&!S.over){const need=Math.min(R.money,-S.money+10000);R.money-=need;S.money+=need;news(`Die Konzernmutter ${R.firm} hat ${eur.format(need)} nachgeschossen.`)}
+}
+function simTo(nd){const before=S.day;S.day=nd;
+  for(let d=Math.floor(before)+1;d<=Math.floor(S.day);d++){dayTick();if(calOf(d).day===1)monthEnd(d)}
+  const add=S.day-before;for(const o of S.orders)o.el+=add;
+  const arr=S.orders.filter(o=>o.el>=o.days);
+  if(arr.length){for(const o of arr){if(isH()){hArrive(o);continue}const g=o.g;S.avg[g]=(S.avg[g]*S.stock[g]+o.unit*o.q)/(S.stock[g]+o.q);S.stock[g]+=o.q;
+    news(`Angekommen: ${nf.format(o.q)} × ${(G[g]||RM[g]).n} aus ${REG[o.reg][0]} sind in `+CITY[S.city].n+` eingetroffen.`)}
+    S.orders=S.orders.filter(o=>o.el<o.days);if(!BG)drawRoutes()}}
+function kzKonzernOffers(s){if(!R||!R.subs.length||kzZw(s)!=='dienst')return;
+  for(const f of kzFirms()){if(f===s||f.over)continue;if(Math.random()>.025)continue;if(s.offers.length>=8)break;
+    let cl=s.clients.find(c=>c.kz===f.kid);if(!cl){const c=CITY[f.city];cl={id:s.nextId++,n:f.firm,ind:'Konzern · '+ZNAME[kzZw(f)],city:c.n,reg:c.reg,c:[c.c[0]+.15,c.c[1]+.1],ok:0,stamm:true,kz:f.kid};s.clients.push(cl)}
+    dOffer(s,cl)}}
+function kzPaid(s,cl,amt,art){if(!cl||!cl.kz)return;const f=kzFirms().find(x=>x.kid===cl.kz);if(!f)return;
+  f.money-=amt;f.mon.cogs+=amt;f.ruf=Math.min(100,(f.ruf||0)+3);
+  if(kzZw(f)==='handel'&&art==='marketing'){f.svc=f.svc||[];const g=pick(hGoods(f));f.svc.push({k:'marketing',g,until:Math.floor(f.day)+60})}
+  f.news.unshift({d:f.day,t:`${s.firm} hat für dich ${ART[art].n} erledigt (${eur.format(amt)}). Das Ansehen steigt.`})}
+function kzBar(){const fs=kzFirms();if(fs.length<2)return'';
+  return`<div class="kzsw"><small>Deine Firmen</small>${fs.map((f,i)=>`<button data-kzsw="${i}" class="${f===S?'on':''}" title="${esc(f.firm)}"><b>${esc(f.firm)}</b><span>${ZNAME[kzZw(f)]} · ${esc(CITY[f.city].n)}${f.ask&&f.ask.length&&f!==S?` · <em>${f.ask.length}</em>`:''}</span></button>`).join('')}</div>`}
+function kzRender(p){const fs=kzFirms(),lv=kzLevel(),src=S,have=new Set(fs.map(kzZw)),free=Object.keys(ZNAME).filter(z=>!have.has(z));
+  const last=f=>{const h=f.hist||[];return h.length?h[h.length-1]:null},tot=fs.reduce((a,f)=>a+f.money,0),totG=fs.reduce((a,f)=>a+((last(f)||{}).g||0),0),totU=fs.reduce((a,f)=>a+((last(f)||{}).ums||0),0);
+  const N=KSTAGE[lv+1],st=kzStage(src),fee=kzFee(src);
+  p.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="gh"><b>${esc((R||S).firm)} · ${KSTAGE[lv].n}</b><span class="tag">${have.size} von 7 Zweigen</span></div>
+    <div class="kv" style="margin-top:6px"><span>Geld aller Firmen</span><span>${eur.format(tot)}</span><span>Umsatz letzter Monat</span><span>${eur.format(totU)}</span><span>Gewinn letzter Monat</span><span class="${totG<0?'neg':'pos'}">${eur.format(totG)}</span></div>
+    ${N?`<p class="m" style="margin:8px 0 0">Nächste Konzernstufe: <b>${N.n}</b> ab ${N.z} Zweigen.</p>`:'<p class="m" style="margin:8px 0 0">Alle sieben Zweige unter einem Dach – höchste Konzernstufe.</p>'}</div>
+  <div class="split"><div><h2>Deine Firmen</h2><div class="sgrid">${fs.map((f,i)=>{const l=last(f);return`<div class="card${f===S?' hl':''}"><div class="gh"><b>${esc(f.firm)}</b><span class="tag">${i?'Tochter':'Mutter'}</span></div>
+      <div class="kv" style="margin-top:6px"><span>Zweig</span><span>${ZNAME[kzZw(f)]}</span><span>Sitz</span><span>${esc(CITY[f.city].n)}</span><span>Stufe</span><span>${kzStage(f)}</span><span>Geld</span><span class="${f.money<0?'neg':''}">${eur.format(f.money)}</span><span>Gewinn letzter Monat</span><span class="${l&&l.g<0?'neg':''}">${l?eur.format(l.g):'–'}</span>${f.ask&&f.ask.length?`<span>Offene Entscheidungen</span><span class="neg">${f.ask.length}</span>`:''}${f.over?'<span>Status</span><span class="neg">insolvent</span>':''}</div>
+      <div class="btnrow">${f===S?'<span class="tag">du bist hier</span>':`<button class="go" data-kzsw="${i}">Zu dieser Firma wechseln</button>`}</div></div>`}).join('')}</div>
+    ${fs.length>1?`<h2 style="margin-top:18px">Geld verschieben</h2><div class="card"><p class="m">Überweise Geld zwischen deinen Firmen, zum Beispiel um eine junge Tochter durch die Anlaufzeit zu bringen. Gerät eine Tochter ins Minus, springt die Mutter automatisch ein.</p>
+      <div class="btnrow"><label>Von <select id="kzf">${fs.map((f,i)=>`<option value="${i}" ${f===S?'selected':''}>${esc(f.firm)} (${eur.format(f.money)})</option>`).join('')}</select></label><label>an <select id="kzt">${fs.map((f,i)=>`<option value="${i}" ${f!==S&&i===(fs[0]===S?1:0)?'selected':''}>${esc(f.firm)}</option>`).join('')}</select></label><label>Betrag <input id="kza" type="number" min="1000" step="1000" value="50000" style="width:130px"></label><button class="go" data-kzmove="1">Überweisen</button></div></div>`:''}
+    <h2 style="margin-top:18px">Vorteile im Konzern</h2><div class="card">${KZSYN.map(([a,bs,t])=>{const on=have.has(a)&&bs.some(b=>have.has(b));return`<div style="display:flex;gap:10px;margin:6px 0;opacity:${on?1:.55}"><span style="font-weight:800;color:${on?'var(--good)':'var(--mute)'}">${on?'✓':'○'}</span><span><b>${ZNAME[a]} → ${bs.map(b=>ZNAME[b]).join(', ')}</b><br><span class="m" style="margin:0">${t}</span></span></div>`}).join('')}</div></div>
+  <div><h2>Tochterfirma gründen</h2><div class="card">${free.length?`<p class="m">Die Gründung bezahlt die Firma, in der du gerade bist: <b>${esc(src.firm)}</b> (Stufe ${st}). Das Startkapital wandert in die neue Firma, dazu kommen Gründungskosten: ${Math.round(fee*100)} % ${fee>=.25?'(ab Stufe 3 sinkt der Satz auf 12 %, auf der höchsten Stufe auf 5 %)':fee>=.12?'(auf der höchsten Stufe nur 5 %)':''}.</p>
+      ${st<2?`<p class="neg" style="font-weight:700">${esc(src.firm)} braucht erst Stufe 2, um eine Tochter zu gründen.</p>`:''}
+      <div style="display:grid;gap:8px">${free.map(z=>{const cap=kzCap(z),c=cap+Math.round(cap*fee/1000)*1000;return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px"><span><b>${ZNAME[z]}</b><br><span class="m" style="margin:0;font-size:13px">Startkapital ${eur.format(cap)} · gesamt ${eur.format(c)}</span></span><button data-kzpick="${z}" ${st<2||src.money<c?'disabled':''} class="${kzPick===z?'go':''}">${kzPick===z?'Ausgewählt':'Auswählen'}</button></div>`}).join('')}</div>
+      ${kzPick&&free.includes(kzPick)?`<div class="btnrow" style="margin-top:12px"><label>Name <input id="kzn" value="${esc((R||S).firm.split(' ')[0])} ${ZNAME[kzPick].split(' ')[0].split('/')[0]}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;width:200px"></label><label>Sitz <select id="kzc">${CGRP.map(([gn,ks])=>`<optgroup label="${gn}">${ks.map(k=>`<option value="${k}" ${k===src.city?'selected':''}>${CITY[k].n}</option>`).join('')}</optgroup>`).join('')}</select></label><button class="go" data-kzgo="1">Gründen</button></div>`:''}`:'<p class="m">Du hast in allen sieben Zweigen eine Firma.</p>'}</div></div></div>`}
+let kzPick=null;
+function kzClick(b){
+  if(b.dataset.kzsw!==undefined){kzSwitch(+b.dataset.kzsw);return true}
+  if(b.dataset.kzpick){kzPick=b.dataset.kzpick;lastSig='';render();return true}
+  if(b.dataset.kzgo){const name=($('#kzn').value||'').trim().slice(0,40)||'Tochter',ck=$('#kzc').value;const err=kzFound(kzPick,ck,name);if(err)note(err);else kzPick=null;lastSig='';render();hud();save(true);return true}
+  if(b.dataset.kzmove){const err=kzMove(+$('#kzf').value,+$('#kzt').value,Math.floor(+$('#kza').value||0));if(err)note(err);lastSig='';render();hud();save(true);return true}
+  return false}
+
+function hud(){if(!document.querySelector('#navmain [data-t=kzn]')&&kzStage(S)>=2)buildNav();$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':isP()?PSTAGE[(S.stage||1)-1].n:isI()?ISTAGE[(S.stage||1)-1].n:isF()?FSTAGE[(S.stage||1)-1].n:isB()?BSTAGE[(S.stage||1)-1].n:HSTAGE[(S.stage||1)-1].n}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
 for(const b of document.querySelectorAll('.spd button'))b.addEventListener('click',()=>{if(S.over)return;speed=+b.dataset.s;syncSpeed()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();speed=speed?0:1;syncSpeed()}});
@@ -3168,25 +3262,13 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!player){$('#setuperr').textContent='Bitte einen Spielernamen eingeben.';$('#fPlayer').focus();return}
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
-  S=fresh({player,firm,city,zweig});$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
+  S=R=fresh({player,firm,city,zweig});R.subs=[];R.kid=1;$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
   $('#vehicles').replaceChildren();speed=1;syncSpeed();setView(homeView());buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;
 function frame(now){
   const dt=Math.min(.25,(now-last)/1000);last=now;
-  if(speed&&!S.over){
-    const before=S.day;S.day+=dt*speed/30;
-    for(let d=Math.floor(before)+1;d<=Math.floor(S.day);d++){
-      dayTick();
-      if(calOf(d).day===1)monthEnd(d);
-    }
-    const add=S.day-before;
-    for(const o of S.orders)o.el+=add;
-    const arr=S.orders.filter(o=>o.el>=o.days);
-    if(arr.length){for(const o of arr){if(isH()){hArrive(o);continue}const g=o.g;S.avg[g]=(S.avg[g]*S.stock[g]+o.unit*o.q)/(S.stock[g]+o.q);S.stock[g]+=o.q;
-      news(`Angekommen: ${nf.format(o.q)} × ${(G[g]||RM[g]).n} aus ${REG[o.reg][0]} sind in `+CITY[S.city].n+` eingetroffen.`)}
-      S.orders=S.orders.filter(o=>o.el<o.days);drawRoutes()}
-  }
+  if(speed&&!S.over)kzAdvance(S.day+dt*speed/30);
   for(let i=0;i<4;i++)vb[i]+=(vbT[i]-vb[i])*Math.min(1,dt*6);
   svg.setAttribute('viewBox',vb.map(n=>n.toFixed(2)).join(' '));
   drawVehicles();drawTravel();
@@ -3207,7 +3289,7 @@ async function api(p,o={}){
 function load(){try{const j=localStorage.getItem('trueworld-v1');if(j)return JSON.parse(j)}catch(e){}return null}
 function save(now,force){
   if(!S)return;
-  if(!ONLINE){try{localStorage.setItem('trueworld-v1',JSON.stringify(S))}catch(e){}return}
+  if(!ONLINE){try{localStorage.setItem('trueworld-v1',JSON.stringify(R||S))}catch(e){}return}
   dirty=true;if(now)flush(force);
 }
 function setSt(t){$('#savest').textContent=t}
@@ -3216,7 +3298,7 @@ async function flush(force,keep){
   if(!dirty&&!force)return;
   saving=true;dirty=false;setSt('Speichert …');
   try{
-    const{s,j}=await api('save',{m:'PUT',k:keep,b:{data:JSON.stringify(S),base:BASE,force:!!force,meta:{firm:S.firm,city:CITY[S.city]?.n,day:Math.floor(S.day),money:Math.round(S.money)}}});
+    const{s,j}=await api('save',{m:'PUT',k:keep,b:{data:JSON.stringify(R||S),base:BASE,force:!!force,meta:metaNow()}});
     if(s===200){BASE=j.updated;setSt('Gespeichert '+new Date().toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}))}
     else if(s===409){blocked=true;dirty=true;setSt('Nicht gespeichert');showConflict(j)}
     else if(s===401){blocked=true;dirty=true;setSt('Nicht angemeldet');showLogin('Deine Anmeldung ist abgelaufen. Melde dich neu an, danach wird dein Spiel gespeichert.')}
@@ -3287,8 +3369,8 @@ async function loadServerGame(){
     if(s===401)return showLogin();
     if(s===403&&j.mustChange)return showPw(true);
     if(s!==200)throw 0;
-    if(j.data){S=migrate(JSON.parse(j.data));BASE=j.updated;setSt('Spielstand geladen');beginGame(!!S.over)}
-    else{S=fresh();BASE=null;setSt('');beginGame(true)}
+    if(j.data){S=kzSet(migrate(JSON.parse(j.data)));BASE=j.updated;setSt('Spielstand geladen');beginGame(!!S.over)}
+    else{S=R=fresh();BASE=null;setSt('');beginGame(true)}
   }catch(e){showDlg(`<h2>Keine Verbindung</h2><p class="sub">Der Spielserver ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.</p><div class="act"><button class="go" id="rl">Neu laden</button></div>`);$('#rl').addEventListener('click',()=>location.reload())}
 }
 function showConflict(j){
@@ -3296,7 +3378,7 @@ function showConflict(j){
   const when=j.updated?new Date(j.updated).toLocaleString('de-AT',{dateStyle:'short',timeStyle:'short'}):'';
   showDlg(`<h2>Auf einem anderen Gerät weitergespielt</h2><p class="sub">Dein Spielstand wurde inzwischen auf einem anderen Gerät gespeichert${when?' (am '+esc(when)+')':''}${j.day!=null?', dort ist Spieltag '+esc(dstr(j.day)):''}. Welchen Stand möchtest du behalten?</p>
   <div class="act"><button id="cserver">Stand vom anderen Gerät laden</button><button class="go" id="cmine">Diesen Stand behalten</button></div>`);
-  $('#cserver').addEventListener('click',async()=>{const{s,j:r}=await api('save');if(s===200&&r.data){S=migrate(JSON.parse(r.data));BASE=r.updated;blocked=false;dirty=false;hideDlg();beginGame(false);setSt('Spielstand geladen')}});
+  $('#cserver').addEventListener('click',async()=>{const{s,j:r}=await api('save');if(s===200&&r.data){S=kzSet(migrate(JSON.parse(r.data)));BASE=r.updated;blocked=false;dirty=false;hideDlg();beginGame(false);setSt('Spielstand geladen')}});
   $('#cmine').addEventListener('click',()=>{blocked=false;hideDlg();flush(true)});
 }
 async function showAdmin(msg){
@@ -3341,17 +3423,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* Spielstände: Autosave (laufendes Spiel) + bis zu 5 eigene */
 const MAXSL=5;
-const metaNow=()=>({firm:S.firm,city:CITY[S.city]?.n,day:Math.floor(S.day),money:Math.round(S.money)});
+const metaNow=()=>({firm:(R||S).firm,city:CITY[(R||S).city]?.n,day:Math.floor(S.day),money:Math.round(kzFirms().reduce((a,f)=>a+f.money,0))});
 const LS={get(){try{return JSON.parse(localStorage.getItem('trueworld-slots')||'[]')}catch(e){return[]}},set(a){try{localStorage.setItem('trueworld-slots',JSON.stringify(a))}catch(e){}}};
 const SL={
   async list(){if(ONLINE){const{s,j}=await api('slots');if(s!==200)throw j.error||'Die Spielstände sind gerade nicht erreichbar.';return j}
     return{slots:LS.get().map(({data,...r})=>r).sort((a,b)=>b.updated-a.updated),auto:S?{...metaNow(),updated:Date.now()}:null,max:MAXSL}},
-  async create(name){const data=JSON.stringify(S),meta=metaNow();name=String(name).replace(/\s+/g,' ').trim().slice(0,40);
+  async create(name){const data=JSON.stringify(R||S),meta=metaNow();name=String(name).replace(/\s+/g,' ').trim().slice(0,40);
     if(ONLINE){const{s,j}=await api('slots',{m:'POST',b:{name,data,meta}});if(s!==200)throw j.error||'Speichern fehlgeschlagen.';return}
     if(!name)throw'Bitte einen Namen für den Spielstand angeben.';const a=LS.get();if(a.some(x=>x.name===name))throw`Es gibt schon einen Spielstand „${name}“.`;
     if(a.length>=MAXSL)throw`Höchstens ${MAXSL} eigene Spielstände – bitte zuerst einen überschreiben oder löschen.`;
     a.push({id:Date.now(),name,data,updated:Date.now(),...meta});LS.set(a)},
-  async put(id){const data=JSON.stringify(S),meta=metaNow();
+  async put(id){const data=JSON.stringify(R||S),meta=metaNow();
     if(ONLINE){const{s,j}=await api('slots/'+id,{m:'PUT',b:{data,meta}});if(s!==200)throw j.error||'Speichern fehlgeschlagen.';return}
     LS.set(LS.get().map(x=>x.id==id?{...x,data,updated:Date.now(),...meta}:x))},
   async get(id){if(ONLINE){const{s,j}=await api('slots/'+id);if(s!==200)throw j.error||'Laden fehlgeschlagen.';return j.data}
@@ -3384,14 +3466,14 @@ async function showSlots(msg){
     try{
       if(a==='put'){await SL.put(id);showSlots('Spielstand überschrieben.')}
       if(a==='del'){await SL.del(id);showSlots('Spielstand gelöscht.')}
-      if(a==='load'){const d=await SL.get(id);S=migrate(JSON.parse(d));hideDlg();beginGame(!!S.over);save(true,true);note('Spielstand geladen. Er läuft jetzt als Autosave weiter.')}
+      if(a==='load'){const d=await SL.get(id);S=kzSet(migrate(JSON.parse(d)));hideDlg();beginGame(!!S.over);save(true,true);note('Spielstand geladen. Er läuft jetzt als Autosave weiter.')}
     }catch(x){$('#serr').textContent=String(x)}}));
 }
 function startOffline(data){
   ONLINE=false;acct();
   S=(data&&data.day!==undefined)?data:load();
   const needSetup=!S||S.over;
-  if(needSetup)S=fresh();else migrate(S);
+  if(needSetup)S=R=fresh();else S=kzSet(migrate(S));
   beginGame(needSetup);
 }
 async function boot(){
