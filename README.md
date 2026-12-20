@@ -35,6 +35,9 @@ IT-Servicecenter (Dienstleistungen): Niederlassungen nur für Wartungsverträge,
 Basis- und Premium-Verträge, Support-Techniker, Kennzahlen, Vertragsverlängerung und Konzern-IT (−3 % Fixkosten).
 Handel: Geschäftsführung pro Laden (Junior/Erfahren/Top) für Einkauf, Preise, Abverkauf und Umlagern, Preisstrategie,
 Lager-Automatik für jeden Laden, zentraler Einkauf ab 3 Läden und Filialvergleich.
+Konzern-Verbund: Zentrallager (Handel + Logistik, Kühlhaus), echte Lieferketten Industrie → Produktion → Handel,
+Transporte und Lager als Umsatz der eigenen Logistik, Cash-Pooling und Factoring der Konzernbank, Personalvermittlung,
+Verrechnungspreise, Wertschöpfungskette und Konzernziele mit Prämien.
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
