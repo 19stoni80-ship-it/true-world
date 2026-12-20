@@ -1339,6 +1339,7 @@ $('#pane').addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.data
 function dAskNext(){
   if(!(isD()||isL()||isP()||isI()||isF()||isB()||isH())||!S.ask||!S.ask.length||S.over)return;
   if($('#dlg').style.display==='grid'||$('#setup').style.display==='grid')return;
+  {const seen=new Set();S.ask=S.ask.filter(x=>{if(x.t!=='incident')return true;if(seen.has(x.cid))return false;seen.add(x.cid);return true})}if(!S.ask.length)return;
   const a=S.ask[0],d=Math.floor(S.day);
   const done=()=>{S.ask.shift();hideDlg();speed=dPrev;syncSpeed();lastSig='';render();drawRoutes();drawMarks();hud();save(true)};
   const btns=list=>`<div class="act" style="flex-direction:column;align-items:stretch">${list.map(([id,l,sub,go])=>`<button ${go?'class="go"':''} data-ev="${id}" style="text-align:left;padding:10px 14px;min-height:52px"><b>${l}</b>${sub?`<br><small style="font-weight:400;${go?'color:#fff':''}">${sub}</small>`:''}</button>`).join('')}</div>`;
@@ -1497,7 +1498,7 @@ function dWorld(s,d){
 }
 function dReq(s,L){const r=L.req,st=s.clients.filter(c=>c.stamm).length,ums=(s.totalUms||0)+s.mon.ums;
   return[['Ruf',Math.round(s.ruf),r.ruf,''],['Stammkunden',st,r.stamm,''],['Umsatz gesamt',ums,r.ums,'€'],...(r.team?[['Teamgröße',s.team.length,r.team,'']]:[]),...(r.branch?[['Niederlassungen',(s.branches||[]).length,r.branch,'']]:[])].map(([n,v,z,u])=>({n,v,z,u,ok:v>=z}))}
-function dGrow(s,d){
+function dLevelUp(s){
   if(!s.level)s.level=1;if(!s.contracts)s.contracts=[];
   const nx=LEVELS[s.level];
   if(nx&&dReq(s,nx).every(x=>x.ok)){s.level++;
@@ -1505,6 +1506,9 @@ function dGrow(s,d){
     if(s.level>=4){const hq=CITY[s.city].c,g=CL_CITIES.filter(x=>CL_INTL.includes(x[0])&&hav(hq,x[1])>2500);for(let i=0;i<5;i++){const k=pick(g),[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:k[0],reg:k[2],c:[k[1][0]+(Math.random()-.5)*.6,k[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}}
     if(s.level>=5){const hq=CITY[s.city].c,g=CL_CITIES.filter(x=>CL_INTL.includes(x[0])&&hav(hq,x[1])>2500);for(let i=0;i<6;i++){const k=pick(g),[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' Global '+suf,ind,city:k[0],reg:k[2],c:[k[1][0]+(Math.random()-.5)*.6,k[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}}
     s.ask.push({t:'level',l:s.level});news(`Neue Unternehmensstufe: ${s.firm} ist jetzt ${LEVELS[s.level-1].n}!`)}
+}
+function dGrow(s,d){
+  dLevelUp(s);
   if(s.level>=3&&s.contracts.length<6&&s.offers.length<8&&Math.random()<.03){const cl=pick(s.clients.filter(c=>!s.contracts.some(k=>k.cl===c.id)));
     if(cl){s.offers.push({id:s.nextId++,cl:cl.id,art:'it',kind:'wartung',fee:pick([1800,2400,3000,3600]),share:.25,hours:0,honorar:0,frist:0,exp:d+6,reise:0});news(`${cl.n} fragt nach einem IT-Wartungsvertrag mit fester Monatspauschale.`)}}
   for(const c of [...s.contracts]){if(!s.team.some(e=>e.id===c.emp)){const alt=s.team.find(e=>dKn(e,'it'));const cl=dCl(c.cl);
@@ -3690,7 +3694,7 @@ function kzClick(b){
   if(b.dataset.kzmove){const err=kzMove(+$('#kzf').value,+$('#kzt').value,Math.floor(+$('#kza').value||0));if(err)note(err);lastSig='';render();hud();save(true);return true}
   return false}
 
-function stageNow(){if(BG||!S||S.over||!S.ask)return;try{const lv=()=>isD()?lvl(S):S.stage,b=lv();if(isD())dGrow(S,Math.floor(S.day));else if(isF())fStage(S);else if(isB())bStage(S);else if(isH())hStage(S);else if(isP()){const N=PSTAGE[S.stage];if(N&&pReq(S,N).every(x=>x.ok)){S.stage++;S.ask.push({t:'pstage',l:S.stage});news(`Neue Unternehmensstufe: ${S.firm} ist jetzt ${PSTAGE[S.stage-1].n}!`)}}else if(isI()){const N=ISTAGE[S.stage];if(N&&iReq(S,N).every(x=>x.ok)){S.stage++;S.ask.push({t:'istage',l:S.stage});news(`Neue Unternehmensstufe: ${S.firm} ist jetzt ${ISTAGE[S.stage-1].n}!`)}}
+function stageNow(){if(BG||!S||S.over||!S.ask)return;try{const lv=()=>isD()?lvl(S):S.stage,b=lv();if(isD())dLevelUp(S);else if(isF())fStage(S);else if(isB())bStage(S);else if(isH())hStage(S);else if(isP()){const N=PSTAGE[S.stage];if(N&&pReq(S,N).every(x=>x.ok)){S.stage++;S.ask.push({t:'pstage',l:S.stage});news(`Neue Unternehmensstufe: ${S.firm} ist jetzt ${PSTAGE[S.stage-1].n}!`)}}else if(isI()){const N=ISTAGE[S.stage];if(N&&iReq(S,N).every(x=>x.ok)){S.stage++;S.ask.push({t:'istage',l:S.stage});news(`Neue Unternehmensstufe: ${S.firm} ist jetzt ${ISTAGE[S.stage-1].n}!`)}}
   if(lv()!==b){lastSig='';setTimeout(()=>{render();dAskNext()},0)}}catch(e){console.error(e)}}
 function hud(){stageNow();if(!document.querySelector('#navmain [data-t=kzn]')&&kzStage(S)>=2)buildNav();$('#date').textContent=dstr(S.day);$('#firmname').textContent=S.firm;$('#firmline').textContent=`${S.player} · ${CITY[S.city].n} · ${isD()?LEVELS[lvl(S)-1].n:isL()?'Logistik':isP()?PSTAGE[(S.stage||1)-1].n:isI()?ISTAGE[(S.stage||1)-1].n:isF()?FSTAGE[(S.stage||1)-1].n:isB()?BSTAGE[(S.stage||1)-1].n:HSTAGE[(S.stage||1)-1].n}`;$('#avatar').textContent=(S.player||'?').trim().charAt(0).toUpperCase();const mm=$('#money');mm.textContent=eur.format(S.money);mm.classList.toggle('neg',S.money<0)}
 function syncSpeed(){for(const b of document.querySelectorAll('.spd button'))b.setAttribute('aria-pressed',+b.dataset.s===speed)}
