@@ -917,7 +917,7 @@ function dBrAuto(s){const d=Math.floor(s.day);
       const team=[];let per=0;for(const e of fr){team.push(e.id);per+=HPD*(1-shareOf(e))*dP(e,o.art);if(Math.ceil(o.hours/per)<=o.frist-2)break}
       if(Math.ceil(o.hours/per)>o.frist-2)continue;
       s.offers=s.offers.filter(x=>x!==o);s.money-=o.reise;s.mon.cogs+=o.reise;
-      const hon=Math.round(o.honorar*(tr?1.1:1));s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:o.hours,q:'s',done:0,honorar:hon,due:d+o.frist,team,start:s.day,onsite:o.reise>0});
+      const hon=Math.round(o.honorar*(tr?1.1:1)),pre=vkPay(s,cl.n,hon);s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:o.hours,q:'s',done:0,honorar:hon,due:d+o.frist,team,start:s.day,onsite:o.reise>0,pre});
       news(`Niederlassung ${CITY[br.city].n}: ${L.name.split(' ')[0]} hat einen Auftrag angenommen (${ART[o.art].n} für ${cl.n}, ${o.hours} Stunden${tr?`, 10 % besser verhandelt: ${eur.format(hon)}`:''}).`)}}}
 const nearOff=(s,c)=>offices(s).reduce((b,o)=>hav(o,c)<hav(b,c)?o:b);
 const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+c.share,0);
@@ -1275,15 +1275,16 @@ function fPoTry(pid){const s=S,p=s.proj.find(x=>x.id===pid);if(!p||!p.rival||!p.
 
 // ===== Automatik =====
 const AMR={
- dienst:[{k:'acc',n:'Anfragen automatisch annehmen',d:'Nimmt normale Aufträge an, wenn freie Leute aus dem passenden Fachgebiet sie sicher vor der Frist schaffen (Standardqualität). Personalsuche, Wartung und Pitches bleiben bei dir.',p:[['h','bis höchstens',[40,80,120,200],'Stunden'],['art','Fachgebiet',['alle','marketing','it','beratung'],'']],def:{h:80}}],
+ dienst:[{k:'acc',n:'Anfragen automatisch annehmen',d:'Nimmt Aufträge an, wenn freie Leute aus dem passenden Fachgebiet sie sicher vor der Frist schaffen (Standardqualität). Leute vom Standort, der dem Kunden am nächsten ist, kommen zuerst dran. Wartung und Pitches bleiben bei dir.',p:[['h','Projekte bis höchstens',[40,80,120,200],'Stunden'],['art','Fachgebiet',['alle','marketing','it','beratung','personal'],''],['pers','Personalsuche',['ja','nein'],'']],def:{h:80,pers:'ja'}}],
  logistik:[{k:'acc',n:'Frachten automatisch annehmen',d:'Teilt passende Frachten dem besten Fahrzeug zu, wenn sie pünktlich ankommen und dadurch keine andere Fracht zu spät wird.',p:[['min','Mindestgewinn',[0,200,500,1000,2000],'€']],def:{min:500}}],
  produktion:[{k:'acc',n:'Händler-Anfragen automatisch annehmen',d:'Nur Aufträge, die du laut Planung bis zum Termin liefern kannst.',p:[]},{k:'rm',n:'Rohstoffe automatisch nachbestellen',d:'Bestellt beim günstigsten Lieferanten nach, bevor eine Fertigungsstraße stehen bleibt.',p:[['days','Vorrat für',[15,30,45,60],'Tage']],def:{days:30}}],
  industrie:[{k:'acc',n:'Lieferverträge automatisch annehmen',d:'Wenn der Preis passt und deine Förderung für alle Verträge reicht.',p:[['pr','Preis mindestens',[-5,0,5],'% zum Weltmarkt']],def:{pr:0}}],
  forschung:[{k:'acc',n:'Lizenzanfragen automatisch annehmen',d:'Nimmt Anfragen an, solange das Patent freie Lizenzplätze hat.',p:[]}],
  bank:[{k:'acc',n:'Kreditanträge automatisch bearbeiten',d:'Prüft jeden Antrag (2.000 €), vergibt ihn zum vorgeschlagenen Zins bei ausreichender Bonität und lehnt den Rest ab.',p:[['r','Bonität mindestens',['A','B','C'],'']],def:{r:'B'}}],
  handel:[{k:'fill',n:'Lager automatisch auffüllen',d:'Bestellt für den Hauptladen beim günstigsten Lieferanten nach, wenn der Vorrat knapp wird.',p:[['days','Vorrat für',[15,30,45,60],'Tage']],def:{days:30}}]};
-const AMV={alle:'alle Fachgebiete',marketing:'Marketing',it:'IT-Service',beratung:'Beratung'};
-function amGet(s,k){s.am=s.am||{};const def=(AMR[s.zweig]||[]).find(r=>r.k===k);if(!s.am[k]){const c={on:false,cnt:0,mc:0};for(const[pk,,vals]of def?def.p:[])c[pk]=def.def&&def.def[pk]!==undefined?def.def[pk]:vals[0];s.am[k]=c}return s.am[k]}
+const AMV={alle:'alle Fachgebiete',marketing:'Marketing',it:'IT-Service',beratung:'Beratung',personal:'Personalvermittlung',ja:'auch annehmen',nein:'nicht annehmen'};
+function amGet(s,k){s.am=s.am||{};const def=(AMR[s.zweig]||[]).find(r=>r.k===k);if(!s.am[k]){const c={on:false,cnt:0,mc:0};for(const[pk,,vals]of def?def.p:[])c[pk]=def.def&&def.def[pk]!==undefined?def.def[pk]:vals[0];s.am[k]=c}
+  else if(def)for(const[pk,,vals]of def.p)if(s.am[k][pk]===undefined)s.am[k][pk]=def.def&&def.def[pk]!==undefined?def.def[pk]:vals[0];return s.am[k]}
 function amRender(p){const s=S,rs=AMR[s.zweig]||[];
   p.innerHTML=`<p class="m" style="max-width:780px">Die Automatik erledigt wiederkehrende Aufgaben jeden Tag von selbst. Jede Aktion steht in den Nachrichten, und du kannst sie jederzeit wieder ausschalten.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;max-width:1100px">${rs.map(r=>{const c=amGet(s,r.k);
     return`<div class="card${c.on?' hl':''}"><div class="gh" style="align-items:center"><b>${r.n}</b><button data-amt="${r.k}" aria-pressed="${c.on}" style="min-height:34px;padding:0 16px;border-radius:17px;font-weight:700;${c.on?'background:var(--good,#2a9d5c);color:#fff;border-color:transparent':''}">${c.on?'● Ein':'○ Aus'}</button></div><p class="m" style="margin:6px 0">${r.d}</p>
@@ -1291,13 +1292,19 @@ function amRender(p){const s=S,rs=AMR[s.zweig]||[];
     <p class="m" style="font-size:12px;margin:8px 0 0">Diesen Monat: ${c.mc||0} ${c.mc===1?'Aktion':'Aktionen'} · insgesamt ${c.cnt||0}</p></div>`}).join('')}</div>`}
 const AMF={
  'dienst:acc':(s,c)=>{let n=0;const d=Math.floor(s.day),used=new Set();
-   for(const o of [...s.offers]){if(o.kind||o.id===dAcc||o.id===dNeg||o.hours>c.h||(c.art!=='alle'&&o.art!==c.art))continue;const cl=dCl(o.cl);if(!cl||s.money<o.reise)continue;
-     const free=s.team.filter(e=>!used.has(e.id)&&dKn(e,o.art)&&!dLoad(e)&&!awayOf(e,d)&&!(e.trainUntil>d)).sort((a,b)=>dP(b,o.art)-dP(a,o.art)),team=[],eff=Math.round(o.hours*DQ.s.f);
-     let pw=0;for(const e of free){team.push(e);pw+=HPD*dP(e,o.art);if(eff/pw<=o.frist*.8||team.length>=3)break}
+   const locOf=cl=>{const no=nearOff(s,cl.c),br=(s.branches||[]).find(b=>{const bc=CITY[b.city].c;return bc[0]===no[0]&&bc[1]===no[1]});return br?br.id:0};
+   for(const o of [...s.offers]){const pers=o.kind==='personal';if((o.kind&&!pers)||(pers&&c.pers==='nein')||o.id===dAcc||o.id===dNeg)continue;
+     if(!pers&&(o.hours>c.h||(c.art!=='alle'&&o.art!==c.art)))continue;if(pers&&c.art!=='alle'&&c.art!=='personal')continue;
+     const cl=dCl(o.cl);if(!cl||s.money<(o.reise||0))continue;const art=pers?'personal':o.art,loc=locOf(cl);
+     const free=s.team.filter(e=>!used.has(e.id)&&dKn(e,art)&&!dLoad(e)&&!awayOf(e,d)&&!(e.trainUntil>d)).sort((a,b)=>((b.loc||0)===loc)-((a.loc||0)===loc)||dP(b,art)-dP(a,art));
+     if(pers){const team=free.slice(0,Math.min(2,o.pos));if(!team.length)continue;team.forEach(e=>used.add(e.id));s.offers=s.offers.filter(x=>x!==o);const pre=vkPay(s,cl.n,o.pos*o.fee);
+       s.projects.push({id:o.id,cl:o.cl,art:'personal',kind:'personal',pos:o.pos,filled:0,fee:o.fee,hours:0,done:0,honorar:o.honorar,due:d+o.frist,team:team.map(e=>e.id),pre});
+       news(`Automatik: Personalsuche für ${cl.n} angenommen (${o.pos} ${o.pos===1?'Stelle':'Stellen'}, ${team.map(e=>e.name.split(' ')[0]).join(', ')}${(s.branches||[]).length?', '+dLocN(s,team[0].loc||0):''}).`);n++;continue}
+     const team=[],eff=Math.round(o.hours*DQ.s.f);let pw=0;for(const e of free){team.push(e);pw+=HPD*dP(e,art);if(eff/pw<=o.frist*.8||team.length>=3)break}
      if(!team.length||eff/pw>o.frist*.8)continue;team.forEach(e=>used.add(e.id));
      s.offers=s.offers.filter(x=>x!==o);s.money-=o.reise;s.mon.cogs+=o.reise;const pre=vkPay(s,cl.n,o.honorar);
      s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff,q:'s',done:0,honorar:o.honorar,due:d+o.frist,team:team.map(e=>e.id),start:s.day,onsite:o.reise>0,pre});
-     news(`Automatik: ${ART[o.art].n}-Auftrag von ${cl.n} angenommen (${o.hours} Std., ${team.map(e=>e.name.split(' ')[0]).join(', ')}).`);n++}return n},
+     news(`Automatik: ${ART[o.art].n}-Auftrag von ${cl.n} angenommen (${o.hours} Std., ${team.map(e=>e.name.split(' ')[0]).join(', ')}${(s.branches||[]).length?', '+dLocN(s,team[0].loc||0):''}).`);n++}return n},
  'logistik:acc':(s,c)=>{let n=0;for(const o of [...s.offers]){const b=lBest(o);if(!b||!b.ok||b.newLate||b.profit<c.min)continue;if(lAssign(b.t,o)){s.offers=s.offers.filter(x=>x!==o);news(`Automatik: Fracht ${o.from} → ${o.see?o.see.dest:o.to} an ${lName(b.t)} vergeben (+${eur.format(b.profit)}).`);n++}}return n},
  'produktion:acc':(s,c)=>{let n=0;for(const o of [...s.pOff]){if(pCan(s,o).have<o.q*1.15)continue;const cl=pCl(o.cl);s.pOff=s.pOff.filter(x=>x!==o);o.pre=vkPay(s,cl.n,Math.round(o.q*o.price));s.commits.push(o);news(`Automatik: Auftrag von ${cl.n} angenommen (${nf.format(o.q)} ${PR[o.p].u} ${PR[o.p].n} bis ${dstr(o.due)}).`);n++}return n},
  'produktion:rm':(s,c)=>{let n=0;const need={};for(const l of s.lines){if(l.stop>s.day)continue;const P_=PR[l.p],q=P_.cap*SHIFT[l.sh]*l.eff/100;for(const[g,a]of Object.entries(P_.r))need[g]=(need[g]||0)+a*q}
