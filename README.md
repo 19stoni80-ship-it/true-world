@@ -28,6 +28,9 @@ Finanzen/Bank: Bank mit Filialen weltweit (Kreditanträge mit Bonitätsprüfung,
 Leitzins und Zinswende, Kreditausfälle, Eigenkapitalquote, Anleihen, Aktienfonds, Beteiligungen, Finanzkrisen).
 Zahlungsmoral in allen Zweigen: Kunden, die eine Rechnung nicht bezahlen, müssen beim nächsten Auftrag die offene Rechnung
 sofort begleichen und die nächsten 5 Aufträge im Voraus bezahlen (Bank: Ausfall wird einbehalten, Zinsen im Voraus).
+Für alle Zweige: Monatsbericht am Monatsende, Nachrichten mit Sprung zu Kunde/Mitarbeiter/Reiter, Kundenakten
+(Umsatz, Zahlungsmoral, Zufriedenheit, Verlauf, Empfehlungen, Sperren) und eine Automatik für wiederkehrende Aufgaben.
+Konzern-Übersicht mit Warnungen und Synergien in Euro. Abwerben von Mitarbeitern der Konkurrenz (Dienstleistungen, F&E).
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
