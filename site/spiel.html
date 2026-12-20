@@ -513,7 +513,7 @@ function mkOrder(s,g,reg,q,to=0){
   return{id:s.nextId++,g,reg,q,unit:qt.unit,cost:qt.unit*q,days:qt.days,el:0,legs:qt.legs,to,sav};
 }
 const personal=s=>Math.round(7000*CITY[s.city].lohn*(s.itDone?.9:1));
-const fixCost=s=>(s.kzBer>s.day?.95:1)*fixCost0(s),fixCost0=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.zweig==='industrie'?iFix(s):s.zweig==='forschung'?fFix(s):s.zweig==='bank'?bFix(s):hFix(s);
+const fixCost=s=>(s.kzBer>s.day?.95:1)*(kzIT(s)?.97:1)*fixCost0(s),fixCost0=s=>s.zweig==='dienst'?dFix(s):s.zweig==='logistik'?lFix(s):s.zweig==='produktion'?pFix(s):s.zweig==='industrie'?iFix(s):s.zweig==='forschung'?fFix(s):s.zweig==='bank'?bFix(s):hFix(s);
 const demand=(s,g)=>hDemand(s,g,0);
 
 let S,speed=1,view='europa',tab='laden',selGood='kleidung',hlSup=null,selReg=null,pdown=false,lastSig='';const QTY={};
@@ -857,6 +857,7 @@ function monthEnd(d){
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   if(S.noRep)showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
+  if(isD())svcMonth(S);
   mrepMake(S,m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g},d);cuMonth(S);amMonth(S);
   if(isD()||isP()||isI()||isF()||isB()||isH())S.totalUms=(S.totalUms||0)+S.mon.ums;
   S.mon={ums:0,cogs:0,buy:0,sold:Object.fromEntries(GK.map(k=>[k,0])),work:0,cap:0,km:0,kmL:0};
@@ -911,7 +912,7 @@ const dLocFree=(s,loc)=>dLocCap(s,loc)-s.team.filter(e=>(e.loc||0)===loc).length
 const dBrCost=(s,k)=>30000+3*CITY[k].miete;
 const offices=s=>[CITY[s.city].c].concat((s.branches||[]).map(b=>CITY[b.city].c));
 function dBrAuto(s){const d=Math.floor(s.day);
-  for(const br of s.branches){const L=s.team.find(e=>e.id===br.lead);if(!L||awayOf(L,d))continue;
+  for(const br of s.branches){if(br.svc)continue;const L=s.team.find(e=>e.id===br.lead);if(!L||awayOf(L,d))continue;
     const tr=!!L.ldc;for(const o of [...s.offers]){if(o.kind||o.rush||o.won||o.kzr||o.hours>(tr?240:120))continue;const cl=dCl(o.cl);if(!cl)continue;const no=nearOff(s,cl.c),bc=CITY[br.city].c;if(no[0]!==bc[0]||no[1]!==bc[1])continue;
       const fr=s.team.filter(e=>(e.loc||0)===br.id&&!awayOf(e,d)&&dKn(e,o.art)&&dLoad(e)<=(tr?1:0)).sort((a,b)=>b.skill-a.skill);if(!fr.length)continue;
       const team=[];let per=0;for(const e of fr){team.push(e.id);per+=HPD*(1-shareOf(e))*dP(e,o.art);if(Math.ceil(o.hours/per)<=o.frist-2)break}
@@ -920,7 +921,7 @@ function dBrAuto(s){const d=Math.floor(s.day);
       const hon=Math.round(o.honorar*(tr?1.1:1)),pre=vkPay(s,cl.n,hon);s.projects.push({id:o.id,cl:o.cl,art:o.art,hours:o.hours,eff:o.hours,q:'s',done:0,honorar:hon,due:d+o.frist,team,start:s.day,onsite:o.reise>0,pre});
       news(`Niederlassung ${CITY[br.city].n}: ${L.name.split(' ')[0]} hat einen Auftrag angenommen (${ART[o.art].n} für ${cl.n}, ${o.hours} Stunden${tr?`, 10 % besser verhandelt: ${eur.format(hon)}`:''}).`)}}}
 const nearOff=(s,c)=>offices(s).reduce((b,o)=>hav(o,c)<hav(b,c)?o:b);
-const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+c.share,0);
+const shareOf=e=>(S.contracts||[]).filter(c=>c.emp===e.id).reduce((a,c)=>a+cShare(S,c),0);
 const SKF={1:.82,2:1,3:1.3},SKN={1:'Junior',2:'Fachkraft',3:'Senior'},PROD={1:.8,2:1,3:1.25};
 const HPD=160/30;
 const LCW=[
@@ -951,7 +952,7 @@ const isD=()=>S&&S.zweig==='dienst';
 const dSal=(s,skill)=>Math.round(4500*SKF[skill]*CITY[s.city].lohn/50)*50;
 function dEmp(s,art,skill){return{id:s.nextId++,name:pick(FN)+' '+pick(LN),art,skill,sal:dSal(s,skill),xp:0,mood:70}}
 function dNewApp(s){const ruf=s.ruf||0,r=Math.random(),sk=r<.42-ruf*.002?1:r<.9-ruf*.002?2:3;const pers=aks(s).includes('personal')&&!s.team.some(x=>x.art==='personal')&&!s.apps.some(x=>x.art==='personal');
-  const e=dEmp(s,pers&&Math.random()<.5?'personal':pick(aks(s)),sk);if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;e.until=Math.floor(s.day)+6+Math.floor(Math.random()*9);s.apps.push(e);return e}
+  const e=dEmp(s,pers&&Math.random()<.5?'personal':pick(aks(s)),sk);if(svcBr(s).length&&Math.random()<.35){e.art='it';e.skill=1;e.lr=[];e.sup=true;e.sal=Math.round(dSal(s,1)*.75/50)*50}if(evOn(s,'fachkraft'))e.sal=Math.round(e.sal*1.1/50)*50;e.until=Math.floor(s.day)+6+Math.floor(Math.random()*9);s.apps.push(e);return e}
 const dAppRate=s=>(4+(s.ruf||0)/8)*(evOn(s,'fachkraft')?.4:1)/30;
 const dAppMax=s=>Math.round(3+(s.ruf||0)/12);
 function dApplicants(s){s.apps=s.apps||[];const n=evOn(s,'fachkraft')?1:3;for(let i=0;i<n;i++)dNewApp(s)}
@@ -1117,6 +1118,47 @@ function vkBox(s){const k=Object.entries(s.vk||{}).filter(([n])=>vkOf(s,n));if(!
   return`<div class="card pa" style="margin-top:14px"><div class="gh"><b>Kunden mit Vorauskasse</b><span class="tag" style="background:var(--bad);color:#fff">${k.length}</span></div><p class="m" style="margin:4px 0 8px">Diese Kunden haben eine Rechnung nicht bezahlt. Beim nächsten Auftrag zahlen sie die offene Rechnung sofort, danach ${VKN} Aufträge im Voraus.</p>
     <div class="kv">${k.map(([n,x])=>`<span>${esc(n)}</span><span>${x.amt?`offen ${eur.format(x.amt)} · `:''}noch ${x.left} × Vorauskasse</span>`).join('')}</div></div>`}
 
+// ===== IT-Servicecenter (Dienstleistungen) =====
+const SVCUP={hot:{n:'Hotline mit Ticketsystem',c:25000,m:500,d:'Störungen werden schneller gelöst, jede gelöste Störung bringt Ruf.'},
+  fern:{n:'Fernwartung',c:60000,m:1500,d:'Halb so viele Störungen. Wer doch selbst ran muss, ist nur einen Tag weg statt zwei.'},
+  h24:{n:'24/7-Bereitschaft',c:120000,m:4000,d:'Ermöglicht Premium-Verträge: doppelte Pauschale, Reaktion am selben Tag, Vertragsstrafe bei Verzögerung.'}};
+const svcBr=s=>(s.branches||[]).filter(b=>b.svc);
+const svcOfLoc=(s,l)=>(s.branches||[]).find(b=>b.id===l&&b.svc);
+const dSvcE=(s,e)=>!!(e&&svcOfLoc(s,e.loc||0));
+const cBr=(s,c)=>{const e=s.team.find(x=>x.id===c.emp);return e?svcOfLoc(s,e.loc||0):null};
+const cShare=(s,c)=>{const e=s.team.find(x=>x.id===c.emp);if(!e)return .25;return svcOfLoc(s,e.loc||0)?(e.sup?1/8:1/6):.25};
+const svcCap=s=>6+10*svcBr(s).length;
+const svcH24=s=>svcBr(s).some(b=>b.up&&b.up.h24);
+const svcUpCost=s=>svcBr(s).reduce((a,b)=>a+Object.keys(SVCUP).filter(k=>b.up&&b.up[k]).reduce((x,k)=>x+SVCUP[k].m,0),0);
+function svcLoad(s,br){const st=s.team.filter(e=>(e.loc||0)===br.id),ids=new Set(st.map(e=>e.id)),cs=(s.contracts||[]).filter(c=>ids.has(c.emp)),used=cs.reduce((a,c)=>a+cShare(s,c),0),cap=st.reduce((a,e)=>a+(e.sup?8:6),0);
+  return{st,cs,used,cap,pct:st.length?used/st.length:(cs.length?9:0),fee:cs.reduce((a,c)=>a+c.fee,0)}}
+function svcTk(br,mi){if(!br.tk||br.tk.m!==mi){const prev=br.tk&&br.tk.m===mi-1?br.tk:null;br.tk={m:mi,n:0,ok:0,pn:prev?prev.n:0,pok:prev?prev.ok:0}}return br.tk}
+function svcIncidents(s,d){const mi=calOf(s.day).mi;for(const c of s.contracts||[]){const br=cBr(s,c),fern=br&&br.up&&br.up.fern;if(Math.random()>.004*(fern?.5:1))continue;const cl=dCl(c.cl);if(!cl)continue;
+  if(br){const L=svcLoad(s,br),tk=svcTk(br,mi);tk.n++;if(L.pct<=1){tk.ok++;c.sat=Math.min(100,(c.sat??70)+3);if(br.up&&br.up.hot)s.ruf=Math.min(100,s.ruf+1);cuLog(s,cl.n,'Störung vom Servicecenter gelöst');
+      news(`Servicecenter ${CITY[br.city].n}: Störung bei ${cl.n} ${br.up&&br.up.hot?'über die Hotline ':''}gelöst.`);continue}}
+  if(!(s.ask||[]).some(a=>a.t==='incident'&&a.cid===c.id))s.ask.push({t:'incident',cid:c.id})}}
+function svcMonth(s){const d=Math.floor(s.day);for(const c of [...(s.contracts||[])]){if(c.sat==null)c.sat=70;if(!c.until)c.until=d+180;if(!c.tier)c.tier='basis';const cl=dCl(c.cl);if(!cl)continue;
+  if(d>=c.until){if(c.sat>=55){c.until=d+365;news(`${cl.n} verlängert den Wartungsvertrag um ein Jahr.`);cuSat(s,cl.n,3,'Wartungsvertrag verlängert')}
+    else{s.contracts=s.contracts.filter(x=>x!==c);news(`${cl.n} verlängert den Wartungsvertrag nicht – die Zufriedenheit war zu gering.`);cuSat(s,cl.n,-5,'Wartungsvertrag ausgelaufen');continue}}
+  if(c.sat>=75&&Math.random()<.12&&s.offers.length<10){const k=s.offers.length;dOffer(s,cl);if(s.offers.length>k){const o=s.offers[s.offers.length-1];news(`${cl.n} ist mit der IT-Wartung sehr zufrieden und fragt nach einem ${o.kind==='personal'?'Personal':ART[o.art].n}-Auftrag.`)}}
+  if(cBr(s,c))c.sat=Math.min(100,c.sat+1)}}
+function svcCard(br){const s=S,L=svcLoad(s,br),tk=svcTk(br,calOf(s.day).mi),q=tk.pn?Math.round(tk.pok/tk.pn*100):tk.n?Math.round(tk.ok/tk.n*100):null;
+  return`<div class="kv" style="margin-top:6px"><span>Wartungsverträge</span><span>${L.cs.length} · ${eur.format(L.fee)} / Monat</span><span>Auslastung</span><span class="${L.pct>1?'neg':L.pct>.85?'':'pos'}">${L.st.length?Math.round(L.pct*100)+' %':'niemand da'} (Platz für ${L.cap} Verträge)</span>
+    <span>Tickets diesen Monat</span><span>${tk.n} (${tk.ok} selbst gelöst)</span><span>Letzter Monat</span><span>${tk.pn} Tickets</span><span>Lösungsquote</span><span>${q==null?'–':q+' %'}</span></div>
+    ${L.pct>1?'<p class="neg" style="font-size:13px;margin:4px 0 0">Überlastet: Störungen landen wieder bei dir. Mehr Leute ins Center versetzen oder Support-Techniker einstellen.</p>':''}
+    <div style="margin-top:8px">${Object.entries(SVCUP).map(([k,u])=>`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:8px 0"><div><b>${u.n}</b><div class="m" style="font-size:13px;margin-top:2px">${u.d} Laufend ${eur.format(u.m)} / Monat.</div></div>${br.up&&br.up[k]?'<span class="pos" style="font-weight:700;white-space:nowrap">✓ aktiv</span>':`<button data-svcup="${br.id}:${k}" style="white-space:nowrap" ${s.money<u.c?'disabled':''}>Einrichten · ${eur.format(u.c)}</button>`}</div>`).join('')}</div>
+    <div class="btnrow"><button data-svcoff="${br.id}">Wieder normale Niederlassung …</button></div>`}
+function svcClick(b){const s=S;
+  if(b.dataset.svcon){const br=s.branches.find(x=>x.id===+b.dataset.svcon);if(!br)return true;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich umwidmen? Keine Projekte mehr hier';b.style.background='var(--acc)';b.style.color='#fff';return true}
+    br.svc=true;br.up=br.up||{};br.lead=null;for(const p of s.projects)p.team=p.team.filter(id=>{const e=s.team.find(x=>x.id===id);return!e||(e.loc||0)!==br.id});
+    news(`${CITY[br.city].n} ist jetzt ein IT-Servicecenter: Die Leute dort betreuen nur noch Wartungsverträge (6 pro Person statt 4), Störungen lösen sie selbst. Platz für 10 weitere Verträge.`);lastSig='';render();save(true);return true}
+  if(b.dataset.svcoff){const br=s.branches.find(x=>x.id===+b.dataset.svcoff);if(!br)return true;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich? Die Ausbaustufen bleiben erhalten';b.style.background='var(--bad)';b.style.color='#fff';return true}
+    br.svc=false;news(`${CITY[br.city].n} ist wieder eine normale Niederlassung.`);lastSig='';render();save(true);return true}
+  if(b.dataset.svcup){const[id,k]=b.dataset.svcup.split(':'),br=s.branches.find(x=>x.id===+id),u=SVCUP[k];if(!br||!u||s.money<u.c)return true;s.money-=u.c;s.mon.cogs+=u.c;br.up=br.up||{};br.up[k]=true;
+    news(`Servicecenter ${CITY[br.city].n}: ${u.n} ist eingerichtet.${k==='h24'?' Ab jetzt kommen auch Premium-Wartungsanfragen.':''}`);lastSig='';render();hud();save(true);return true}
+  return false}
+const kzIT=s=>s.zweig!=='dienst'&&!!R&&(R.subs||[]).length>0&&kzFirms().includes(s)&&kzFirms().some(f=>f.zweig==='dienst'&&!f.over&&(f.branches||[]).some(b=>b.svc));
+
 // ===== Kundenakten (alle Zweige) =====
 function cuGet(s,n){if(!s||!n)return null;const m=s.cu||(s.cu={});return m[n]||(m[n]={u:0,n:0,ok:0,late:0,bad:0,dun:0,sat:60,log:[],first:Math.floor(s.day)})}
 function cuLog(s,n,t){const c=cuGet(s,n);if(!c)return;c.log.unshift({d:Math.floor(s.day),t});if(c.log.length>20)c.log.length=20}
@@ -1234,7 +1276,7 @@ function kzDash(){const fs=kzFirms();if(fs.length<2)return'';const keep=S;
   const rows=fs.map((f,i)=>{let fc=0;try{S=f;fc=fixCost(f)+intr(f)}catch(e){}finally{S=keep}const l=(f.hist||[]).slice(-1)[0],w=[];
     if(f.over)w.push('insolvent');else{if(f.money<fc*1.5)w.push('Kasse knapp');if(l&&l.g<0)w.push('Verlust');if(kzZw(f)==='dienst'){const u=(f.team||[]).filter(e=>moodOf(e)<35).length;if(u)w.push(u+' unzufrieden')}const v=Object.keys(f.vk||{}).filter(n=>vkOf(f,n)).length;if(v)w.push(v+' säumige Kunden');if(f!==S&&f.ask&&f.ask.filter(a=>a.t!=='mrep').length){const k=f.ask.filter(a=>a.t!=='mrep').length;w.push(k+(k===1?' Entscheidung':' Entscheidungen')+' offen')}}
     return`<tr><th scope="row">${esc(f.firm)}${f===S?' <span class="tag">hier</span>':`<br><button class="linkbtn" data-kzsw="${i}">wechseln →</button>`}</th><td>${ZNAME[kzZw(f)]}</td><td class="r ${f.money<0?'neg':''}">${eur.format(f.money)}</td><td class="r ${l&&l.g<0?'neg':'pos'}">${l?eur.format(l.g):'–'}</td><td class="r">${eur.format(fc)}</td><td>${w.length?w.map(x=>`<span class="tag" style="background:var(--bad);color:#fff;margin:1px">${x}</span>`).join(''):'<span class="pos">alles im Lot</span>'}</td></tr>`}).join('');
-  const syn=R.syn||{},sm=R.synL||{},SN={bank:'Konzernkredit (billigere Zinsen)',logistik:'Eigene Lkw (Transportkosten)',industrie:'Eigene Rohstoffe (Material)',produktion:'Eigene Fabrik (Einkauf)',forschung:'Eigene Patente (Material)',dienst:'Eigene Agentur (Dienstleister)',auftr:'Konzernaufträge an die eigene Agentur'};
+  const syn=R.syn||{},sm=R.synL||{},SN={bank:'Konzernkredit (billigere Zinsen)',logistik:'Eigene Lkw (Transportkosten)',industrie:'Eigene Rohstoffe (Material)',produktion:'Eigene Fabrik (Einkauf)',forschung:'Eigene Patente (Material)',dienst:'Eigene Agentur (Dienstleister)',it:'Konzern-IT vom Servicecenter (Fixkosten −3 %)',auftr:'Konzernaufträge an die eigene Agentur'};
   const ks=Object.keys(SN).filter(k=>syn[k]>=1),tot=ks.filter(k=>k!=='auftr').reduce((a,k)=>a+syn[k],0);
   return`<h2>Konzern auf einen Blick</h2><div class="ftabw" style="margin-bottom:14px"><table class="ftab"><thead><tr><th scope="col">Firma</th><th scope="col">Zweig</th><th scope="col" class="r">Geld</th><th scope="col" class="r">Gewinn letzter Monat</th><th scope="col" class="r">Fixkosten pro Monat</th><th scope="col">Warnungen</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="card" style="margin-bottom:16px"><div class="gh"><b>Synergien in Euro</b><span class="tag">bisher gespart: ${eur.format(tot)}</span></div>${ks.length?`<div class="kv" style="margin-top:6px">${ks.map(k=>`<span>${SN[k]}</span><span>${eur.format(syn[k])}${sm[k]?` <small style="color:var(--mute)">(letzter Monat ${eur.format(sm[k])})</small>`:''}</span>`).join('')}</div><p class="m" style="margin:6px 0 0;font-size:13px">Konzernaufträge sind keine Ersparnis, sondern Umsatz, der im Konzern bleibt.</p>`:'<p class="m" style="margin:6px 0 0">Noch keine Ersparnis. Sie entsteht, sobald deine Firmen sich gegenseitig beliefern, Konzernkredite nutzen oder einander Aufträge geben.</p>'}</div>`}
@@ -1296,7 +1338,7 @@ const AMF={
    for(const o of [...s.offers]){const pers=o.kind==='personal';if((o.kind&&!pers)||(pers&&c.pers==='nein')||o.id===dAcc||o.id===dNeg)continue;
      if(!pers&&(o.hours>c.h||(c.art!=='alle'&&o.art!==c.art)))continue;if(pers&&c.art!=='alle'&&c.art!=='personal')continue;
      const cl=dCl(o.cl);if(!cl||s.money<(o.reise||0))continue;const art=pers?'personal':o.art,loc=locOf(cl);
-     const free=s.team.filter(e=>!used.has(e.id)&&dKn(e,art)&&!dLoad(e)&&!awayOf(e,d)&&!(e.trainUntil>d)).sort((a,b)=>((b.loc||0)===loc)-((a.loc||0)===loc)||dP(b,art)-dP(a,art));
+     const free=s.team.filter(e=>!used.has(e.id)&&!dSvcE(s,e)&&dKn(e,art)&&!dLoad(e)&&!awayOf(e,d)&&!(e.trainUntil>d)).sort((a,b)=>((b.loc||0)===loc)-((a.loc||0)===loc)||dP(b,art)-dP(a,art));
      if(pers){const team=free.slice(0,Math.min(2,o.pos));if(!team.length)continue;team.forEach(e=>used.add(e.id));s.offers=s.offers.filter(x=>x!==o);const pre=vkPay(s,cl.n,o.pos*o.fee);
        s.projects.push({id:o.id,cl:o.cl,art:'personal',kind:'personal',pos:o.pos,filled:0,fee:o.fee,hours:0,done:0,honorar:o.honorar,due:d+o.frist,team:team.map(e=>e.id),pre});
        news(`Automatik: Personalsuche für ${cl.n} angenommen (${o.pos} ${o.pos===1?'Stelle':'Stellen'}, ${team.map(e=>e.name.split(' ')[0]).join(', ')}${(s.branches||[]).length?', '+dLocN(s,team[0].loc||0):''}).`);n++;continue}
@@ -1401,9 +1443,11 @@ function dAskNext(){
   }else if(a.t==='incident'){
     const c=(S.contracts||[]).find(x=>x.id===a.cid),e=c&&S.team.find(x=>x.id===c.emp);if(!c||!e){S.ask.shift();return}const cl=dCl(c.cl);
     html=`<h2>Störung bei ${esc(cl.n)}</h2><p class="sub">Beim Wartungskunden ${esc(cl.n)} ist ein System ausgefallen. ${esc(e.name)} betreut den Vertrag.</p>`+
-      btns([['now','Sofort beheben',`${esc(e.name.split(' ')[0])} ist 2 Tage nur dafür da · Ruf +2`,true],['later','Später darum kümmern','keine Zeit verloren · der Kunde kündigt vielleicht (40 %)']]);
-    act={now:()=>{e.busyUntil=Math.floor(S.day)+2;S.ruf=Math.min(100,S.ruf+2);news(`${e.name} behebt die Störung bei ${cl.n}.`)},
-      later:()=>{if(Math.random()<.4){S.contracts=S.contracts.filter(x=>x!==c);S.ruf=Math.max(0,S.ruf-2);news(`${cl.n} kündigt verärgert den Wartungsvertrag.`)}else{S.ruf=Math.max(0,S.ruf-1);news(`${cl.n} ist unzufrieden, bleibt aber.`)}}};
+      (()=>{const br=cBr(S,c),dd=br&&br.up&&br.up.fern?1:2,pr=c.tier==='premium',pen=Math.round(c.fee*.5);return(pr?`<p class="neg" style="font-weight:600;margin:0 0 8px">Premium-Vertrag: Reaktion am selben Tag zugesagt. Wer wartet, zahlt ${eur.format(pen)} Vertragsstrafe.</p>`:'')+
+      btns([['now','Sofort beheben',`${esc(e.name.split(' ')[0])} ist ${dd===1?'einen Tag':'2 Tage'} nur dafür da · Ruf +2`,true],['later','Später darum kümmern',pr?`Vertragsstrafe ${eur.format(pen)} · der Kunde kündigt vielleicht (50 %)`:'keine Zeit verloren · der Kunde kündigt vielleicht (40 %)']])})();
+    act={now:()=>{const br=cBr(S,c);e.busyUntil=Math.floor(S.day)+(br&&br.up&&br.up.fern?1:2);S.ruf=Math.min(100,S.ruf+2);c.sat=Math.min(100,(c.sat??70)+2);news(`${e.name} behebt die Störung bei ${cl.n}.`)},
+      later:()=>{const pr=c.tier==='premium';if(pr){const pen=Math.round(c.fee*.5);S.money-=pen;S.mon.cogs+=pen;news(`Vertragsstrafe an ${cl.n}: ${eur.format(pen)}, weil die Premium-Störung nicht am selben Tag behoben wurde.`)}c.sat=Math.max(0,(c.sat??70)-(pr?15:10));
+        if(Math.random()<(pr?.5:.4)){S.contracts=S.contracts.filter(x=>x!==c);S.ruf=Math.max(0,S.ruf-2);cuSat(S,cl.n,-10,'Wartungsvertrag gekündigt (Störung)');news(`${cl.n} kündigt verärgert den Wartungsvertrag.`)}else{S.ruf=Math.max(0,S.ruf-1);news(`${cl.n} ist unzufrieden, bleibt aber.`)}}};
   }else if(a.t==='pay'){
     const r=S.recv.find(x=>x.id===a.rid);if(!r){S.ask.shift();return}
     html=`<h2>${esc(r.cl)} zahlt nicht</h2><p class="sub">Die Rechnung über <b>${eur.format(r.amt)}</b> ist fällig, aber kein Geld ist eingegangen.</p>`+
@@ -1426,7 +1470,7 @@ function dLdcChk(e){if(e&&!e.ldc&&dLrn(e).length+1>=Object.keys(ART).length){e.l
 const dSecF=e=>Math.max(.7,.9-.05*dLrn(e).length);
 const dLearnCost=e=>4000+2000*dLrn(e).length;
 const dLdBr=(s,loc)=>{if(!loc||!s||!s.branches)return null;const br=s.branches.find(b=>b.id===loc);if(!br||!br.lead)return null;const L=s.team.find(e=>e.id===br.lead);return L&&L.ldc&&!awayOf(L,Math.floor(s.day))?br:null};
-function dP(e,art){return PROD[e.skill]*(e.art===art?1:dKn(e,art)?dSecF(e):.5)*(moodOf(e)<35?.8:1)*(dLdBr(S,e.loc||0)?1.15:1)}
+function dP(e,art){return(e.sup?.6:1)*PROD[e.skill]*(e.art===art?1:dKn(e,art)?dSecF(e):.5)*(moodOf(e)<35?.8:1)*(dLdBr(S,e.loc||0)?1.15:1)}
 /* Weltkarte: Konkurrenz, regionale Trends, Reisen */
 const RIVAL_N=['Brightline Consulting','Kobalt Agentur','Weitsicht Partners','Nordstern Digital','Fuchsbau Media','Quadrat Beratung'];
 /* Dienstleistungen: lebendige Konkurrenz */
@@ -1510,11 +1554,11 @@ function dLevelUp(s){
 }
 function dGrow(s,d){
   dLevelUp(s);
-  if(s.level>=3&&s.contracts.length<6&&s.offers.length<8&&Math.random()<.03){const cl=pick(s.clients.filter(c=>!s.contracts.some(k=>k.cl===c.id)));
-    if(cl){s.offers.push({id:s.nextId++,cl:cl.id,art:'it',kind:'wartung',fee:pick([1800,2400,3000,3600]),share:.25,hours:0,honorar:0,frist:0,exp:d+6,reise:0});news(`${cl.n} fragt nach einem IT-Wartungsvertrag mit fester Monatspauschale.`)}}
-  for(const c of [...s.contracts]){if(!s.team.some(e=>e.id===c.emp)){const alt=s.team.find(e=>dKn(e,'it'));const cl=dCl(c.cl);
+  const nsv=svcBr(s).length;if(s.level>=3&&s.contracts.length<svcCap(s)&&s.offers.filter(o=>o.kind==='wartung').length<2+nsv&&s.offers.length<8+2*nsv&&Math.random()<.03+.03*nsv){const cl=pick(s.clients.filter(c=>!s.contracts.some(k=>k.cl===c.id)));
+    if(cl){s.offers.push({id:s.nextId++,cl:cl.id,art:'it',kind:'wartung',...(()=>{const pr=svcH24(s)&&Math.random()<.4;return{tier:pr?'premium':'basis',fee:pick([1800,2400,3000,3600])*(pr?2:1)}})(),share:.25,hours:0,honorar:0,frist:0,exp:d+6,reise:0});news(`${cl.n} fragt nach einem IT-Wartungsvertrag mit fester Monatspauschale.`)}}
+  for(const c of [...s.contracts]){if(!s.team.some(e=>e.id===c.emp)){const was=svcBr(s).length,its=s.team.filter(e=>dKn(e,'it')),alt=its.filter(e=>dSvcE(s,e)&&shareOf(e)+1/6<=1.001).sort((a,b)=>shareOf(a)-shareOf(b))[0]||its.filter(e=>!dSvcE(s,e)).sort((a,b)=>shareOf(a)-shareOf(b))[0]||its.sort((a,b)=>shareOf(a)-shareOf(b))[0];const cl=dCl(c.cl);
     if(alt){c.emp=alt.id;news(`${alt.name} übernimmt den Wartungsvertrag von ${cl.n}.`)}else{s.contracts=s.contracts.filter(x=>x!==c);news(`${cl.n} kündigt den Wartungsvertrag: Niemand mit IT-Wissen ist mehr im Team.`)}}}
-  if(s.contracts.length&&Math.random()<.02){const c=pick(s.contracts);s.ask.push({t:'incident',cid:c.id})}
+  svcIncidents(s,d);
 }
 function dStory(s,cl,p,d){
   const z=zwOf(cl),e=ecoOf(s,z);let txt='',next=null,why='';
@@ -1526,7 +1570,7 @@ function dStory(s,cl,p,d){
   if(next&&Math.random()<.55){(s.follow=s.follow||[]).push({cl:cl.id,day:d+15+Math.floor(Math.random()*20),art:next,why})}
 }
 const tripDur=km=>Math.max(.6,km/900);
-const dFix=s=>s.miete*(s.big?2.2:1)+(s.branches||[]).reduce((a,b)=>a+b.rent*(b.big?2.2:1)+(b.lead?800:0),0)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s);
+const dFix=s=>s.miete*(s.big?2.2:1)+(s.branches||[]).reduce((a,b)=>a+b.rent*(b.big?2.2:1)+(b.lead?800:0),0)+s.team.reduce((a,e)=>a+e.sal,0)+500*energy(s)+svcUpCost(s);
 const DQ={x:{n:'Schnell',f:.8,ruf:1,ok:.5,t:'20 % weniger Aufwand und schneller fertig, aber der Kunde ist nur mäßig zufrieden (kaum Ruf).'},s:{n:'Standard',f:1,ruf:3,ok:1,t:'So wie vereinbart.'},g:{n:'Gründlich',f:1.25,ruf:5,ok:1.5,t:'25 % mehr Aufwand, dafür mehr Ruf, schneller Stammkunde und oft ein Folgeauftrag.'}};
 let dQual='s',dNeg=null,dTrain=null;
 const effOf=p=>p.eff||p.hours;
@@ -1614,7 +1658,7 @@ function renderDienst(p){
     (S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).length?S.offers.filter(o=>dFilt==='alle'||o.art===dFilt||o.id===dAcc||o.id===dNeg).map(o=>{const cl=dCl(o.cl),acc=dAcc===o.id,neg=dNeg===o.id;
       return`<div class="card${hlCl===cl.id||acc||neg?' hl':''}" data-cl="${cl.id}"><div class="gh"><b>${esc(cl.n)}${cl.stamm?' <span class="tag" style="background:var(--acc);color:#fff">Stammkunde</span>':''}${vkTag(S,cl.n)}${o.rush?' <span class="tag" style="background:var(--bad);color:#fff">Eilauftrag · doppeltes Honorar</span>':''}${o.won?' <span class="tag" style="background:#123540;color:#fff">Pitch gewonnen</span>':''}</b><span class="tag">${ART[o.art].n}</span></div>
       <div style="font-size:13px;color:var(--mute)">${esc(cl.ind)} · ${esc(cl.city)} · läuft ab ${dstr(o.exp)}${o.neg?' · schon verhandelt':''}</div>${o.fol?`<div style="font-size:13px;margin-top:2px"><b>Folgeauftrag:</b> ${esc(o.fol)}</div>`:''}${vkNote(S,cl.n,o.kind==='personal'?o.pos*o.fee:o.kind==='wartung'?0:o.honorar,o.kind==='personal'?'alle Provisionen':'')}${(()=>{const[t,c]=ecoTxt(ecoCl(S,cl));return t==='stabil'?'':`<div class="${c}" style="font-size:13px;margin-top:2px">Branche ${ZW[zwOf(cl)]} in ${t==='Krise'?'der Krise':'Aufschwung'}</div>`})()}
-      <div class="kv" style="margin-top:6px">${o.kind==='personal'?`<span>Offene Stellen</span><span>${o.pos}</span><span>Provision je Vermittlung</span><span>${eur.format(o.fee)}</span><span>Zeit für die Suche</span><span>${o.frist} Tage</span>`:o.kind==='wartung'?`<span>Monatliche Pauschale</span><span>${eur.format(o.fee)}</span><span>Aufwand</span><span>25 % einer IT-Kraft, dauerhaft</span><span>Laufzeit</span><span>bis zur Kündigung</span>`:`<span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span>`}</div>
+      <div class="kv" style="margin-top:6px">${o.kind==='personal'?`<span>Offene Stellen</span><span>${o.pos}</span><span>Provision je Vermittlung</span><span>${eur.format(o.fee)}</span><span>Zeit für die Suche</span><span>${o.frist} Tage</span>`:o.kind==='wartung'?`<span>Monatliche Pauschale</span><span>${eur.format(o.fee)}</span><span>Servicestufe</span><span>${o.tier==='premium'?'<b>Premium</b> · Reaktion am selben Tag, Vertragsstrafe bei Verzögerung':'Basis · Reaktion in 2 Tagen'}</span><span>Aufwand</span><span>${svcBr(S).length?'im Servicecenter 1/6 einer IT-Kraft, sonst 25 %':'25 % einer IT-Kraft, dauerhaft'}</span><span>Laufzeit</span><span>1 Jahr, verlängert sich bei zufriedenen Kunden</span>`:`<span>Umfang</span><span>${o.hours} Stunden</span><span>Honorar</span><span>${eur.format(o.honorar)}</span><span>Reisekosten</span><span>${o.reise?'−'+eur.format(o.reise):'keine'}</span><span>Frist</span><span>${o.frist} Tage</span>`}</div>
       ${acc?`<div style="margin-top:10px;font-weight:700;font-size:14px">${o.kind==='wartung'?'Wer betreut den Vertrag? (die erste Auswahl zählt)':o.kind==='personal'?'Wer sucht die Leute?':'Wer arbeitet daran?'}</div>${picks(o.art)}
         ${o.kind?'':`<div style="margin-top:10px;font-weight:700;font-size:14px">Wie gründlich?</div><div class="goods" style="margin:6px 0 0">${Object.entries(DQ).map(([k,q])=>`<button data-qual="${k}" aria-pressed="${dQual===k}">${q.n}</button>`).join('')}</div>
         <p style="margin:4px 0 0;font-size:13px;color:var(--mute)">${DQ[dQual].t}</p>`}
@@ -1624,7 +1668,7 @@ function renderDienst(p){
         <p style="margin:4px 0 8px;font-size:13px;color:var(--mute)">Chance etwa ${Math.round(dNegChance(o)*100)} %. Lehnt der Kunde ab, zieht er die Anfrage vielleicht zurück. Ruf und Stammkunden-Beziehung helfen.</p>
         <div class="btnrow"><button data-nego="p" ${btnA}>15 % mehr Honorar (+${eur.format(Math.round(o.honorar*.15))})</button><button data-nego="t" ${btnA}>Mehr Zeit (+${Math.ceil(o.frist*.5)} Tage)</button><button data-cancel="1">Abbrechen</button></div>`
       :`<div class="btnrow"><button class="go" data-acc="${o.id}" ${btnA}>Annehmen …</button>${o.neg||o.won||o.kind==='wartung'?'':`<button data-neg="${o.id}">Verhandeln …</button>`}<button data-decline="${o.id}">Ablehnen</button></div>`}</div>`}).join(''):dFilt!=='alle'&&S.offers.length?`<p class="m">Gerade keine Anfragen für ${ART[dFilt].n}. <button class="linkbtn" data-dfilt="alle">Alle zeigen</button></p>`:'<p class="m">Gerade gibt es keine offenen Anfragen. Ein besserer Ruf und faire Stundensätze bringen mehr Kunden.</p>')+
-    `${(S.contracts||[]).length?`<h2 style="margin-top:20px">Wartungsverträge</h2><div class="sgrid">${S.contracts.map(c=>{const cl=dCl(c.cl),e=S.team.find(x=>x.id===c.emp);return`<div class="card"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${eur.format(c.fee)} / Monat</span></div><div class="kv" style="margin-top:6px;align-items:center"><span>Betreut von</span><span><select data-cemp="${c.id}" aria-label="Betreut von" style="min-height:34px;max-width:230px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px">${S.team.filter(x=>dKn(x,'it')||x===e).map(x=>`<option value="${x.id}" ${x===e?'selected':''}>${esc(x.name)}${(S.branches||[]).length?' · '+esc(dLocN(S,x.loc||0)):''} · ${Math.round(shareOf(x)*100)} % Wartung${dKn(x,'it')?'':' · kein IT'}</option>`).join('')}</select></span><span>Seit</span><span>${dstr(c.since)}</span></div><div class="btnrow"><button data-endc="${c.id}">Vertrag kündigen …</button></div></div>`}).join('')}</div>`:''}
+    `${(S.contracts||[]).length?`<h2 style="margin-top:20px">Wartungsverträge <small class="m" style="font-weight:500">${S.contracts.length} von ${svcCap(S)}</small></h2><div class="sgrid">${S.contracts.map(c=>{const cl=dCl(c.cl),e=S.team.find(x=>x.id===c.emp),br=cBr(S,c),sat=c.sat??70;return`<div class="card"><div class="gh"><b>${esc(cl.n)}${c.tier==='premium'?' <span class="tag" style="background:var(--acc);color:#fff">Premium</span>':''}</b><span class="tag">${eur.format(c.fee)} / Monat</span></div><div class="kv" style="margin-top:6px"><span>Zufriedenheit</span><span class="${sat<45?'neg':sat>=75?'pos':''}">${cuSatTxt(sat)} (${Math.round(sat)})</span><span>Läuft bis</span><span>${c.until?dstr(c.until):'–'}</span><span>Betreuung</span><span>${br?'Servicecenter '+esc(CITY[br.city].n):'Projektteam'}</span></div><div style="margin-top:8px"><label class="m" style="font-size:13px;display:block;margin-bottom:4px">Betreut von</label><select data-cemp="${c.id}" aria-label="Betreut von" style="min-height:34px;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px">${S.team.filter(x=>dKn(x,'it')||x===e).map(x=>`<option value="${x.id}" ${x===e?'selected':''}>${esc(x.name)}${(S.branches||[]).length?' · '+esc(dLocN(S,x.loc||0)):''} · ${Math.round(shareOf(x)*100)} % Wartung${dKn(x,'it')?'':' · kein IT'}</option>`).join('')}</select></div><div class="kv" style="margin-top:6px"><span>Seit</span><span>${dstr(c.since)}</span></div><div class="btnrow"><button data-endc="${c.id}">Vertrag kündigen …</button></div></div>`}).join('')}</div>`:''}
     <h2 style="margin-top:20px">Laufende Aufträge</h2>${dProjCards()}</div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='team'){
     p.innerHTML=`<div class="cols"><div><h2>Dein Team <small style="font-weight:500;color:var(--mute)">${S.team.length} von ${dCap(S)} Plätzen</small></h2>${dLocBar()}${dStBar()}${dLocF!=='alle'?`<p class="m" style="margin:0 0 10px">${esc(dLocN(S,dLocF))}: ${S.team.filter(dLocOnly).length} von ${dLocCap(S,dLocF)} Plätzen belegt.</p>`:''}${S.team.filter(dLocOk).map(e=>`<div class="card"><div class="gh"><button class="linkbtn" data-pakte="${e.id}" style="font-size:17px;padding:0;min-height:0" title="Personalakte öffnen">${esc(e.name)}</button><span class="tag">${SKN[e.skill]}</span></div>
@@ -1641,14 +1685,15 @@ function renderDienst(p){
       <div class="card"><div class="gh"><b>Teamabend</b><span class="tag">${eur.format(150*S.team.length)}</span></div><p class="m" style="margin:6px 0 0">Ein gemeinsamer Abend hebt die Stimmung: alle +12 Zufriedenheit. Einmal pro Monat.</p><div class="btnrow"><button data-party="1" ${S.party===calOf(S.day).mi||S.money<150*S.team.length?'disabled':''}>${S.party===calOf(S.day).mi?'Diesen Monat schon gefeiert':'Teamabend veranstalten'}</button></div></div>
       <div class="card"><div class="kv"><span>Büro</span><span>${S.big?'groß, 8 Plätze':'klein, 4 Plätze'}</span><span>Büromiete</span><span>${eur.format(S.miete*(S.big?2.2:1))} / Monat</span></div>${S.big?'':`<div class="btnrow"><button data-office="1" ${S.money<12000?'disabled':''}>Größeres Büro mieten (12.000 € Umzug, Miete × 2,2)</button></div>`}</div>
       <div class="card"><div class="gh"><b>Niederlassungen</b><span class="tag">${S.branches.length} von ${dMaxBr(S)}</span></div>
-        ${S.branches.map(br=>{const L=S.team.find(e=>e.id===br.lead),here=S.team.filter(e=>(e.loc||0)===br.id),cand=here.filter(e=>e.skill>=2);return`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div class="gh"><b>${esc(CITY[br.city].n)}</b><span class="tag">${here.length} von ${dLocCap(S,br.id)} Plätzen</span></div>
-          <div class="kv" style="margin-top:4px"><span>Miete</span><span>${eur.format(br.rent*(br.big?2.2:1))} / Monat</span><span>Leitung</span><span>${L?esc(L.name)+(L.ldc?' · mit Führungsausbildung':' · ohne Führungsausbildung')+' (+800 € / Monat)':'keine'}</span>${L&&L.ldc?'<span>Effekt</span><span class="pos">+15 % Tempo, größere Aufträge, 10 % mehr Honorar</span>':L?'<span>Tipp</span><span>Mit Führungsausbildung arbeitet die Niederlassung deutlich besser.</span>':''}</div>
+        ${S.branches.map(br=>{const L=S.team.find(e=>e.id===br.lead),here=S.team.filter(e=>(e.loc||0)===br.id),cand=here.filter(e=>e.skill>=2);return`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div class="gh"><b>${esc(CITY[br.city].n)}${br.svc?' <span class="tag" style="background:var(--acc);color:#fff">IT-Servicecenter</span>':''}</b><span class="tag">${here.length} von ${dLocCap(S,br.id)} Plätzen</span></div>${br.svc?svcCard(br)+`<div class="btnrow">${br.big?'':`<button data-brbig="${br.id}" ${S.money<40000?'disabled':''}>Größeres Büro (40.000 €, 10 Plätze)</button>`}</div>`:''}
+          ${br.svc?'':`<div class="kv" style="margin-top:4px"><span>Miete</span><span>${eur.format(br.rent*(br.big?2.2:1))} / Monat</span><span>Leitung</span><span>${L?esc(L.name)+(L.ldc?' · mit Führungsausbildung':' · ohne Führungsausbildung')+' (+800 € / Monat)':'keine'}</span>${L&&L.ldc?'<span>Effekt</span><span class="pos">+15 % Tempo, größere Aufträge, 10 % mehr Honorar</span>':L?'<span>Tipp</span><span>Mit Führungsausbildung arbeitet die Niederlassung deutlich besser.</span>':''}</div>
           <div class="btnrow"><label style="font-size:13px">Leitung <select data-brlead="${br.id}"><option value="">keine</option>${cand.map(e=>`<option value="${e.id}" ${br.lead===e.id?'selected':''}>${esc(e.name)} · ${SKN[e.skill]}</option>`).join('')}</select></label>${br.big?'':`<button data-brbig="${br.id}" ${S.money<40000?'disabled':''}>Größeres Büro (40.000 €, 10 Plätze)</button>`}</div>
-          ${!cand.length?'<p class="m" style="margin:4px 0 0;font-size:13px">Für eine Leitung braucht es hier mindestens eine Fachkraft. Leute versetzt du in ihrer Karte unter „Standort“.</p>':''}</div>`}).join('')}
+          ${!cand.length?'<p class="m" style="margin:4px 0 0;font-size:13px">Für eine Leitung braucht es hier mindestens eine Fachkraft. Leute versetzt du in ihrer Karte unter „Standort“.</p>':''}
+          ${lvl(S)>=3?`<div class="btnrow"><button data-svcon="${br.id}">Zum IT-Servicecenter umwidmen …</button></div>`:''}`}</div>`}).join('')}
         ${dMaxBr(S)===0?`<p class="m" style="margin:6px 0 0">Ab der Stufe Beratungshaus kannst du Niederlassungen eröffnen.</p>`:S.branches.length>=dMaxBr(S)?`<p class="m" style="margin:8px 0 0">${lvl(S)<LEVELS.length?`Mit der Stufe ${LEVELS[lvl(S)].n} sind mehr Niederlassungen möglich.`:'Mehr Niederlassungen gibt es nicht.'}</p>`:`<p class="m" style="margin:10px 0 8px">Jede Niederlassung bringt 4 Plätze, Kunden aus der Umgebung und kürzere Reisen. Mit einer Leitung nimmt sie kleine Aufträge aus ihrer Region selbst an, wenn dort passende Leute frei sind.</p>
         <div class="btnrow"><select id="brcity">${CGRP.map(([gn,ks])=>{const k2=ks.filter(k=>k!==S.city&&!S.branches.some(b=>b.city===k));return k2.length?`<optgroup label="${gn}">${k2.map(k=>`<option value="${k}">${CITY[k].n} · ${eur.format(dBrCost(S,k))}</option>`).join('')}</optgroup>`:''}).join('')}</select><button class="go" data-branch="1">Niederlassung eröffnen</button></div>`}</div></div>
       <div><h2>Stundensätze</h2><div class="card"><p class="m">Höhere Sätze bringen mehr pro Stunde, aber weniger Anfragen. Gilt für neue Anfragen.</p>${aks(S).map(a=>`<div class="gh" style="margin-top:8px"><b>${ART[a].n}</b><span class="tag">Markt ${eur.format(artRef(S,a))}</span></div><div class="price"><button data-rate="${a}" data-d="${a==='personal'?-500:-5}" aria-label="Satz senken">−</button><input id="rt-${a}" data-a="${a}" type="number" min="20" step="5" value="${S.rates[a]}" aria-label="Stundensatz ${ART[a].n}"><button data-rate="${a}" data-d="${a==='personal'?500:5}" aria-label="Satz erhöhen">+</button><span class="m2" style="font-size:14px;color:var(--mute)">${a==='personal'?'€ pro Vermittlung':'€ pro Stunde'}</span></div>`).join('')}</div>
-      <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Bewerbungen kommen laufend herein und bleiben nur ein bis zwei Wochen offen. Je besser dein Ruf, desto mehr und desto bessere Leute bewerben sich: gerade etwa ${Math.round(dAppRate(S)*30)} im Monat.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span><span>Verfügbar bis</span><span>${dstr(e.until??S.day)}</span></div>
+      <h2 style="margin-top:18px">Bewerbungen</h2><p class="m">Einstellen kostet einmalig 1.500 € für die Suche. Bewerbungen kommen laufend herein und bleiben nur ein bis zwei Wochen offen. Je besser dein Ruf, desto mehr und desto bessere Leute bewerben sich: gerade etwa ${Math.round(dAppRate(S)*30)} im Monat.</p>${S.apps.length?S.apps.map(e=>`<div class="card"><div class="gh"><b>${esc(e.name)}</b><span class="tag">${e.sup?'Support-Techniker':SKN[e.skill]}</span></div><div class="kv" style="margin-top:6px"><span>Fachgebiet</span><span>${e.sup?'IT-Wartung · schafft im Servicecenter 8 Verträge, in Projekten nur halb so schnell':ART[e.art].n}</span><span>Gehalt</span><span>${eur.format(e.sal)} / Monat</span><span>Verfügbar bis</span><span>${dstr(e.until??S.day)}</span></div>
       <div class="btnrow">${S.branches.length?`<select id="hl-${e.id}" aria-label="Standort">${[0,...S.branches.map(b=>b.id)].map(l=>`<option value="${l}" ${dLocFree(S,l)<=0?'disabled':''} ${dLocF===l&&dLocFree(S,l)>0?'selected':''}>${esc(dLocN(S,l))} (${Math.max(0,dLocFree(S,l))} frei)</option>`).join('')}</select>`:''}<button class="go" data-hire="${e.id}" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700" ${S.team.length>=dCap(S)||S.money<1500?'disabled':''}>Einstellen</button></div></div>`).join(''):'<p class="m">Gerade keine Bewerbungen. Fachkräfte sind knapp.</p>'}</div></div>`;
   }
 }
@@ -1662,7 +1707,7 @@ function dClick(b){
   if(b.dataset.dall){const id=+b.dataset.dall;dAll.has(id)?dAll.delete(id):dAll.add(id);lastSig='';render();return true}
   if(b.dataset.dfilt){dFilt=b.dataset.dfilt;lastSig='';render();return true}
   if(b.dataset.dpt){const[pid,eid]=b.dataset.dpt.split(':').map(Number),p=S.projects.find(x=>x.id===pid),e=S.team.find(x=>x.id===eid);if(p&&e){if(p.team.includes(eid)){p.team=p.team.filter(x=>x!==eid);news(`${e.name} arbeitet nicht mehr am Auftrag für ${dCl(p.cl).n}.`)}else{p.team.push(eid);news(`${e.name} hilft jetzt beim Auftrag für ${dCl(p.cl).n} mit.`)}}lastSig='';render();save(true);return true}
-  if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}for(const e of S.team)if(e.art===o.art&&!dLoad(e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
+  if(b.dataset.acc){dAcc=+b.dataset.acc;dNeg=null;dQual='s';dSel.clear();const o=S.offers.find(x=>x.id===dAcc);if(!o){dAcc=null;lastSig='';render();return true}if(o.kind==='wartung'){const sv=S.team.filter(e=>dSvcE(S,e)&&dKn(e,'it')&&shareOf(e)+1/6<=1.001).sort((a,b)=>shareOf(a)-shareOf(b));if(sv.length)dSel.add(sv[0].id);else for(const e of S.team)if(e.art===o.art&&!dLoad(e)&&!dSvcE(S,e))dSel.add(e.id)}else for(const e of S.team)if(e.art===o.art&&!dLoad(e)&&!dSvcE(S,e))dSel.add(e.id);hlCl=o.cl;lastSig='';render();drawRoutes();drawMarks();return true}
   if(b.dataset.trainopen){dTrain=+b.dataset.trainopen;lastSig='';render();return true}
   if(b.dataset.train){const e=S.team.find(x=>x.id===dTrain);dTrain=null;if(!e){lastSig='';render();return true}const d=Math.floor(S.day);
     if(b.dataset.train==='xp'){if(S.money<3000)return true;S.money-=3000;S.mon.cogs+=3000;e.trainUntil=d+5;e.xp=(e.xp||0)+200;e.mood=Math.min(100,moodOf(e)+10);news(`${e.name} ist 5 Tage auf einem Aufbaukurs.`)}
@@ -1676,6 +1721,7 @@ function dClick(b){
     S.money-=cost;S.branches.push({id:S.nextId++,city:k,rent:Math.round(c.miete*.5/50)*50,big:false,lead:null});
     const near=CL_CITIES.filter(x=>hav(x[1],c.c)<700);for(let i=0;i<6;i++){const q=near.length?pick(near):[c.n,c.c,c.reg],[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];S.clients.push({id:S.nextId++,n:pre+' '+suf,ind,city:q[0],reg:q[2],c:[q[1][0]+(Math.random()-.5)*.6,q[1][1]+(Math.random()-.5)*.6],ok:0,stamm:false})}
     news(`Niederlassung in ${c.n} eröffnet (${eur.format(cost)}): Platz für 4 Leute und neue Kunden in der Umgebung. Neue Leute stellst du direkt dort ein oder versetzt sie.`);lastSig='';render();drawMarks();hud();save(true);return true}
+  if((b.dataset.svcon||b.dataset.svcoff||b.dataset.svcup)&&svcClick(b))return true;
   if(b.dataset.brbig){const br=S.branches.find(x=>x.id===+b.dataset.brbig);if(br&&!br.big&&S.money>=40000){S.money-=40000;br.big=true;news(`Größeres Büro in ${CITY[br.city].n}: Platz für 10 Leute.`)}lastSig='';render();hud();save(true);return true}
   if(b.dataset.qual){dQual=b.dataset.qual;lastSig='';render();return true}
   if(b.dataset.neg){dNeg=+b.dataset.neg;dAcc=null;lastSig='';render();return true}
@@ -1691,7 +1737,7 @@ function dClick(b){
     news(`Pitch für ${dCl(t.cl).n} gestartet. Abgabe bis ${dstr(t.exp)}.`);dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();save(true);return true}
   if(b.dataset.decline){S.offers=S.offers.filter(o=>o.id!==+b.dataset.decline);lastSig='';render();drawMarks();return true}
   if(b.dataset.confirm){const o=S.offers.find(x=>x.id===+b.dataset.confirm);if(!o||!dSel.size)return true;
-    if(o.kind==='wartung'){S.offers=S.offers.filter(x=>x!==o);vkPay(S,dCl(o.cl).n,0);(S.contracts=S.contracts||[]).push({id:o.id,cl:o.cl,fee:o.fee,emp:[...dSel][0],share:.25,since:Math.floor(S.day)});
+    if(o.kind==='wartung'){S.offers=S.offers.filter(x=>x!==o);vkPay(S,dCl(o.cl).n,0);(S.contracts=S.contracts||[]).push({id:o.id,cl:o.cl,fee:o.fee,emp:[...dSel][0],share:.25,since:Math.floor(S.day),tier:o.tier||'basis',sat:70,until:Math.floor(S.day)+365});
       news(`Wartungsvertrag mit ${dCl(o.cl).n}: ${eur.format(o.fee)} jeden Monat.`);dAcc=null;dSel.clear();lastSig='';render();drawMarks();save(true);return true}
     if(o.kind==='personal'){S.offers=S.offers.filter(x=>x!==o);const pre=vkPay(S,dCl(o.cl).n,o.pos*o.fee);S.projects.push({id:o.id,cl:o.cl,art:'personal',kind:'personal',pos:o.pos,filled:0,fee:o.fee,hours:0,done:0,honorar:o.honorar,due:Math.floor(S.day)+o.frist,team:[...dSel],pre});
       news(`Personalsuche für ${dCl(o.cl).n} gestartet: ${o.pos} ${o.pos===1?'Stelle':'Stellen'}.`);dAcc=null;dSel.clear();lastSig='';render();drawRoutes();drawMarks();save(true);return true}
@@ -1708,7 +1754,7 @@ function dClick(b){
   if(b.dataset.office){if(S.money<12000)return true;S.money-=12000;S.big=true;news('Umzug in ein größeres Büro: Platz für 8 Leute.');lastSig='';render();hud();save(true);return true}
   return false;
 }
-$('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset.pick){const id=+t.dataset.pick;if(t.checked)dSel.add(id);else dSel.delete(id);lastSig='';render()}
+$('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset.pick){const id=+t.dataset.pick,o=S.offers.find(x=>x.id===dAcc),em=S.team.find(x=>x.id===id);if(t.checked&&em&&dSvcE(S,em)&&!(o&&o.kind==='wartung')){t.checked=false;note(`${em.name} arbeitet im IT-Servicecenter und betreut nur Wartungsverträge.`);return}if(t.checked)dSel.add(id);else dSel.delete(id);lastSig='';render()}
   if(t.id?.startsWith('rt-')){const v=+t.value;if(v>=20)S.rates[t.dataset.a]=v;render()}});
 /* ===== Zweig Logistik ===== */
 const isL=()=>S&&S.zweig==='logistik';
@@ -3638,7 +3684,8 @@ function kzIpoAct(a){const I=R&&R.ipo;if(!I)return;const cap=kzTotal()*I.sent;
     news(`Kapitalerhöhung: 10 % neue Aktien bringen ${eur.format(cash)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}
   if(a==='rk'){const c=Math.round(cap*.05*1.05/1000)*1000;if(I.own>=.95)return'Du besitzt schon fast alle Aktien.';if(R.money<c)return`Für den Rückkauf braucht ${R.firm} ${eur.format(c)}.`;R.money-=c;I.own=Math.round((I.own+.05)*100)/100;I.sent=Math.min(1.8,I.sent*1.03);news(`Aktienrückkauf: 5 % für ${eur.format(c)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}}
 function kzDaily(d){if(!R)return;const I=R.ipo,c=calOf(d);
-  if(c.day===1){R.synL=R.synM||{};R.synM={};if(kzHas('bank')||kzFirms().some(f=>kzZw(f)==='bank'&&!f.over))for(const f of kzFirms())if(kzZw(f)!=='bank'&&f.loan>0)kzSave('bank',f.loan*.025/12)}
+  if(c.day===1){R.synL=R.synM||{};R.synM={};if(kzHas('bank')||kzFirms().some(f=>kzZw(f)==='bank'&&!f.over))for(const f of kzFirms())if(kzZw(f)!=='bank'&&f.loan>0)kzSave('bank',f.loan*.025/12);
+    {const keep=S;for(const f of kzFirms()){if(!kzIT(f))continue;try{S=f;kzSave('it',fixCost0(f)*.03*(f.kzBer>f.day?.95:1))}catch(e){}finally{S=keep}}}}
   if(I){I.sent=Math.max(.5,Math.min(1.8,I.sent+(1-I.sent)*.008+(Math.random()-.5)*.018));if(d%2===0){I.ph.push(Math.round(kzPrice()*100)/100);if(I.ph.length>180)I.ph.shift()}
     if(c.day===1&&c.m%3===0&&c.mi>I.q0){const q=kzFirms().reduce((a,f)=>a+(f.hist||[]).slice(-3).reduce((b,h)=>b+(h.g||0),0),0);
       if(I.exp===null){I.exp=Math.max(0,q)*1.05;news(`Erste Quartalszahlen an der Börse: Gewinn ${eur.format(q)}. Für das nächste Quartal erwarten die Analysten ${eur.format(I.exp)}.`)}

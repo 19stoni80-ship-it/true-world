@@ -31,6 +31,8 @@ sofort begleichen und die nächsten 5 Aufträge im Voraus bezahlen (Bank: Ausfal
 Für alle Zweige: Monatsbericht am Monatsende, Nachrichten mit Sprung zu Kunde/Mitarbeiter/Reiter, Kundenakten
 (Umsatz, Zahlungsmoral, Zufriedenheit, Verlauf, Empfehlungen, Sperren) und eine Automatik für wiederkehrende Aufgaben.
 Konzern-Übersicht mit Warnungen und Synergien in Euro. Abwerben von Mitarbeitern der Konkurrenz (Dienstleistungen, F&E).
+IT-Servicecenter (Dienstleistungen): Niederlassungen nur für Wartungsverträge, Ausbaustufen Hotline/Fernwartung/24-7,
+Basis- und Premium-Verträge, Support-Techniker, Kennzahlen, Vertragsverlängerung und Konzern-IT (−3 % Fixkosten).
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
