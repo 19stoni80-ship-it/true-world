@@ -503,7 +503,7 @@ function quote(s,g,reg,f,q=1,ck){
   const legs=legsFor(reg,ck||s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
   tc*=fuel(s)*(kzHas('logistik')?.75:1);
-  const ek=(kzHas('produktion')&&PR[g]?.9:1)*G[g].ek*f*(s.fluct[g+':'+reg]||1)*((s.svc||[]).some(x=>x.k==='beratung')?.94:1)*(1-hRab(q))*hFx(s,reg);
+  const ek=(kzHas('produktion')&&PR[g]?.9:1)*G[g].ek*f*(s.fluct[g+':'+reg]||1)*((s.svc||[]).some(x=>x.k==='beratung')?.94:1)*(1-(s.zweig==='handel'&&s.zek?Math.min(.14,hRab(q*3)+.02):hRab(q)))*hFx(s,reg);
   let z=zollRate(s,g,reg);if(reg==='china'&&evOn(s,'zoll'))z+=.1;
   const zoll=ek*z;
   return{ek,zoll,tc,unit:ek+zoll+tc,days:Math.round(days),legs,mode:legs.some(l=>l.m==='ship')?'ship':'truck'};
@@ -707,7 +707,7 @@ function render(){
   if(tab==='kzn'){kzRender(p)}else
   if(tab==='kunden'){cuRender(p)}else if(tab==='auto'){amRender(p)}else
   if(isD()&&tab==='konkurrenz'){dRivRender(p)}else
-  if(isH()&&tab==='laden'){hLaden(p)}else if(isH()&&tab==='filialen'){hFilialen(p)}else
+  if(isH()&&tab==='laden'){hLaden(p);hMgrNote(p)}else if(isH()&&tab==='filialen'){hFilialen(p)}else
   if(tab==='karte'){
     p.innerHTML=`<div class="mapslot full" id="mslot"></div><p class="m" style="margin-top:10px">${isF()?'Weiße Punkte sind Firmen, die deine Patente in Lizenz nutzen, rosa Punkte Firmen mit einer Lizenzanfrage.':isB()?'Orange Quadrate sind deine Filialen. Weiße Punkte sind Kreditkunden (je größer, desto mehr Geld), rosa Punkte neue Anträge, blaue Punkte deine Beteiligungen.':isI()?'Orange Kreise sind deine Förderstandorte, blaue Quadrate deine Werke. Helle Zeichen sind noch im Bau. Klicke einen Standort in der Liste, um ihn hervorzuheben.':isP()?'Rohstoffe kommen per Schiff und Lkw zu deinem Werk. Punkte sind Händler: hellrosa mit Anfrage, weiß mit laufendem Auftrag, orange sind Stammkunden. Lkw bringen deine Ware zu den Händlern.':isL()?'Die Lkw-Symbole sind dein Fuhrpark (weiß mit Plane, hellblau mit Kühlung), die Zahl ist die Lkw-Nummer. Rosa Punkte sind Ladeorte von Frachten in der Frachtbörse. Schiffe bringen deine Container nach Übersee.':isD()?'Punkte sind deine Kunden: orange die Stammkunden, weiß die laufenden Aufträge, rosa die offenen Anfragen. Rauten sind Konkurrenz-Agenturen. Auto und Flugzeug zeigen Mitarbeiter auf dem Weg zum Kunden. Eine orange umrandete Region hat gerade einen Trend.':'Fahre über eine Region für ihren Namen, klicke für ihre Stärken und Lieferanten. Schiffe und Lkw zeigen deine Lieferungen.'}</p>`;
   }else if(tab==='laden'){
@@ -1324,7 +1324,7 @@ const AMR={
  industrie:[{k:'acc',n:'Lieferverträge automatisch annehmen',d:'Wenn der Preis passt und deine Förderung für alle Verträge reicht.',p:[['pr','Preis mindestens',[-5,0,5],'% zum Weltmarkt']],def:{pr:0}}],
  forschung:[{k:'acc',n:'Lizenzanfragen automatisch annehmen',d:'Nimmt Anfragen an, solange das Patent freie Lizenzplätze hat.',p:[]}],
  bank:[{k:'acc',n:'Kreditanträge automatisch bearbeiten',d:'Prüft jeden Antrag (2.000 €), vergibt ihn zum vorgeschlagenen Zins bei ausreichender Bonität und lehnt den Rest ab.',p:[['r','Bonität mindestens',['A','B','C'],'']],def:{r:'B'}}],
- handel:[{k:'fill',n:'Lager automatisch auffüllen',d:'Bestellt für den Hauptladen beim günstigsten Lieferanten nach, wenn der Vorrat knapp wird.',p:[['days','Vorrat für',[15,30,45,60],'Tage']],def:{days:30}}]};
+ handel:[{k:'fill',n:'Lager automatisch auffüllen',d:'Bestellt für jeden Laden beim günstigsten Lieferanten nach, bevor der Vorrat ausgeht. Der Hauptladen bestellt auch für den Onlineshop mit. Läden mit Geschäftsführung kümmern sich selbst.',p:[],def:{days:30},x:(s,c)=>`<div style="margin-top:6px">${hPhys(s).map(sid=>{const m=hMgr(s,sid),a=(s.hAuto||{})[hK(sid)]||{on:true,days:c.days||30};return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap"><b>${hName(sid)}</b>${m?`<span class="m" style="font-size:13px">macht ${esc(m.name)} (Geschäftsführung)</span>`:`<span style="display:flex;gap:6px;align-items:center"><select data-hautod="${sid}" aria-label="Vorrat" style="min-height:32px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 6px">${[15,30,45,60].map(v=>`<option value="${v}" ${a.days===v?'selected':''}>Vorrat ${v} Tage</option>`).join('')}</select><button data-hauto="${sid}" aria-pressed="${a.on}" style="min-height:32px;padding:0 12px;border-radius:16px;font-weight:700;${a.on?'background:var(--good,#2a9d5c);color:#fff;border-color:transparent':''}">${a.on?'● Ein':'○ Aus'}</button></span>`}</div>`}).join('')}</div>`}]};
 const AMV={alle:'alle Fachgebiete',marketing:'Marketing',it:'IT-Service',beratung:'Beratung',personal:'Personalvermittlung',ja:'auch annehmen',nein:'nicht annehmen'};
 function amGet(s,k){s.am=s.am||{};const def=(AMR[s.zweig]||[]).find(r=>r.k===k);if(!s.am[k]){const c={on:false,cnt:0,mc:0};for(const[pk,,vals]of def?def.p:[])c[pk]=def.def&&def.def[pk]!==undefined?def.def[pk]:vals[0];s.am[k]=c}
   else if(def)for(const[pk,,vals]of def.p)if(s.am[k][pk]===undefined)s.am[k][pk]=def.def&&def.def[pk]!==undefined?def.def[pk]:vals[0];return s.am[k]}
@@ -1332,7 +1332,7 @@ function amRender(p){const s=S,rs=AMR[s.zweig]||[];
   p.innerHTML=`<p class="m" style="max-width:780px">Die Automatik erledigt wiederkehrende Aufgaben jeden Tag von selbst. Jede Aktion steht in den Nachrichten, und du kannst sie jederzeit wieder ausschalten.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;max-width:1100px">${rs.map(r=>{const c=amGet(s,r.k);
     return`<div class="card${c.on?' hl':''}"><div class="gh" style="align-items:center"><b>${r.n}</b><button data-amt="${r.k}" aria-pressed="${c.on}" style="min-height:34px;padding:0 16px;border-radius:17px;font-weight:700;${c.on?'background:var(--good,#2a9d5c);color:#fff;border-color:transparent':''}">${c.on?'● Ein':'○ Aus'}</button></div><p class="m" style="margin:6px 0">${r.d}</p>
     ${r.p.map(([pk,l,vals,u])=>`<div class="kv" style="align-items:center"><span>${l}</span><span><select data-amv="${r.k}:${pk}" aria-label="${l}" style="min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px">${vals.map(v=>`<option value="${v}" ${String(c[pk])===String(v)?'selected':''}>${AMV[v]||(typeof v==='number'&&v>0&&u.startsWith('%')?'+'+v:v)}${u?' '+u:''}</option>`).join('')}</select></span></div>`).join('')}
-    <p class="m" style="font-size:12px;margin:8px 0 0">Diesen Monat: ${c.mc||0} ${c.mc===1?'Aktion':'Aktionen'} · insgesamt ${c.cnt||0}</p></div>`}).join('')}</div>`}
+    ${r.x?r.x(s,c):''}<p class="m" style="font-size:12px;margin:8px 0 0">Diesen Monat: ${c.mc||0} ${c.mc===1?'Aktion':'Aktionen'} · insgesamt ${c.cnt||0}</p></div>`}).join('')}</div>`}
 const AMF={
  'dienst:acc':(s,c)=>{let n=0;const d=Math.floor(s.day),used=new Set();
    const locOf=cl=>{const no=nearOff(s,cl.c),br=(s.branches||[]).find(b=>{const bc=CITY[b.city].c;return bc[0]===no[0]&&bc[1]===no[1]});return br?br.id:0};
@@ -1362,10 +1362,7 @@ const AMF={
    for(const a of [...s.apps]){if(!a.chk){if(s.money<2000)break;a.chk=true;s.money-=2000;s.mon.cogs+=2000}
      if(!ok.includes(a.r)){s.apps=s.apps.filter(x=>x!==a);news(`Automatik: Kreditantrag von ${a.n} abgelehnt (Bonität ${a.r}).`);n++;continue}
      if(a.amt>s.money||bQuote(s)<.08)continue;const err=bAccept(a,bSugg(s,a));if(err)break;n++}return n},
- 'handel:fill':(s,c)=>{let n=0;const sh=hShop(0);for(const g of hGoods(s)){const dm=demand(s,g)/30;if(dm<=0)continue;const onw=s.orders.filter(o=>o.g===g&&!o.kind&&(o.to||0)===0).reduce((a,o)=>a+o.q,0);
-   let best=null;for(const[r,f]of SUP[g]){if(s.out&&s.out[r])continue;const q=quote(s,g,r,f,1,hCity(0));if(!best||q.unit<best.q.unit)best={r,q}}if(!best)continue;
-   if(sh.stock[g]+onw>=dm*(best.q.days+5))continue;const o=mkOrder(s,g,best.r,Math.max(10,Math.ceil(dm*c.days)),0);if(o.cost>s.money*.8)continue;
-   s.money-=o.cost;s.orders.push(o);s.mon.buy+=o.cost;news(`Automatik: ${nf.format(o.q)} × ${G[g].n} aus ${REG[best.r][0]} nachbestellt (${eur.format(o.cost)}).`);n++}return n}};
+ 'handel:fill':(s,c)=>{let n=0;for(const sid of hPhys(s)){if(hMgr(s,sid))continue;const a=(s.hAuto||{})[hK(sid)]||{on:true,days:c.days||30};if(a.on)n+=hRestock(s,sid,a.days)}return n}};
 function amDay(s){if(!s||!s.am||s.over)return;for(const r of AMR[s.zweig]||[]){const c=s.am[r.k];if(!c||!c.on)continue;const f=AMF[s.zweig+':'+r.k];if(!f)continue;try{const n=f(s,c)||0;if(n){c.cnt=(c.cnt||0)+n;c.mc=(c.mc||0)+n}}catch(e){console.error('Automatik',e)}}}
 function amMonth(s){if(s.am)for(const k in s.am)s.am[k].mc=0}
 $('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-nl],[data-cuo],[data-cuf],[data-cus],[data-amt],[data-rpeek],[data-fpo],[data-mrep]');if(!b)return;
@@ -1373,11 +1370,14 @@ $('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-nl],[dat
   if(b.dataset.cuo){cuOpen(b.dataset.cuo);return}
   if(b.dataset.cuf){cuF=b.dataset.cuf;lastSig='';render();return}
   if(b.dataset.cus){cuSort=b.dataset.cus;lastSig='';render();return}
+  if(b.dataset.hauto!==undefined){const k=b.dataset.hauto,c=amGet(S,'fill');S.hAuto=S.hAuto||{};const a=S.hAuto[k]||(S.hAuto[k]={on:true,days:c.days||30});a.on=!a.on;lastSig='';render();save(true);return}
   if(b.dataset.amt){const c=amGet(S,b.dataset.amt);c.on=!c.on;const r=(AMR[S.zweig]||[]).find(x=>x.k===b.dataset.amt);news(`Automatik ${c.on?'eingeschaltet':'ausgeschaltet'}: ${r?r.n:''}.`);if(c.on)amDay(S);lastSig='';render();hud();save(true);return}
   if(b.dataset.rpeek){poR=+b.dataset.rpeek;poShow();return}
   if(b.dataset.fpo){fPoTry(+b.dataset.fpo);lastSig='';render();hud();save(true);return}
   if(b.dataset.mrep){mrepOpen();return}});
-$('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cemp){const c=(S.contracts||[]).find(x=>x.id===+t.dataset.cemp),n=S.team.find(x=>x.id===+t.value);if(c&&n&&c.emp!==n.id){c.emp=n.id;news(`${n.name} betreut jetzt den Wartungsvertrag von ${dCl(c.cl).n}.`)}lastSig='';render();save(true);return}
+$('#pane').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.hautod!==undefined){const k=t.dataset.hautod,c=amGet(S,'fill');S.hAuto=S.hAuto||{};const a=S.hAuto[k]||(S.hAuto[k]={on:true,days:c.days||30});a.days=+t.value;lastSig='';render();save(true);return}
+  if(t.dataset&&t.dataset.hstrat!==undefined){const m=(S.mgr||{})[t.dataset.hstrat];if(m){m.strat=t.value;news(`${m.name} führt ${hName(t.dataset.hstrat==='online'?'online':+t.dataset.hstrat)} jetzt mit der Strategie ${HSTRAT[m.strat].n}.`);hMgrPrices(S,t.dataset.hstrat==='online'?'online':+t.dataset.hstrat,m)}lastSig='';render();save(true);return}
+  if(t.dataset&&t.dataset.cemp){const c=(S.contracts||[]).find(x=>x.id===+t.dataset.cemp),n=S.team.find(x=>x.id===+t.value);if(c&&n&&c.emp!==n.id){c.emp=n.id;news(`${n.name} betreut jetzt den Wartungsvertrag von ${dCl(c.cl).n}.`)}lastSig='';render();save(true);return}
   if(!t.dataset||!t.dataset.amv)return;const[k,pk]=t.dataset.amv.split(':'),c=amGet(S,k),v=t.value;c[pk]=v!==''&&!isNaN(+v)?+v:v;lastSig='';render();save(true)});
 
 function dAskNext(){
@@ -3404,8 +3404,8 @@ function hSeas(s,g,ck){const m=calOf(s.day).m,c=CITY[ck]||CITY[s.city];return SE
 function hRef(s,g,sid){const rs=s.riv.filter(r=>r.alive&&(sid==='online'||r.shop===sid));if(!rs.length)return G[g].vk;return G[g].vk*rs.reduce((a,r)=>a+r.p[g],0)/rs.length*(sid==='online'?.95:1)}
 function hDemand(s,g,sid=0,pr){const sh=hShop(sid,s);if(!sh||(G[g].st||1)>(s.stage||1))return 0;const price=pr||sh.price[g];
   const base=sid==='online'?G[g].dem*1.3*s.online.fame*demMult(s,g)/CITY[s.city].dem:G[g].dem*demMult(s,g,sh.city);
-  return base*hSeas(s,g,sh.city)*(.85+.3*(s.ruf??50)/100)*Math.pow(hRef(s,g,sid)/price,sid==='online'?3.2:2.2)}
-function hFix(s){const sh=s.shops||[],sec=s.sec?900*(1+sh.length):0;return s.miete+personal(s)+500*energy(s)+sh.reduce((a,f)=>a+f.miete+Math.round(7000*CITY[f.city].lohn*(s.itDone?.9:1))+300*energy(s),0)+(s.online?2500:0)+sec}
+  return base*hSeas(s,g,sh.city)*(.85+.3*(s.ruf??50)/100)*Math.pow(hRef(s,g,sid)/price,sid==='online'?3.2:2.2)*hMgrBoost(s,sid)}
+function hFix(s){const sh=s.shops||[],sec=s.sec?900*(1+sh.length):0;return hMgrSum(s)+(s.zek?3000:0)+s.miete+personal(s)+500*energy(s)+sh.reduce((a,f)=>a+f.miete+Math.round(7000*CITY[f.city].lohn*(s.itDone?.9:1))+300*energy(s),0)+(s.online?2500:0)+sec}
 function hBatTake(s,sid,q){let left=q,dmin=Infinity;for(const b of s.bat){if(b.sid!==sid||left<=0)continue;const t=Math.min(b.q,left);b.q-=t;left-=t;dmin=Math.min(dmin,b.d)}s.bat=s.bat.filter(b=>b.q>0);return dmin===Infinity?Math.floor(s.day):dmin}
 function hSell(){const s=S,d=Math.floor(s.day);
   for(const sid of hOutlets(s)){const sh=hShop(sid);
@@ -3415,11 +3415,11 @@ function hSell(){const s=S,d=Math.floor(s.day);
       if(n>0){let ret=0;if(sh.online)ret=Math.min(n,Math.floor(n*HRET[g]+Math.random()));
         const net=n-ret;sh.stock[g]-=net;if(g==='essen')hBatTake(s,hBatSid(sid),net);
         const rev=net*sh.price[g],cost=net*sh.avg[g]+(sh.online?n*hShip(g)+ret*3:0);
-        s.money+=rev-(sh.online?n*hShip(g)+ret*3:0);s.mon.ums+=rev;s.mon.cogs+=cost;sh.sold[g]=(sh.sold[g]||0)+net;
-        if(sh.stock[g]===0&&!sh.online)news(`${G[g].n} ist in ${hName(sid)} ausverkauft. Zeit für Nachschub!`)}
+        s.money+=rev-(sh.online?n*hShip(g)+ret*3:0);s.mon.ums+=rev;s.mon.cogs+=cost;sh.sold[g]=(sh.sold[g]||0)+net;{const x=hSt(s,sid);x.u+=rev;x.g+=rev-cost}
+        if(sh.stock[g]===0&&!sh.online){hSt(s,sid).out++;if(!hMgr(s,sid))news(`${G[g].n} ist in ${hName(sid)} ausverkauft. Zeit für Nachschub!`)}}
       else if(sh.stock[g]===0&&dm>3&&!sh.online)s.ruf=Math.max(0,s.ruf-.04);
       if(!sh.online&&sh.old[g]>0){sh.oacc=sh.oacc||{};sh.oacc[g]=(sh.oacc[g]||0)+G[g].dem*.4*demMult(s,g,sh.city)/30;const o=Math.min(sh.old[g],Math.floor(sh.oacc[g]));sh.oacc[g]-=Math.floor(sh.oacc[g]);
-        if(o>0){const op=Math.round(sh.price[g]*.55);sh.old[g]-=o;s.money+=o*op;s.mon.ums+=o*op;s.mon.cogs+=o*sh.avg[g]}}
+        if(o>0){const op=Math.round(sh.price[g]*.55);sh.old[g]-=o;s.money+=o*op;s.mon.ums+=o*op;s.mon.cogs+=o*sh.avg[g];const x=hSt(s,sid);x.u+=o*op;x.g+=o*(op-sh.avg[g])}}
     }}
 }
 function hArrive(o){const s=S,sh=hShop(o.to||0)||hShop(0),g=o.g;let q=o.q;
@@ -3429,11 +3429,11 @@ function hArrive(o){const s=S,sh=hShop(o.to||0)||hShop(0),g=o.g;let q=o.q;
   news(`Angekommen: ${nf.format(q)} × ${G[g].n} ${o.kind?'von '+hName(o.from):'aus '+REG[o.reg][0]} sind in ${hName(o.to||0)} eingetroffen.`)}
 function hDay(){const s=hMig(S),d=Math.floor(s.day);
   if(s.svc&&s.svc.length)for(const x of [...s.svc])if(x.until<=d){s.svc=s.svc.filter(y=>y!==x);news(x.k==='marketing'?`Die Kampagne für ${G[x.g].n} ist vorbei.`:x.k==='influ'?`Der Influencer-Effekt für ${G[x.g].n} lässt nach.`:x.k==='skandal'?`Der Skandal um ${G[x.g].n} ist vergessen.`:'Die Einkaufsberatung ist abgeschlossen. Ab jetzt gelten wieder die normalen Einkaufspreise.')}
-  hSell();
+  hSell();hMgrDay(s);
   // Lebensmittel verderben nach 40 Tagen
   const spoil={};for(const b of s.bat)if(d-b.d>40){spoil[b.sid]=(spoil[b.sid]||0)+b.q;b.q=0}
   s.bat=s.bat.filter(b=>b.q>0);
-  for(const sid in spoil){const sh=hShop(sid==='0'?0:+sid);if(!sh)continue;const q=Math.min(sh.stock.essen,spoil[sid]);if(q>0){sh.stock.essen-=q;s.mon.cogs+=q*sh.avg.essen;news(`${nf.format(q)} Paletten Lebensmittel in ${hName(sh.id)} sind abgelaufen und müssen entsorgt werden.`)}}
+  for(const sid in spoil){const sh=hShop(sid==='0'?0:+sid);if(!sh)continue;const q=Math.min(sh.stock.essen,spoil[sid]);if(q>0){sh.stock.essen-=q;s.mon.cogs+=q*sh.avg.essen;hSt(s,sh.id).sp+=q*sh.avg.essen;news(`${nf.format(q)} Paletten Lebensmittel in ${hName(sh.id)} sind abgelaufen und müssen entsorgt werden.`)}}
   // neues Smartphone-Modell
   if(d>=s.nextModel){s.nextModel=d+150+Math.floor(Math.random()*60);let n=0;for(const sid of hOutlets(s)){const sh=hShop(sid);if(sh.online)continue;n+=sh.stock.phone;sh.old.phone=(sh.old.phone||0)+sh.stock.phone;sh.stock.phone=0}
     if(!evOn(s,'launch'))s.ev.push({id:'launch',left:2});news(`Ein neues Smartphone-Modell ist da! Die Nachfrage steigt.${n?` Deine ${nf.format(n)} Geräte im Lager sind jetzt Vorjahresmodelle und gehen nur noch mit Rabatt weg.`:''}`)}
@@ -3483,7 +3483,7 @@ function hMonthPre(){const s=S;
   for(const c of [...s.hcon]){const o={id:s.nextId++,g:c.g,reg:c.reg,q:c.q,unit:c.unit,cost:c.unit*c.q,days:quote(s,c.g,c.reg,1,c.q,hCity(c.to)).days,el:0,legs:legsFor(c.reg,hCity(c.to)),to:c.to};
     s.money-=o.cost;s.mon.buy+=o.cost;s.orders.push(o);c.left--;
     if(c.left<=0){s.hcon=s.hcon.filter(x=>x!==c);news(`Rahmenvertrag über ${G[c.g].n} aus ${REG[c.reg][0]} ist ausgelaufen.`)}}}
-function hMonth(){const s=S;
+function hMonth(){const s=S;hMgrMonth(s);
   for(const f of s.shops)f.sold={};if(s.online){s.online.sold={};s.online.fame=Math.min(1,s.online.fame+.08)}
   if(s.ruf<70)s.ruf=Math.min(70,s.ruf+1.5);
   for(const sid of [0,...s.shops.map(f=>f.id)])if(s.riv.filter(r=>r.alive&&r.shop===sid).length<3&&Math.random()<.1){const r=hNewRiv(s,sid,true);news(`Neuer Konkurrent in ${hName(sid)}: ${r.n} eröffnet mit Eröffnungsrabatten.`)}
@@ -3494,6 +3494,71 @@ const hCity=sid=>sid==='online'||!sid?S.city:hShop(sid).city;
 function legsCC(a,b){const A=CITY[a],B=CITY[b];if(A.lm===B.lm&&hav(A.c,B.c)<3000)return[{m:'truck',pts:[A.c,B.c]}];
   const sr=seaRoute(A.port,B.port,suezBlk()),L=[];if(hav(A.c,PN[A.port])>30)L.push({m:'truck',pts:[A.c,PN[A.port]]});L.push({m:'ship',pts:sr.pts});if(hav(PN[B.port],B.c)>30)L.push({m:'truck',pts:[PN[B.port],B.c]});return L}
 function hMoveQuote(s,g,from,to){const L=legsCC(hCity(from),hCity(to));let tc=0,days=0;for(const l of L){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}return{tc:tc*fuel(s),days:Math.max(1,Math.round(days)),legs:L}}
+// ===== Handel: Geschäftsführung, Ladenautomatik, Zentraleinkauf, Filialvergleich =====
+const HMGR={1:{n:'Junior',sal:3200,err:.25,t:'günstig, macht aber Fehler: bestellt mal zu viel oder beim falschen Lieferanten, Preise schwanken'},2:{n:'Erfahren',sal:4800,err:.07,t:'solide, kaum Fehler, plant die Saison mit ein'},3:{n:'Top',sal:7500,err:0,t:'teuer, holt spürbar mehr heraus: mehr Kunden, genaue Preise, kluges Umlagern'}};
+const HSTRAT={discount:{n:'Discount',f:.9,t:'günstig – mehr Kunden, weniger Marge'},markt:{n:'Marktpreis',f:1,t:'Preise wie die Konkurrenz'},premium:{n:'Premium',f:1.12,t:'teurer – weniger Kunden, mehr Marge'}};
+const hK=sid=>String(sid);
+const hPhys=s=>[0,...(s.shops||[]).map(f=>f.id)];
+const hMgr=(s,sid)=>(s.mgr||{})[hK(sid)]||null;
+const hMgrSal=(s,sid,lvl)=>Math.round(HMGR[lvl].sal*(sid==='online'?1:CITY[hShop(sid,s).city].lohn||1)/50)*50;
+const hMgrSum=s=>Object.values(s.mgr||{}).reduce((a,m)=>a+m.sal,0);
+const hMgrBoost=(s,sid)=>{const m=hMgr(s,sid);return m?1+.03*(m.lvl-1):1};
+function hSt(s,sid){const m=s.hst||(s.hst={}),k=hK(sid);return m[k]||(m[k]={u:0,g:0,sp:0,out:0,pu:0,pg:0,psp:0,pout:0})}
+function hShopFix(s,sid){if(sid==='online')return 2500;if(!sid)return s.miete+personal(s)+500*energy(s);const f=hShop(sid,s);return f?f.miete+Math.round(7000*CITY[f.city].lohn*(s.itDone?.9:1))+300*energy(s):0}
+function hSeasRatio(s,g,ck){const c=CITY[ck]||CITY[s.city],m=calOf(s.day).m,ix=mm=>c.c[1]<0&&['sport','moebel','essen'].includes(g)?(mm+6)%12:mm;return SEAS[g][ix((m+1)%12)]/Math.max(.1,SEAS[g][ix(m)])}
+function hBestSup(s,g,sid,q){let best=null;for(const[r,f]of SUP[g]){if(s.out&&s.out[r])continue;const qt=quote(s,g,r,f,Math.max(1,q||1),hCity(sid));if(!best||qt.unit<best.q.unit)best={r,f,q:qt}}return best}
+const hDmD=(s,g,sid)=>(hDemand(s,g,sid)+(sid===0&&s.online?hDemand(s,g,'online'):0))/30;
+function hRestock(s,sid,days,opt={}){const sh=hShop(sid);if(!sh||sh.online)return 0;let n=0;
+  for(const g of hGoods(s)){let dm=hDmD(s,g,sid);if(dm<=0)continue;if(opt.seas)dm*=Math.max(.6,Math.min(1.8,hSeasRatio(s,g,sh.city)));
+    const onw=s.orders.filter(o=>o.g===g&&(o.to||0)===sid).reduce((a,o)=>a+o.q,0);let q=Math.max(10,Math.ceil(dm*days));if(g==='essen')q=Math.min(q,Math.max(10,Math.ceil(dm*32)));
+    const best=hBestSup(s,g,sid,q);if(!best)continue;if(sh.stock[g]+onw>=dm*(best.q.days+5))continue;let reg=best.r;
+    if(opt.err&&Math.random()<opt.err){if(Math.random()<.5)q=Math.round(q*1.6);else{const alt=pick(SUP[g].filter(x=>!(s.out&&s.out[x[0]])));if(alt)reg=alt[0]}}
+    const o=mkOrder(s,g,reg,q,sid);if(o.cost>s.money*.8)continue;s.money-=o.cost;s.orders.push(o);s.mon.buy+=o.cost;
+    news(`${opt.who||'Automatik'}: ${nf.format(o.q)} × ${G[g].n} für ${hName(sid)} aus ${REG[reg][0]} bestellt (${eur.format(o.cost)}).`);n++}
+  return n}
+function hMgrPrices(s,sid,m){const sh=hShop(sid);if(!sh)return 0;let n=0;const err=HMGR[m.lvl].err,d=Math.floor(s.day);
+  for(const g of hGoods(s)){const dm=Math.max(.01,hDmD(s,g,sid===`online`?0:sid)),st=sh.stock[g],days=st/dm;let f=HSTRAT[m.strat||'markt'].f;
+    if(days>90)f*=.92;else if(days<6&&s.orders.some(o=>o.g===g&&(o.to||0)===(sid==='online'?0:sid)))f*=1.04;
+    let floor=sh.avg[g]*1.05;if(g==='essen'&&!sh.online){const old=s.bat.filter(b=>b.sid===hBatSid(sid)&&d-b.d>26).reduce((a,b)=>a+b.q,0);if(old>0){f*=.8;floor=sh.avg[g]*.7}}
+    let t=hRef(s,g,sid)*f*(1+(Math.random()-.5)*2*err*.25);t=Math.max(1,Math.round(Math.max(floor||1,t)));
+    if(Math.abs(t-sh.price[g])/Math.max(1,sh.price[g])>.02){sh.price[g]=t;n++}}
+  return n}
+function hMgrMove(s,sid,m){const sh=hShop(sid);if(!sh||sh.online||m.lvl<2)return 0;let n=0;
+  for(const g of hGoods(s)){const dm=hDmD(s,g,sid);if(dm<=0||sh.stock[g]>dm*5)continue;if(s.orders.some(o=>o.g===g&&(o.to||0)===sid))continue;
+    let src=null,ex=0;for(const o of hPhys(s)){if(o===sid)continue;const x=hShop(o),dx=hDmD(s,g,o),e=x.stock[g]-dx*45;if(e>ex){ex=e;src=o}}
+    if(src==null||ex<5)continue;const q=Math.floor(Math.min(ex,dm*20));if(q<5)continue;const mq=hMoveQuote(s,g,src,sid);if(mq.tc>sh.price[g]*.15)continue;
+    const from=hShop(src),cost=mq.tc*q;from.stock[g]-=q;let bd;if(g==='essen')bd=hBatTake(s,hBatSid(src),q);s.money-=cost;s.mon.cogs+=cost;
+    s.orders.push({id:s.nextId++,kind:'um',g,q,unit:from.avg[g],cost,days:mq.days,el:0,legs:mq.legs,from:src,to:sid,bd});
+    news(`${m.name} (${hName(sid)}) holt ${nf.format(q)} × ${G[g].n} aus ${hName(src)} (${mq.days} Tage).`);n++}
+  return n}
+function hMgrDay(s){if(!s.mgr)return;const d=Math.floor(s.day);
+  for(const[k,m]of Object.entries(s.mgr)){const sid=k==='online'?'online':+k;if(sid!=='online'&&sid!==0&&!s.shops.some(f=>f.id===sid)){delete s.mgr[k];continue}
+    if(sid!=='online'){hRestock(s,sid,m.lvl===1?30+Math.floor(Math.random()*25):30,{err:HMGR[m.lvl].err,seas:m.lvl>=2,who:`${m.name} (${hName(sid)})`});hMgrMove(s,sid,m)}
+    if((d+m.id)%7===0){const n=hMgrPrices(s,sid,m);if(n)news(`${m.name} hat in ${hName(sid)} ${n} ${n===1?'Preis':'Preise'} angepasst (${HSTRAT[m.strat||'markt'].n}).`)}}}
+function hMgrMonth(s){for(const k in (s.hst||{})){const x=s.hst[k];x.pu=x.u;x.pg=x.g;x.psp=x.sp;x.pout=x.out;x.u=x.g=x.sp=x.out=0}
+  for(const[k,m]of Object.entries(s.mgr||{})){const sid=k==='online'?'online':+k;m.mo=(m.mo||0)+1;const x=hSt(s,sid),prof=x.pg-hShopFix(s,sid)-m.sal;m.mood=Math.max(0,Math.min(100,(m.mood??70)+(prof>0?4:-7)+(Math.random()-.5)*6));
+    if(m.lvl===1&&m.mo>=9&&Math.random()<.4){m.lvl=2;m.sal=hMgrSal(s,sid,2);m.mood=Math.min(100,m.mood+10);news(`${m.name} (${hName(sid)}) hat dazugelernt und ist jetzt erfahrene Geschäftsführung. Gehalt jetzt ${eur.format(m.sal)}.`)}
+    if(m.mood<30&&Math.random()<.25){delete s.mgr[k];news(`${m.name} kündigt als Geschäftsführung von ${hName(sid)} – zu viel Frust. Die Stelle ist wieder frei.`);continue}
+    if(m.lvl===3&&Math.random()<.02){delete s.mgr[k];news(`${m.name} wurde von der Konkurrenz abgeworben. ${hName(sid)} braucht eine neue Geschäftsführung.`)}}}
+let hmSid=null;
+function hmOpen(sid){hmSid=sid;const s=S;const cands=[1,2,3].map(l=>({l,name:pick(FN)+' '+pick(LN),sal:hMgrSal(s,sid,l)}));window.__hmc=cands;
+  showDlg(`<div class="pa"><h2 style="margin:0 0 4px">Geschäftsführung für ${hName(sid)}</h2><p class="sub" style="margin:0 0 10px">${sid==='online'?'Die Leitung des Onlineshops kümmert sich um die Preise im Shop. Die Ware kommt aus dem Lager des Hauptladens.':'Die Geschäftsführung bestellt selbst nach, setzt die Preise nach deiner Strategie, verkauft alte Ware rechtzeitig ab und holt fehlende Ware aus anderen Läden.'} Die Suche kostet einmalig 2.000 €.</p>
+  ${cands.map((c,i)=>`<div class="pa-row"><div><b>${esc(c.name)} · ${HMGR[c.l].n}</b><span>${HMGR[c.l].t} · ${eur.format(c.sal)} / Monat</span></div><button data-hmh="${i}" ${s.money<2000?'disabled':''}>Einstellen</button></div>`).join('')}
+  <div class="btnrow" style="margin-top:12px"><button class="go" data-hmh="x">Schließen</button></div></div>`,true)}
+function hMgrNote(p){const sid=typeof hSel!=='undefined'?hSel:0,m=hMgr(S,sid);if(!m)return;const d=document.createElement('div');d.className='card';d.style.marginBottom='12px';
+  d.innerHTML=`<b>${esc(m.name)}</b> leitet ${hName(sid)} (${HMGR[m.lvl].n}, Strategie ${HSTRAT[m.strat||'markt'].n}). Einkauf und Preise macht die Geschäftsführung – deine Preisänderungen werden beim nächsten Wochencheck angepasst.`;p.prepend(d)}
+function hCompare(s){const outs=hOutlets(s);
+  const rows=outs.map(o=>{const sh=hShop(o),x=hSt(s,o),m=hMgr(s,o),val=sh.online?0:hGoods(s).reduce((a,g)=>a+sh.stock[g]*sh.avg[g],0),fix=hShopFix(s,o)+(m?m.sal:0),prof=x.pg-fix,outN=sh.online?0:hGoods(s).filter(g=>sh.stock[g]<1).length;
+    return`<tr><th scope="row">${hName(o)}<br><small class="m">${o===0?'Hauptladen':sh.online?'Onlineshop':'Filiale'}</small></th><td class="r">${eur.format(x.u)}<br><small class="m">Vormonat ${eur.format(x.pu)}</small></td><td class="r ${x.pu?(x.pg-fix<0?'neg':'pos'):''}">${x.pu?eur.format(x.pg-fix):'–'}</td><td class="r">${sh.online?'Hauptlager':eur.format(val)}</td><td class="r ${outN?'neg':''}">${sh.online?'–':outN+' Waren'}</td><td class="r">${x.sp||x.psp?eur.format(x.sp+x.psp):'–'}</td>
+      <td>${m?`<b>${esc(m.name)}</b><br><small class="m">${HMGR[m.lvl].n} · ${eur.format(m.sal)} · ${m.mood<40?'unzufrieden':'zufrieden'}</small><br><select data-hstrat="${o}" aria-label="Strategie" style="min-height:30px;margin-top:4px">${Object.entries(HSTRAT).map(([k,v])=>`<option value="${k}" ${(m.strat||'markt')===k?'selected':''}>${v.n}</option>`).join('')}</select> <button class="linkbtn" data-hmx="${o}">entlassen</button>`:`<button data-hmo="${o}">Geschäftsführung einstellen …</button>`}</td></tr>`}).join('');
+  const nPhys=hPhys(s).length;
+  return`<h2>Filialvergleich</h2><p class="m" style="margin:0 0 8px">Gewinn = Rohertrag des Vormonats minus Miete, Personal und Geschäftsführung des Ladens.</p><div class="ftabw" style="margin-bottom:14px"><table class="ftab"><thead><tr><th scope="col">Laden</th><th scope="col" class="r">Umsatz Monat</th><th scope="col" class="r">Gewinn Vormonat</th><th scope="col" class="r">Lagerwert</th><th scope="col" class="r">Ausverkauft</th><th scope="col" class="r">Verdorben</th><th scope="col">Geschäftsführung</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="card" style="margin-bottom:16px"><div class="gh"><b>Zentraler Einkauf</b>${s.zek?'<span class="tag" style="background:var(--good,#2a9d5c);color:#fff">aktiv</span>':''}</div><p class="m" style="margin:6px 0">${s.zek?'Die Einkaufsabteilung bündelt die Bestellungen aller Läden: Jede Bestellung bekommt den Mengenrabatt, als wäre sie dreimal so groß, plus 2 % extra.':`Ab 3 Läden kann eine Einkaufsabteilung die Bestellungen aller Läden bündeln: deutlich höhere Mengenrabatte (wie bei dreifacher Menge, plus 2 %). Einrichtung 80.000 €, laufend 3.000 € im Monat.`}</p>${s.zek?'':`<div class="btnrow"><button class="go" data-hzek="1" ${nPhys<3||s.money<80000?'disabled':''}>Einkaufsabteilung gründen</button>${nPhys<3?`<span class="m" style="align-self:center">Du hast ${nPhys} von 3 Läden.</span>`:''}</div>`}</div>`}
+function hClickMgr(b){const s=S;
+  if(b.dataset.hmo!==undefined){hmOpen(b.dataset.hmo==='online'?'online':+b.dataset.hmo);return true}
+  if(b.dataset.hmx!==undefined){const k=b.dataset.hmx,m=(s.mgr||{})[k];if(!m)return true;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='wirklich entlassen? (1 Monatsgehalt Abfindung)';return true}s.money-=m.sal;s.mon.cogs+=m.sal;delete s.mgr[k];news(`${m.name} ist nicht mehr Geschäftsführung von ${hName(k==='online'?'online':+k)}.`);lastSig='';render();save(true);return true}
+  if(b.dataset.hzek){if(s.zek||hPhys(s).length<3||s.money<80000)return true;s.money-=80000;s.mon.cogs+=80000;s.zek=true;news('Die zentrale Einkaufsabteilung ist gegründet: Ab jetzt gibt es für alle Läden höhere Mengenrabatte.');lastSig='';render();hud();save(true);return true}
+  return false}
 function hAsk(a,btns){const s=S;
   if(a.t==='hgross')return{html:`<h2>Großauftrag: ${esc(a.co)}</h2><p class="sub">${esc(a.co)} möchte <b>${nf.format(a.n)} × ${G[a.g].n}</b> zum Stückpreis von ${eur.format(a.p)} (dein Ladenpreis: ${eur.format(s.price[a.g])}). Liefertermin in ${a.days} Tagen aus deinem Hauptladen. Du hast gerade ${nf.format(s.stock[a.g])} auf Lager. Lieferst du zu wenig, kostet das 20 % Vertragsstrafe auf die fehlende Menge.</p>${vkNote(s,a.co,a.n*a.p)}`+
     btns([['ok','Annehmen',`${eur.format(a.n*a.p)} Umsatz · Kundenzufriedenheit +2 bei pünktlicher Lieferung`,true],['no','Ablehnen','']]),
@@ -3550,7 +3615,7 @@ function hLaden(p){const s=hMig(S),m=s.mon,fc=hFix(s),int=intr(s),pr=m.ums-m.cog
 function hFilialen(p){const s=hMig(S),outs=hOutlets(s),phys=outs.filter(o=>o!=='online');
   const maxF=HMAXF[s.stage],opts=CK.filter(k=>k!==s.city&&!s.shops.some(f=>f.city===k)&&(s.stage>=3||CITY[k].lm===CITY[s.city].lm)),fc=k=>15000+3*CITY[k].miete;
   const mg=hGoods(s),mv=window.__hmv||{from:0,to:phys[1]??0,g:mg[0],q:10},mq=phys.length>1?hMoveQuote(s,mv.g,mv.from,mv.to):null;
-  p.innerHTML=`<div class="split"><div><h2>Deine Verkaufsstellen</h2><div class="sgrid">${outs.map(o=>{const sh=hShop(o),val=hGoods(s).reduce((a,g)=>a+(sh.online?0:sh.stock[g]*sh.avg[g]),0);
+  p.innerHTML=`${hCompare(s)}<div class="split"><div><h2>Deine Verkaufsstellen</h2><div class="sgrid">${outs.map(o=>{const sh=hShop(o),val=hGoods(s).reduce((a,g)=>a+(sh.online?0:sh.stock[g]*sh.avg[g]),0);
     return`<div class="card"><div class="gh"><b>${hName(o)}</b><span class="tag">${o===0?'Hauptladen':sh.online?'online':'Filiale'}</span></div><div class="kv">${sh.online?`<span>Bekanntheit</span><span>${Math.round(s.online.fame*100)} %</span><span>Kosten</span><span>2.500 € im Monat + Versand</span>`:`<span>Miete</span><span>${eur.format(o===0?s.miete:sh.miete)}</span><span>Personal</span><span>${eur.format(o===0?personal(s):Math.round(7000*CITY[sh.city].lohn*(s.itDone?.9:1)))}</span><span>Warenwert</span><span>${eur.format(val)}</span><span>Kaufkraft</span><span>${Math.round(CITY[sh.city].dem*100)} %</span>`}</div>
     <div class="btnrow"><button data-hsel="${o}" data-go2="laden">Zum ${sh.online?'Shop':'Laden'}</button></div></div>`}).join('')}</div>
     ${phys.length>1?`<h2 style="margin-top:20px">Ware umlagern</h2><div class="card"><p class="m">Schick Ware von einem Laden zum anderen, zum Beispiel wenn ein Laden zu viel und der andere zu wenig hat.</p>
@@ -3575,6 +3640,7 @@ function hClick(b){const s=S;
     s.money-=c;const f={id:s.nextId++,city:k,miete:CITY[k].miete,stock:{},avg:{},price:{},acc:{},old:{},sold:{}};for(const g of GK){f.stock[g]=0;f.avg[g]=0;f.price[g]=Math.round(G[g].vk*(.9+.1*CITY[k].dem)/10)*10;f.acc[g]=0;f.old[g]=0}
     s.shops.push(f);hNewRiv(s,f.id);hNewRiv(s,f.id);hSel=f.id;hDest=f.id;news(`Neue Filiale in ${CITY[k].n} eröffnet (${eur.format(c)}). Die Regale sind noch leer: Bestelle Ware dorthin oder lagere welche um.`);return re()}
   if(b.dataset.honline){if(s.online||s.money<25000)return true;s.money-=25000;s.online={price:{},acc:{},sold:{},fame:.3};for(const g of GK){s.online.price[g]=Math.round(G[g].vk*.95/10)*10;s.online.acc[g]=0}news('Dein Onlineshop ist online! Er verkauft aus dem Lager deines Hauptladens.');return re()}
+  if(hClickMgr(b))return true;
   if(b.dataset.hmove){const mv=window.__hmv||{};const sh=hShop(mv.from),q=Math.min(+mv.q||0,sh?sh.stock[mv.g]:0);if(!sh||q<1||mv.from===mv.to)return true;
     const mq=hMoveQuote(s,mv.g,mv.from,mv.to),cost=mq.tc*q;sh.stock[mv.g]-=q;let bd;if(mv.g==='essen')bd=hBatTake(s,hBatSid(mv.from),q);s.money-=cost;s.mon.cogs+=cost;
     s.orders.push({id:s.nextId++,kind:'um',g:mv.g,q,unit:sh.avg[mv.g],cost,days:mq.days,el:0,legs:mq.legs,from:mv.from,to:mv.to,bd});news(`${nf.format(q)} × ${G[mv.g].n} gehen von ${hName(mv.from)} nach ${hName(mv.to)} (${mq.days} Tage, ${eur.format(cost)}).`);return re()}
@@ -3922,6 +3988,9 @@ function paAct(a){const e=S.team.find(x=>x.id===paId);if(!e)return;const d=Math.
 dlgBox.addEventListener('click',ev=>{const b=ev.target.closest('[data-cua]');if(!b||cuId==null)return;ev.stopPropagation();const c=cuGet(S,cuId);
   if(b.dataset.cua==='blk'){c.blk=!c.blk;cuLog(S,cuId,c.blk?'Kunde gesperrt':'Sperre aufgehoben');news(c.blk?`${cuId} ist gesperrt. Von dieser Firma nimmst du keine Aufträge mehr an.`:`Die Sperre für ${cuId} ist aufgehoben.`);cuClean(S);lastSig='';render();save(true);cuShow();return}
   cuId=null;hideDlg()});
+dlgBox.addEventListener('click',ev=>{const b=ev.target.closest('[data-hmh]');if(!b||hmSid==null)return;ev.stopPropagation();const v=b.dataset.hmh;if(v==='x'){hmSid=null;hideDlg();return}
+  const c=(window.__hmc||[])[+v];if(!c||S.money<2000)return;S.money-=2000;S.mon.cogs+=2000;S.mgr=S.mgr||{};S.mgr[hK(hmSid)]={id:S.nextId++,name:c.name,lvl:c.l,sal:c.sal,mood:75,strat:'markt',mo:0,since:Math.floor(S.day)};
+  news(`${c.name} ist jetzt Geschäftsführung von ${hName(hmSid)} (${HMGR[c.l].n}, ${eur.format(c.sal)} im Monat).`);hMgrPrices(S,hmSid,S.mgr[hK(hmSid)]);hmSid=null;hideDlg();lastSig='';render();hud();save(true)});
 dlgBox.addEventListener('click',ev=>{const b=ev.target.closest('[data-po]');if(!b||poR==null)return;ev.stopPropagation();if(b.dataset.po==='close'){poR=null;hideDlg();return}const[id,x]=b.dataset.po.split(':');poTry(+id,+x);lastSig='';render();hud();save(true);poShow()});
 dlgBox.addEventListener('click',ev=>{const b=ev.target.closest('[data-pa]');if(!b||!paId)return;ev.stopPropagation();paAct(b.dataset.pa)});
 

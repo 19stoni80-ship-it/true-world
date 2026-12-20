@@ -33,6 +33,8 @@ Für alle Zweige: Monatsbericht am Monatsende, Nachrichten mit Sprung zu Kunde/M
 Konzern-Übersicht mit Warnungen und Synergien in Euro. Abwerben von Mitarbeitern der Konkurrenz (Dienstleistungen, F&E).
 IT-Servicecenter (Dienstleistungen): Niederlassungen nur für Wartungsverträge, Ausbaustufen Hotline/Fernwartung/24-7,
 Basis- und Premium-Verträge, Support-Techniker, Kennzahlen, Vertragsverlängerung und Konzern-IT (−3 % Fixkosten).
+Handel: Geschäftsführung pro Laden (Junior/Erfahren/Top) für Einkauf, Preise, Abverkauf und Umlagern, Preisstrategie,
+Lager-Automatik für jeden Laden, zentraler Einkauf ab 3 Läden und Filialvergleich.
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
