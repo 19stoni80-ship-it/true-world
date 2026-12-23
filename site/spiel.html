@@ -692,7 +692,7 @@ function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.queryS
 $('#navmain').addEventListener('click',e=>{const k=e.target.closest('[data-kzsw]');if(k){kzSwitch(+k.dataset.kzsw);return}const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
 function shipCards(){
   return S.orders.length?`<div class="sgrid">${S.orders.map(o=>{const f=Math.min(1,o.el/o.days);return`<div class="card"><div class="gh"><b>${nf.format(o.q)} × ${(G[o.g]||RM[o.g]).n}</b><span class="tag">${o.legs[0].m==='ship'?'Schiff':'Lkw'}</span></div>
-    <div class="m2" style="font-size:13px;color:var(--mute)">${o.kind?'von '+esc(hName(o.from)):'aus '+REG[o.reg][0]}${isH()&&(o.to||o.kind)?' nach '+esc(hName(o.to||0)):''}</div>
+    <div class="m2" style="font-size:13px;color:var(--mute)">${o.kind==='own'?'aus deiner Fabrik '+esc(o.own):o.kind?'von '+esc(hName(o.from)):'aus '+REG[o.reg][0]}${isH()&&(o.to||o.kind)?' nach '+esc(hName(o.to||0)):''}</div>
     <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div><div class="kv" style="margin-top:6px"><span>Ankunft</span><span>${dstr(Math.floor(o.el<o.days?S.day+(o.days-o.el):S.day))}</span><span>Bezahlt</span><span>${eur.format(o.cost)}</span></div></div>`}).join('')}</div>`
     :'<p class="m">Gerade ist nichts unterwegs. Neue Ware bestellst du unter Einkauf.</p>';
 }
@@ -735,7 +735,7 @@ function render(){
     p.innerHTML=`<div class="split"><div><div class="goods">${gs.map(g=>`<button data-g="${g}" aria-pressed="${g===selGood}">${G[g].n}</button>`).join('')}</div>
     ${outs.length>1?`<div class="seg" style="flex-wrap:wrap;margin:0 0 10px"><span class="m" style="align-self:center;margin:0 6px 0 0">Liefern an</span>${outs.map(o=>`<button data-hdest="${o}" class="${o===hDest?'on':''}">${hName(o)}</button>`).join('')}</div>`:''}
     <p class="m">Preise je ${G[selGood].u}, frei ${esc(dn)}. Bezahlt wird bei Bestellung. Mengenrabatt: ab 50 Stück 3 %, ab 100 Stück 6 %, ab 250 Stück 10 %. Klicke einen Lieferanten, um seine Route auf der Karte zu sehen.</p>
-    ${cons.length?`<div class="card" style="margin-bottom:12px"><div class="gh"><b>Rahmenverträge</b><span class="tag">jeden Monatsende eine Lieferung</span></div>${cons.map(c=>`<div class="kv"><span>${nf.format(c.q)} × ${G[c.g].n} aus ${REG[c.reg][0]} nach ${esc(hName(c.to))}</span><span>${eur2.format(c.unit)} · noch ${c.left} M. <button data-hconx="${c.id}" style="min-height:30px;padding:0 8px;margin-left:6px">Kündigen</button></span></div>`).join('')}</div>`:''}`+list.map(({r,q})=>{const out=isH()&&S.out&&S.out[r],fx=isH()?hFx(S,r):1,ql=HQUAL[r]||2;return`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
+    ${cons.length?`<div class="card" style="margin-bottom:12px"><div class="gh"><b>Rahmenverträge</b><span class="tag">jeden Monatsende eine Lieferung</span></div>${cons.map(c=>`<div class="kv"><span>${nf.format(c.q)} × ${G[c.g].n} aus ${REG[c.reg][0]} nach ${esc(hName(c.to))}</span><span>${eur2.format(c.unit)} · noch ${c.left} M. <button data-hconx="${c.id}" style="min-height:30px;padding:0 8px;margin-left:6px">Kündigen</button></span></div>`).join('')}</div>`:''}`+kzOwnCard()+list.map(({r,q})=>{const out=isH()&&S.out&&S.out[r],fx=isH()?hFx(S,r):1,ql=HQUAL[r]||2;return`<div class="card${hlSup===r?' hl':''}" data-sup="${r}">
       <div class="gh"><b>${REG[r][0]}</b><span class="tag">${q.mode==='ship'?'Schiff + Lkw':'Lkw'} · ${q.days} Tage</span></div>
       ${isH()?`<div style="font-size:13px;color:var(--mute);margin-top:2px">Qualität ${'★'.repeat(ql)}${'☆'.repeat(3-ql)}${HCUR[r]&&Math.abs(fx-1)>=.01?` · ${HCUR[r]} ${fx>1?'+':''}${Math.round((fx-1)*100)} %`:''}${out?` · <b class="neg">Lieferant fällt aus bis ${dstr(out)}</b>`:''}</div>`:''}
       <div class="kv" style="margin-top:6px"><span>Einkauf</span><span>${eur2.format(q.ek)}</span><span>Zoll</span><span>${eur2.format(q.zoll)}</span><span>Transport</span><span>${eur2.format(q.tc)}</span><span class="t">Gesamt je Einheit</span><span class="t">${eur2.format(q.unit)}</span></div>
@@ -1368,6 +1368,11 @@ const AMF={
  'handel:fill':(s,c)=>{let n=0;for(const sid of hPhys(s)){if(hMgr(s,sid))continue;const a=(s.hAuto||{})[hK(sid)]||{on:true,days:c.days||30};if(a.on)n+=hRestock(s,sid,a.days)}return n}};
 function amDay(s){if(!s||!s.am||s.over)return;for(const r of AMR[s.zweig]||[]){const c=s.am[r.k];if(!c||!c.on)continue;const f=AMF[s.zweig+':'+r.k];if(!f)continue;try{const n=f(s,c)||0;if(n){c.cnt=(c.cnt||0)+n;c.mc=(c.mc||0)+n}}catch(e){console.error('Automatik',e)}}}
 function amMonth(s){if(s.am)for(const k in s.am)s.am[k].mc=0}
+$('#pane').addEventListener('input',e=>{const t=e.target;if(t.id==='q-own')QTY['own'+selGood]=+t.value;else if(t.id&&t.id.startsWith('kzq-'))QTY['kzq'+t.id.slice(4)]=+t.value});
+$('#pane').addEventListener('change',e=>{const t=e.target;if(t.id&&t.id.startsWith('kzd-'))QTY['kzd'+t.id.slice(4)]=t.value});
+$('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-kzbuy],[data-kzship]');if(!b)return;
+  if(b.dataset.kzbuy){const PF=kzProdF(),q=+($('#q-own')||{}).value||0;if(!PF)return;const err=kzShip(PF,S,selGood,q,hDest);if(err)note(err);lastSig='';render();hud();save(true);return}
+  if(b.dataset.kzship){const g=b.dataset.kzship,HF=kzHandelF(),q=+($('#kzq-'+g)||{}).value||0,dv=($('#kzd-'+g)||{}).value;if(!HF)return;const dest=dv==='zl'?'zl':+dv;const err=kzShip(S,HF,g,q,dest);if(err)note(err);lastSig='';render();hud();save(true)}});
 $('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-nl],[data-cuo],[data-cuf],[data-cus],[data-amt],[data-rpeek],[data-fpo],[data-mrep]');if(!b)return;
   if(b.dataset.nl){nGo(b.dataset.nl);return}
   if(b.dataset.cuo){cuOpen(b.dataset.cuo);return}
@@ -2670,7 +2675,7 @@ function renderProd(p){
       </div><div class="mapslot" id="mslot"></div></div>`;
   }else if(tab==='vertrieb'){
     const prods=PK.filter(q=>S.stock[q]>=1||S.lines.some(l=>l.p===q));
-    p.innerHTML=`<div class="split"><div><h2>Händler-Anfragen</h2><p class="m">Händler bestellen eine Menge zu einem festen Preis bis zu einem Termin. Angenommene Aufträge werden automatisch verladen, sobald genug Ware im Lager ist.</p>
+    p.innerHTML=`${kzShipCard()}<div class="split"><div><h2>Händler-Anfragen</h2><p class="m">Händler bestellen eine Menge zu einem festen Preis bis zu einem Termin. Angenommene Aufträge werden automatisch verladen, sobald genug Ware im Lager ist.</p>
       ${S.pOff.length?S.pOff.map(o=>{const cl=pCl(o.cl),P_=PR[o.p],km=roadKm(CITY[S.city].c,cl.c),tc=Math.round(km*.006*P_.w*o.q*fuel(S)+150);return`<div class="card"><div class="gh"><b>${esc(cl.n)}${vkTag(S,cl.n)}</b><span class="tag">${esc(cl.city)}</span></div>
         <div style="font-size:13px;color:var(--mute)">${cl.stamm?'Stammkunde · ':''}Angebot gilt bis ${dstr(o.exp)}</div>${vkNote(S,cl.n,Math.round(o.q*o.price))}
         <div class="kv" style="margin-top:6px"><span>Ware</span><span>${nf.format(o.q)} ${P_.u} ${esc(P_.n)}</span><span>Preis</span><span>${eur2.format(o.price)} je ${P_.u}</span><span>Auftragswert</span><span>${eur.format(o.q*o.price)}</span><span>Fracht (zahlst du)</span><span>−${eur.format(tc)}</span><span>Liefern bis</span><span>${dstr(o.due)}</span><span>Im Lager</span><span class="${S.stock[o.p]>=o.q?'pos':''}">${nf.format(Math.floor(S.stock[o.p]))}</span></div>
@@ -3431,7 +3436,7 @@ function hArrive(o){const s=S,sh=hShop(o.to||0)||hShop(0),g=o.g;let q=o.q;
   if(!o.kind){const def=HDEF[HQUAL[o.reg]||2]*(.5+Math.random());const bad=Math.floor(q*def);if(bad>=3&&Math.random()<.6){s.ask.push({t:'hqual',g,bad,unit:o.unit,sid:o.to||0,reg:o.reg})}}
   sh.avg[g]=(sh.avg[g]*sh.stock[g]+o.unit*q)/(sh.stock[g]+q);sh.stock[g]+=q;
   if(g==='essen')s.bat.push({sid:hBatSid(o.to||0),q,d:o.kind?o.bd||Math.floor(s.day):Math.floor(s.day)});
-  news(`Angekommen: ${nf.format(q)} × ${G[g].n} ${o.kind?'von '+hName(o.from):'aus '+REG[o.reg][0]} sind in ${hName(o.to||0)} eingetroffen.`)}
+  news(`Angekommen: ${nf.format(q)} × ${G[g].n} ${o.kind==='own'?'aus deiner Fabrik '+o.own:o.kind?'von '+hName(o.from):'aus '+REG[o.reg][0]} sind in ${hName(o.to||0)} eingetroffen.`)}
 function hDay(){const s=hMig(S),d=Math.floor(s.day);
   if(s.svc&&s.svc.length)for(const x of [...s.svc])if(x.until<=d){s.svc=s.svc.filter(y=>y!==x);news(x.k==='marketing'?`Die Kampagne für ${G[x.g].n} ist vorbei.`:x.k==='influ'?`Der Influencer-Effekt für ${G[x.g].n} lässt nach.`:x.k==='skandal'?`Der Skandal um ${G[x.g].n} ist vergessen.`:'Die Einkaufsberatung ist abgeschlossen. Ab jetzt gelten wieder die normalen Einkaufspreise.')}
   hSell();hMgrDay(s);if(s.zl){zlRestock(s);zlDist(s)}
@@ -3614,6 +3619,26 @@ function pOrderPush(s,o){const ig=RM2IG[o.g],IF=ig?kzF('industrie'):null;
   s.money-=o.cost;s.mon.buy+=o.cost;s.orders.push(o);return o}
 function kzLogArrive(o){if(!o.sav||!o.sav.ltc)return;const LF=kzF('logistik');if(LF)kzCredit(LF,o.sav.ltc,'log');delete o.sav.ltc}
 // --- Bank: Cash-Pooling und Factoring ---
+// --- Eigene Fabrik → eigener Handel (direkt) ---
+const kzHandelF=()=>R&&(R.subs||[]).length?kzFirms().find(f=>kzZw(f)==='handel'&&!f.over)||null:null;
+const kzProdF=()=>R&&(R.subs||[]).length?kzFirms().find(f=>kzZw(f)==='produktion'&&!f.over)||null:null;
+function kzDestCity(HF,dest){return dest==='zl'&&HF.zl?HF.zl.city:dest?(((HF.shops||[]).find(x=>x.id===dest)||{}).city||HF.city):HF.city}
+function kzDestName(HF,dest){return dest==='zl'&&HF.zl?'Zentrallager '+CITY[HF.zl.city].n:CITY[kzDestCity(HF,dest)].n}
+function kzOwnQuote(PF,HF,g,dest){const L=legsCC(PF.city,kzDestCity(HF,dest));let tc=0,days=0;for(const l of L){const d=plen(l.pts);tc+=d*RATE[l.m]*G[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
+  const LF=kzFirms().find(f=>kzZw(f)==='logistik'&&!f.over);tc*=fuel(HF)*(LF?.75:1);const ek=Math.round(G[g].ek*(kzVP()==='kosten'?.8:.9)*100)/100;return{ek,tc,unit:ek+tc,days:Math.max(1,Math.round(days)),legs:L,LF}}
+function kzShip(PF,HF,g,q,dest){q=Math.min(Math.floor(q),pFree(PF,g));if(q<1)return'Die Fabrik hat davon gerade nichts frei.';const qt=kzOwnQuote(PF,HF,g,dest),cost=Math.round(qt.unit*q);
+  if(HF.money<cost)return`${HF.firm} hat nicht genug Geld (${eur.format(cost)} nötig).`;
+  PF.stock[g]-=q;HF.money-=cost;HF.mon.buy+=cost;const val=qt.ek*q;PF.money+=val;PF.mon.ums+=val;kzFlow('prod>handel',val);if(qt.LF)kzCredit(qt.LF,qt.tc*q,'log');
+  HF.orders.push({id:HF.nextId++,kind:'own',g,q,unit:qt.unit,cost,days:qt.days,el:0,legs:qt.legs,from:0,to:dest||0,own:PF.firm});
+  news(`${nf.format(q)} × ${PR[g].n} gehen von ${PF.firm} an ${HF.firm} (${kzDestName(HF,dest)}), Ankunft in ${qt.days} Tagen. ${eur.format(cost)} inkl. Transport.`);return null}
+function kzOwnCard(){const PF=kzProdF();if(!isH()||!PF||!PR[selGood])return'';const HF=S,fr=pFree(PF,selGood),qt=kzOwnQuote(PF,HF,selGood,hDest);
+  return`<div class="card hl" style="margin-bottom:12px"><div class="gh"><b>Eigene Fabrik: ${esc(PF.firm)}</b><span class="tag">${CITY[PF.city].n} · ${qt.days} Tage</span></div>
+    <div class="kv" style="margin-top:6px"><span>Frei verfügbar</span><span class="${fr?'pos':'neg'}">${nf.format(fr)} ${PR[selGood].u}${fr?'':' – gerade nichts frei'}</span><span>Konzernpreis</span><span>${eur2.format(qt.ek)}</span><span>Transport${qt.LF?' (eigene Logistik)':''}</span><span>${eur2.format(qt.tc)}</span><span class="t">Gesamt je Einheit</span><span class="t">${eur2.format(qt.unit)}</span></div>
+    <div class="order"><input id="q-own" type="number" min="1" step="1" value="${QTY['own'+selGood]||Math.min(fr,50)||1}" aria-label="Menge aus eigener Fabrik"><button class="go" data-kzbuy="1" ${fr?'':'disabled'}>Aus eigener Fabrik bestellen</button></div>
+    <p class="m" style="font-size:12px;margin:6px 0 0">Ware, die die Fabrik für Händleraufträge zurückgelegt hat, zählt nicht mit. Teilmengen gehen.</p></div>`}
+function kzShipCard(){const HF=kzHandelF();if(!isP()||!HF)return'';const ps=PK.filter(g=>G[g]&&((S.stock[g]||0)>=1||S.lines.some(l=>l.p===g)));if(!ps.length)return'';const dests=[0,...(HF.shops||[]).map(f=>f.id),...(HF.zl?['zl']:[])];
+  return`<div class="card hl" style="margin-bottom:14px"><div class="gh"><b>An eigenen Handel liefern</b><span class="tag">${esc(HF.firm)}</span></div><p class="m" style="margin:4px 0 8px">Schicke freie Ware direkt an deine Läden oder dein Zentrallager. ${esc(HF.firm)} bezahlt den Konzernpreis (${kzVP()==='kosten'?'Selbstkosten':'Marktpreis'}) plus Transport${kzFirms().some(f=>kzZw(f)==='logistik'&&!f.over)?', gefahren von deiner eigenen Logistik':''}.</p>
+    ${ps.map(g=>{const fr=pFree(S,g);return`<div class="frow"><div><b>${PR[g].n}</b><span>${nf.format(fr)} ${PR[g].u} frei · Konzernpreis ${eur2.format(kzOwnQuote(S,HF,g,0).ek)}</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="kzd-${g}" aria-label="Ziel" style="min-height:34px">${dests.map(d=>`<option value="${d}" ${String(QTY['kzd'+g])===String(d)?'selected':''}>${esc(kzDestName(HF,d))}</option>`).join('')}</select><input id="kzq-${g}" type="number" min="1" value="${QTY['kzq'+g]||Math.min(fr,50)||0}" style="width:90px;min-height:34px" aria-label="Menge"><button class="go" data-kzship="${g}" ${fr?'':'disabled'}>Liefern</button></div></div>`}).join('')}</div>`}
 function rcvPay(s,r,amt){amt=amt==null?r.amt:amt;if(r.fac){const B=kzF('bank');if(B){B.money+=amt;B.mon.ums+=Math.round(r.amt*.03)}return}s.money+=amt}
 function kzBankDay(){if(!R)return;const B=kzFirms().find(f=>kzZw(f)==='bank'&&!f.over);if(!B)return;const keep=S;
   if(R.fac)for(const f of kzFirms()){if(f===B||!f.recv)continue;for(const r of f.recv){if(r.fac||r.dunned||r.hold||r.kz)continue;const pay=Math.round(r.amt*.97);if(B.money<pay+50000)break;r.fac=true;B.money-=pay;f.money+=pay;f.mon.cogs+=r.amt-pay;kzFlow('fac',pay)}}
