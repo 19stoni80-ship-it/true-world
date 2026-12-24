@@ -1,6 +1,6 @@
 // True World – Spielserver
 // Konten, ein Spielstand pro Zugang (weiterspielen auf jedem Gerät), Verwaltung für den Super-Admin.
-// Aufgebaut wie der Server von „Die Erben 1980“. Keine Bestenliste (noch nicht).
+// Aufgebaut wie der Server von „Die Erben 1980“. Dazu Erfolge (je Zugang) und eine Bestenliste.
 // Keine externen Abhängigkeiten: node:http, node:crypto, node:sqlite (Node >= 22.5).
 'use strict';
 const http = require('node:http');
@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS slots(
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL,
   firm TEXT, city TEXT, day INTEGER, money REAL, UNIQUE(user_id, name));
+CREATE TABLE IF NOT EXISTS profile(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, ach TEXT NOT NULL DEFAULT '{}', updated INTEGER);
+CREATE TABLE IF NOT EXISTS scores(
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL, value REAL NOT NULL,
+  extra REAL NOT NULL DEFAULT 0, label TEXT, updated INTEGER NOT NULL, PRIMARY KEY(user_id, kind));
 `);
 const MAX_SLOTS = 5;
 const slotName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -195,6 +200,45 @@ async function api(req, res, url) {
       return send(res, 200, { id: sl.id, updated: t });
     }
     if (m === 'DELETE') { db.prepare('DELETE FROM slots WHERE id=?').run(sl.id); return send(res, 200, { ok: true }); }
+  }
+
+  // ---------- Erfolge (je Zugang, über alle Spielstände) ----------
+  if (p === '/api/profile' && m === 'GET') {
+    const r = db.prepare('SELECT ach FROM profile WHERE user_id=?').get(u.id);
+    let ach = {}; try { ach = JSON.parse(r ? r.ach : '{}'); } catch {}
+    return send(res, 200, { ach });
+  }
+  if (p === '/api/profile' && m === 'PUT') {
+    const b = await readBody(req), inc = b.ach && typeof b.ach === 'object' ? b.ach : null;
+    if (!inc) return send(res, 400, { error: 'Keine Erfolge' });
+    const r = db.prepare('SELECT ach FROM profile WHERE user_id=?').get(u.id);
+    let cur = {}; try { cur = JSON.parse(r ? r.ach : '{}'); } catch {}
+    for (const [k, v] of Object.entries(inc).slice(0, 200)) {
+      if (!/^[a-z0-9]{2,16}$/.test(k)) continue;
+      if (k === 'sz') { if (v && typeof v === 'object') { cur.sz = cur.sz || {}; for (const [z, st] of Object.entries(v).slice(0, 30)) if (/^[a-z0-9]{2,16}$/.test(z)) cur.sz[z] = Math.max(cur.sz[z] || 0, Math.min(3, Math.max(0, st | 0))); } continue; }
+      if (!cur[k]) cur[k] = +v || now();
+    }
+    db.prepare('INSERT INTO profile(user_id,ach,updated) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET ach=excluded.ach,updated=excluded.updated').run(u.id, JSON.stringify(cur), now());
+    return send(res, 200, { ach: cur });
+  }
+  // ---------- Bestenliste ----------
+  const KIND = /^(wert|million|sz:[a-z0-9]{2,16})$/;
+  const better = (kind, v, e, old) => !old ? true : kind === 'million' ? v < old.value : kind.startsWith('sz:') ? (v > old.value || (v === old.value && e < old.extra)) : v > old.value;
+  if (p === '/api/score' && m === 'POST') {
+    const b = await readBody(req), kind = String(b.kind || ''), v = +b.value, e = +b.extra || 0;
+    if (!KIND.test(kind) || !isFinite(v) || v < 0 || v > 1e13) return send(res, 400, { error: 'Ungültiger Eintrag' });
+    const old = db.prepare('SELECT value,extra FROM scores WHERE user_id=? AND kind=?').get(u.id, kind);
+    if (better(kind, v, e, old)) db.prepare(`INSERT INTO scores(user_id,kind,value,extra,label,updated) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(user_id,kind) DO UPDATE SET value=excluded.value,extra=excluded.extra,label=excluded.label,updated=excluded.updated`).run(u.id, kind, v, e, String(b.label || '').slice(0, 40), now());
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/leaderboard' && m === 'GET') {
+    const kind = String(url.searchParams.get('kind') || 'wert');
+    if (!KIND.test(kind)) return send(res, 400, { error: 'Unbekannte Liste' });
+    const ord = kind === 'million' ? 's.value ASC' : kind.startsWith('sz:') ? 's.value DESC, s.extra ASC' : 's.value DESC';
+    const rows = db.prepare(`SELECT s.user_id, s.value, s.extra, s.label, u.display FROM scores s JOIN users u ON u.id=s.user_id WHERE s.kind=? AND u.disabled=0 ORDER BY ${ord} LIMIT 20`).all(kind)
+      .map(r => ({ value: r.value, extra: r.extra, label: r.label, display: r.display, me: r.user_id === u.id }));
+    return send(res, 200, { kind, rows });
   }
 
   // ---------- Verwaltung (nur Super-Admin) ----------

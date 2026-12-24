@@ -85,6 +85,9 @@ header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em;line-hei
 .spd button{min-width:44px;min-height:42px;border:0;background:none;font-weight:700;border-radius:9px}
 .spd button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
+.paper{font-family:Georgia,'Times New Roman',serif;background:#f6f1e6;color:#1d1b16;border-radius:10px;padding:18px 22px;max-width:1100px}.paper .chip{font-family:inherit}.pmast{display:flex;justify-content:space-between;border-bottom:3px double #1d1b16;padding-bottom:6px;margin-bottom:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:14px}.phead{font-size:30px;line-height:1.15;margin:6px 0 12px}.pcols{display:grid;grid-template-columns:2fr 1fr;gap:22px}.pnews{margin:0 0 10px;font-size:15px;line-height:1.45}.paper h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #1d1b16;margin:4px 0 6px}.prank{margin:0 0 12px;padding-left:20px}.prank li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0}.prank li.me{font-weight:700;color:#b3401c}@media(max-width:800px){.pcols{grid-template-columns:1fr}}
+.aikv{grid-template-columns:auto 1fr!important;column-gap:12px}.aikv>span:nth-child(odd){white-space:nowrap}.aikv>span:nth-child(even){text-align:right}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0}.ach{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;opacity:.55}.ach.on{opacity:1;border-color:var(--acc)}.ach .ai{font-size:22px}.ach small{display:block;color:var(--mute);font-size:12px}.hlrow{background:rgba(255,100,50,.1)}
 .frow{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.frow>div:first-child{flex:1;min-width:0}.frow>div:first-child span{display:block;font-size:13px;color:var(--mute);margin-top:2px}.frow button{white-space:nowrap}.frow button[aria-pressed="true"]{background:var(--good,#2a9d5c);color:#fff;border-color:transparent;font-weight:700}
 .kzchain{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}.kzbox{flex:1;min-width:110px;border:2px solid var(--acc);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.kzbox small{color:var(--mute);font-size:12px}.kzbox.off{border-style:dashed;border-color:var(--line);opacity:.6}.kzarr{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:80px;font-size:12px}.kzarr span{font-size:22px;color:var(--acc);line-height:1}
 .pkbox{margin-top:4px}.pkh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:10px 0 2px}.pkrow{display:flex;align-items:center;gap:10px;min-height:38px;padding:4px 6px;border-radius:8px;font-size:14px;cursor:pointer}.pkrow:hover{background:rgba(127,127,127,.08)}.pkrow.on{background:rgba(255,100,50,.08)}.pkrow input{width:20px;height:20px;flex:none}.pkn{flex:1;min-width:0}.pkbar{flex:none;width:56px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.pkbar i{display:block;height:100%}.pkl{flex:none;width:58px;font-size:12px;color:var(--mute);text-align:right}
@@ -316,6 +319,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);display:flex;fle
 <h2 id="setuph">Neues Unternehmen gründen</h2><p class="sub">Wer bist du, wie heißt deine Firma, und wo fängst du an?</p>
 <div class="two"><div><label class="l" for="fPlayer">Spielername</label><input type="text" id="fPlayer" maxlength="30" autocomplete="nickname" placeholder="z. B. Thomas"></div>
 <div><label class="l" for="fFirm">Firmenname</label><input type="text" id="fFirm" maxlength="40" autocomplete="organization" placeholder="z. B. Steiner Handels GmbH"></div></div>
+<fieldset><legend>Spielart</legend><select id="fSz" aria-label="Spielart" style="min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px"><option value="">Freies Spiel</option></select><p id="szinfo" class="m" style="margin:6px 0 0"></p></fieldset>
 <fieldset><legend>Firmensitz</legend><div class="opts" id="cityopts"></div><div id="cityinfo"></div></fieldset>
 <fieldset><legend>Zweig</legend><div class="opts" id="zweigopts"></div></fieldset>
 <div class="act"><span id="setuperr"></span><button type="button" id="setupcancel">Abbrechen</button><button type="submit" class="go">Firma gründen</button></div>
@@ -469,9 +473,9 @@ const viaSuez=(reg,ck)=>legsFor(reg,ck,false).some(l=>l.suez);
 const hubOf=r=>SREG[r].hub;
 function seaPts(reg,port){const R=SREG[reg];return[R.port,...(R.alt||[])].map(rp=>seaRoute(rp,port,suezBlk()).pts).reduce((a,b)=>plen(b)<plen(a)?b:a)}
 const SPEED={ship:700,truck:600},RATE={ship:.0009,truck:.006},HANDLE={ship:4,truck:1};
-function zollRate(s,g,reg){const c=CITY[s.city]||CITY.wien,R=SREG[reg];
-  if(c.bloc==='eu')return ZOLL[g][reg]||0;
-  if(R.bloc===c.bloc)return 0;return ZOLL[g][reg]!==undefined?ZOLL[g][reg]:.06}
+function zollRate(s,g,reg){const c=CITY[s.city]||CITY.wien,Rg=SREG[reg],wz=Rg&&Rg.bloc!==c.bloc?wZoll():0;
+  if(c.bloc==='eu')return(ZOLL[g][reg]||0)+wz;
+  if(Rg.bloc===c.bloc)return 0;return(ZOLL[g][reg]!==undefined?ZOLL[g][reg]:.06)+wz}
 const PORTN={triest:'Triest',genua:'Genua',rotterdam:'Rotterdam',hamburg:'Hamburg',nyc:'New York',veracruz:'Veracruz',santos:'Santos',jebelali:'Jebel Ali',mumbai:'Mumbai',singapur:'Singapur',shanghai:'Shanghai',tokio:'Tokio',sydney:'Sydney',durban:'Durban',lagos:'Lagos',gdansk:'Danzig',goteborg:'Göteborg',istanbul:'Istanbul',busan:'Busan',saigon:'Saigon'};
 
 /* Zweige */
@@ -498,8 +502,8 @@ function fresh(cfg){
   return s;
 }
 function evOn(s,id){return s.ev.some(e=>e.id===id)}
-function fuel(s){return evOn(s,'oil')?1.4:1}
-function energy(s){return evOn(s,'energy')?2:1}
+function fuel(s){return(evOn(s,'oil')?1.4:1)*wf('fuel')}
+function energy(s){return(evOn(s,'energy')?2:1)*wf('energy')}
 function demMult(s,g,ck){let m=CITY[ck||s.city].dem;if((s.svc||[]).some(x=>x.k==='marketing'&&x.g===g))m*=1.3;if((s.svc||[]).some(x=>x.k==='influ'&&x.g===g))m*=1.5;if((s.svc||[]).some(x=>x.k==='skandal'&&x.g===g))m*=.7;if(evOn(s,'recession'))m*=.8;if(g==='kleidung'&&evOn(s,'eco'))m*=1.3;if(g==='phone'&&evOn(s,'launch'))m*=1.5;return m}
 function quote(s,g,reg,f,q=1,ck){
   const legs=legsFor(reg,ck||s.city,evOn(s,'suez'));let tc=0,days=0;
@@ -670,21 +674,21 @@ $('#regx').addEventListener('click',()=>{$('#regcard').style.display='none';selR
 for(const b of document.querySelectorAll('.mapbtns button'))b.addEventListener('click',()=>setView(b.dataset.v));
 
 /* Panel */
-const TITLES={kunden:'Kunden',auto:'Automatik',konkurrenz:'Konkurrenz',kzn:'Konzern',filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
+const TITLES={welt:'Weltlage',zeitung:'Zeitung',stats:'Statistik',erfolge:'Erfolge und Bestenliste',kunden:'Kunden',auto:'Automatik',konkurrenz:'Konkurrenz',kzn:'Konzern',filialen:'Filialen und Onlineshop',labor:'',projekte:'Forschung',patente:'Patente und Lizenzen',forscher:'Forscherteam und Labor',bank:'',kredite:'Kredite',einlagen:'Einlagen und Filialen',anlagen:'Anlagen',karte:'Weltkarte',laden:'',einkauf:'Ware einkaufen',lief:'Lieferungen',konzern:'',standorte:'Standorte',markt:'Weltmarkt',ivert:'Lieferverträge',vertraege:'Rahmenverträge',werk:'',fertigung:'Fertigung',rohstoffe:'Rohstoffe einkaufen',vertrieb:'Vertrieb',depot:'',fracht:'Frachtbörse',fuhrpark:'Fuhrpark',lager:'Lager',dienste:'Dienstleister buchen',bilanz:'Bilanz',news:'Nachrichten',buero:'',auftraege:'Aufträge',team:'Team und Stundensätze'};
 const NSV='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-const NICON={kunden:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4M15 10h3M15 13.5h3"/>',auto:'<path d="M20 11a8 8 0 00-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0014.3 4.9L20 16"/><path d="M20 21v-5h-5"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/>',konkurrenz:'<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',kzn:'<path d="M3 21h18"/><path d="M5 21V8l5-3v16M10 21V3l9 4v14"/><path d="M13 9h3M13 13h3M13 17h3"/>',filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
+const NICON={welt:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',zeitung:'<rect x="3" y="4" width="15" height="16" rx="1.5"/><path d="M18 8h3v10a2 2 0 01-2 2h-1M6 8h9M6 12h9M6 16h6"/>',stats:'<path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/>',erfolge:'<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 20h8"/>',kunden:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4M15 10h3M15 13.5h3"/>',auto:'<path d="M20 11a8 8 0 00-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0014.3 4.9L20 16"/><path d="M20 21v-5h-5"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/>',konkurrenz:'<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',kzn:'<path d="M3 21h18"/><path d="M5 21V8l5-3v16M10 21V3l9 4v14"/><path d="M13 9h3M13 13h3M13 17h3"/>',filialen:'<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M3 9h18M10 20v-6h4v6"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7.5 15h9"/>',projekte:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 003 3h6a3 3 0 003-3v-2M12 13.5v2"/>',patente:'<path d="M7 3h10v13H7z"/><circle cx="12" cy="18" r="3"/><path d="M10.5 20.5L10 23l2-1 2 1-.5-2.5M10 7h4M10 10h4"/>',forscher:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',kredite:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',einlagen:'<path d="M4 11a8 6 0 0116 0v5H4z"/><path d="M9 7.5V5h6v2.5M8 16v3M16 16v3"/>',anlagen:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',konzern:'<path d="M3 21h18M5 21V8l5 3V8l5 3V4h4v17"/>',standorte:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',markt:'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',ivert:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',vertraege:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',werk:'<path d="M3 21V11l5 3V11l5 3V8l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',fertigung:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',rohstoffe:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',vertrieb:'<path d="M3 5h2l2.5 11h11L21 8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',depot:'<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',fracht:'<path d="M9 3h6v3H9z"/><path d="M7 4.5H5V21h14V4.5h-2"/><path d="M8 11h8M8 15h5"/>',fuhrpark:'<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3.5V16h-7"/><circle cx="6" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>',lager:'<path d="M3 20h18"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/><rect x="8.5" y="6" width="7" height="6"/>',karte:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',laden:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/>',
 einkauf:'<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',lief:'<path d="M2 16h14l4-5H6z"/><path d="M6 11V7h6v4"/><path d="M2 19c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/>',
 bilanz:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',dienste:'<path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 13h18"/>',news:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
 buero:'<path d="M4 21V5l8-2v18"/><path d="M12 8h8v13"/><path d="M2 21h20M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2"/>',
 auftraege:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/>',
 team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.3c2.6.2 4.4 2.1 5 5.2"/>'};
-const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['filialen','Filialen'],['dienste','Dienstleister'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-industrie:[['karte','Weltkarte'],['konzern','Konzern'],['standorte','Standorte'],['markt','Weltmarkt'],['ivert','Lieferverträge'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-produktion:[['karte','Weltkarte'],['werk','Werk'],['fertigung','Fertigung'],['rohstoffe','Rohstoffe'],['vertrieb','Vertrieb'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-logistik:[['karte','Weltkarte'],['depot','Depot'],['fracht','Frachtbörse'],['vertraege','Verträge'],['fuhrpark','Fuhrpark'],['lager','Lager'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-forschung:[['karte','Weltkarte'],['labor','Labor'],['projekte','Forschung'],['patente','Patente'],['forscher','Team'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-bank:[['karte','Weltkarte'],['bank','Bank'],['kredite','Kredite'],['einlagen','Einlagen'],['anlagen','Anlagen'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']],
-dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['konkurrenz','Konkurrenz'],['kunden','Kunden'],['auto','Automatik'],['bilanz','Bilanz'],['news','Nachrichten']]};
+const NAV={handel:[['karte','Weltkarte'],['laden','Laden'],['einkauf','Einkauf'],['lief','Lieferungen'],['filialen','Filialen'],['dienste','Dienstleister'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+industrie:[['karte','Weltkarte'],['konzern','Konzern'],['standorte','Standorte'],['markt','Weltmarkt'],['ivert','Lieferverträge'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+produktion:[['karte','Weltkarte'],['werk','Werk'],['fertigung','Fertigung'],['rohstoffe','Rohstoffe'],['vertrieb','Vertrieb'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+logistik:[['karte','Weltkarte'],['depot','Depot'],['fracht','Frachtbörse'],['vertraege','Verträge'],['fuhrpark','Fuhrpark'],['lager','Lager'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+forschung:[['karte','Weltkarte'],['labor','Labor'],['projekte','Forschung'],['patente','Patente'],['forscher','Team'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+bank:[['karte','Weltkarte'],['bank','Bank'],['kredite','Kredite'],['einlagen','Einlagen'],['anlagen','Anlagen'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']],
+dienst:[['karte','Weltkarte'],['buero','Büro'],['auftraege','Aufträge'],['team','Team'],['konkurrenz','Konkurrenz'],['kunden','Kunden'],['auto','Automatik'],['welt','Weltlage'],['zeitung','Zeitung'],['stats','Statistik'],['erfolge','Erfolge'],['bilanz','Bilanz'],['news','Nachrichten']]};
 const homeTab=()=>isD()?'buero':isL()?'depot':isP()?'werk':isI()?'konzern':isF()?'labor':isB()?'bank':'laden';
 function buildNav(){const nv=[...(NAV[S.zweig]||NAV.handel)];if((R&&R.subs&&R.subs.length)||kzStage(S)>=2)nv.splice(nv.length-2,0,['kzn','Konzern']);$('#navmain').innerHTML=kzBar()+nv.map(([k,n])=>`<button data-t="${k}">${NSV}${NICON[k]}</svg>${n}<span class="badge" id="b${k}"></span></button>`).join('')}
 function setTab(t){tab=t;if(t==='news')S.unread=0;for(const b of document.querySelectorAll('#side [data-t]')){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -708,6 +712,7 @@ function render(){
   if(isD()&&['buero','auftraege','team'].includes(tab)){renderDienst(p)}else
   if(tab==='kzn'){kzRender(p)}else
   if(tab==='kunden'){cuRender(p)}else if(tab==='auto'){amRender(p)}else
+  if(tab==='welt'){weltRender(p)}else if(tab==='zeitung'){paperRender(p)}else if(tab==='stats'){statRender(p)}else if(tab==='erfolge'){if(!lbData&&!lbErr&&!lbLoading){lbLoading=true;lbLoad().finally(()=>lbLoading=false)}achRender(p)}else
   if(isD()&&tab==='konkurrenz'){dRivRender(p)}else
   if(isH()&&tab==='laden'){hLaden(p);hMgrNote(p)}else if(isH()&&tab==='filialen'){hFilialen(p)}else
   if(tab==='karte'){
@@ -856,7 +861,7 @@ function monthEnd(d){
   if(isB())bMonthPre();
   if(isH())hMonthPre();
   const m=calOf(d).mi-1,fc=fixCost(S),int=intr(S);
-  const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*CITY[S.city].tax,g=pre-tax;
+  const pre=S.mon.ums-S.mon.cogs-fc-int,tax=Math.max(0,pre)*polTax(S.city),g=pre-tax;
   S.money-=fc+int+tax;
   S.hist.push({m,g,ums:S.mon.ums,money:S.money});
   if(S.noRep)showToast(m,{ums:S.mon.ums,cogs:S.mon.cogs,fc,int,tax,g});
@@ -984,7 +989,7 @@ function dTravel(s,cl,art){if(art==='it'||art==='personal')return 0;const km=hav
 function dOffer(s,cl,rush,fol){
   if(s.offers.length>=8)return;
   if(!cl){const w=s.clients.map(c=>(c.lost>s.day?0:1+c.ok*2+(c.stamm?3:0))*(s.trend&&c.reg===s.trend.reg?4:1)*Math.pow(ecoCl(s,c),2));let t=Math.random()*w.reduce((a,b)=>a+b,0);cl=s.clients[0];for(let i=0;i<w.length;i++){t-=w[i];if(t<=0){cl=s.clients[i];break}}}
-  const AKS=aks(s);const ws=AKS.map(a=>{let w=Math.pow(artRef(s,a)/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;return w});
+  const AKS=aks(s);const ws=AKS.map(a=>{let w=Math.pow(artRef(s,a)/s.rates[a],2.5)*(s.team.some(e=>e.art===a)?1.5:.6);if(a==='it'&&evOn(s,'digital'))w*=1.6;if(a==='it')w*=wf('it');return w});
   let t=Math.random()*ws.reduce((a,b)=>a+b,0),art=AKS[0];for(let i=0;i<AKS.length;i++){t-=ws[i];if(t<=0){art=AKS[i];break}}
   if(rush&&art==='personal')art='marketing';
   {const e=ecoCl(s,cl);if(!rush&&!fol){if(e<.88&&Math.random()<.5)art='beratung';else if(e>1.12&&Math.random()<.4)art=pick(['marketing',aks(s).includes('personal')?'personal':'marketing'])}}
@@ -1003,7 +1008,7 @@ function dAppDay(s){const d=Math.floor(s.day);s.apps=(s.apps||[]).filter(e=>(e.u
 function dDay(){dMigBr(S);dAppDay(S);dBrAuto(S);kzKonzernOffers(S);kzReqClean(S);dRivDay(S);
   for(const e of S.team)dLdcChk(e);
   const s=S,d=Math.floor(s.day);
-  let lam=.55*(.6+s.ruf/100);if(evOn(s,'recession'))lam*=.7;
+  let lam=.55*(.6+s.ruf/100)*demF('dienst');if(evOn(s,'recession'))lam*=.7;
   const rf=aks(s).reduce((a,k)=>a+Math.pow(artRef(s,k)/s.rates[k],2.5),0)/aks(s).length;
   if(Math.random()<lam*Math.min(1.6,rf))dOffer(s);
   for(const cl of s.clients)if(cl.stamm&&Math.random()<.05)dOffer(s,cl);
@@ -1236,12 +1241,14 @@ function nLinks(t){const s=S,out=[];let best='';
   if(/Konzern|Tochter|Mutter|nachgeschossen/.test(t)&&(R&&R.subs&&R.subs.length))out.push(['tab:kzn','Konzern']);
   if(!best&&/Vorauskasse|nicht bezahlt|Empfehlung/.test(t))out.push(['tab:kunden','Kunden']);
   if(/Automatik/.test(t))out.push(['tab:auto','Automatik']);
+  if(/Warnung|Rezession|Aufschwung|Handelskrieg|Pandemie|Rohstoffknappheit|Technologiesprung|Energiekrise|übernimmt|Unternehmenssteuer|lockt Investoren|KI-Konzern|Sperrminorität|Übernahme/.test(t))out.push(['tab:welt','Weltlage']);
+  if(/Erfolg freigeschaltet/.test(t))out.push(['tab:erfolge','Erfolge']);
   return out.slice(0,3)}
 function nGo(k){const i=k.indexOf(':'),a=k.slice(0,i),v=k.slice(i+1);if(a==='cu'){cuOpen(v);return}if(a==='pa'){if(S.team.some(e=>e.id===+v))paOpen(+v);return}setTab(v)}
 const nBtns=t=>nLinks(t).map(([k,l])=>`<button class="nlk" data-nl="${esc(k)}">${l} →</button>`).join('');
 
 // ===== Monatsbericht =====
-const MREP_KW=[[/Insolvent|insolvent/,10],[/nicht bezahlt|zahlt auch nach|Vorauskasse|Kreditausfall|Lizenz ist entzogen|wechselt zu/,8],[/kündigt|gekündigt|entzogen|storniert|Vertragsstrafe|verloren|gibt auf|Notkredit|Minus/,7],[/Ziel erreicht|Stufe|Übernahme:|Börsengang|gewonnen|Patent angemeldet|Durchbruch|Stammkunde|Empfehlung|Abgeworben/,6],[/zu spät|Abzug|Panne|Streik|geht aus|Achtung|geschnappt/,5],[/Neue Konkurrenz|Preiskampf|Trend|Leitzins/,4]];
+const MREP_KW=[[/Insolvent|insolvent/,10],[/Übernahme droht|Übernahmeangebot|Warnung:|beginnt|Rezession|Pandemie|Handelskrieg/,9],[/Erfolg freigeschaltet|Förderung kassiert|übernimmt eine Firma/,6],[/nicht bezahlt|zahlt auch nach|Vorauskasse|Kreditausfall|Lizenz ist entzogen|wechselt zu/,8],[/kündigt|gekündigt|entzogen|storniert|Vertragsstrafe|verloren|gibt auf|Notkredit|Minus/,7],[/Ziel erreicht|Stufe|Übernahme:|Börsengang|gewonnen|Patent angemeldet|Durchbruch|Stammkunde|Empfehlung|Abgeworben/,6],[/zu spät|Abzug|Panne|Streik|geht aus|Achtung|geschnappt/,5],[/Neue Konkurrenz|Preiskampf|Trend|Leitzins/,4]];
 function mrepScore(t){for(const[re,v]of MREP_KW)if(re.test(t))return v;return 0}
 function mTip(s,r){const fc=fixCost(s)+intr(s),h=s.hist||[],t=[],d=Math.floor(s.day);
   if(s.money<fc*1.5)t.push(`Die Kasse reicht nur für etwa ${Math.max(0,Math.round(s.money/Math.max(1,fc)*30))} Tage Fixkosten. Halte mehr Puffer, nimm einen Kredit auf oder senke die Fixkosten.`);
@@ -1400,6 +1407,8 @@ function dAskNext(){
   const btns=list=>`<div class="act" style="flex-direction:column;align-items:stretch">${list.map(([id,l,sub,go])=>`<button ${go?'class="go"':''} data-ev="${id}" style="text-align:left;padding:10px 14px;min-height:52px"><b>${l}</b>${sub?`<br><small style="font-weight:400;${go?'color:#fff':''}">${sub}</small>`:''}</button>`).join('')}</div>`;
   let html='',act={};
   if(a.t==='mrep'){const r=mrepHtml(S,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
+  if(a.t==='aibid'||a.t==='aibuy'){const r=aiAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
+  if(a.t==='szend'){const r=szAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(a.t==='poach'){const r=poAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(isL()){const r=lAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
   if(isP()){const r=pAsk(a,btns);if(!r){S.ask.shift();return}html=r.html;act=r.act}else
@@ -2022,7 +2031,7 @@ function lDay(){
   lConDay(s,d);
   s.offers=s.offers.filter(o=>o.exp>=d);s.sOffers=s.sOffers.filter(o=>o.exp>=d);s.conOffers=s.conOffers.filter(o=>o.exp>=d);
   if(s.ruf>=30&&Math.random()<.035+s.clients.filter(c=>c.stamm).length*.006)lConOffer(s);
-  let lam=.9*(.6+s.ruf/100)*(1+s.trucks.length/10);if(evOn(s,'recession'))lam*=.7;
+  let lam=.9*(.6+s.ruf/100)*(1+s.trucks.length/10)*demF('logistik');if(evOn(s,'recession'))lam*=.7;
   for(let k=0;k<5;k++)if(Math.random()<lam/2){
     if(Math.random()<.45&&s.trucks.length){const t=pick(s.trucks);lOffer(s,{from:lNear(lPlan(t).pos)})}
     else lOffer(s,{see:s.see&&Math.random()<.15})}
@@ -2469,10 +2478,10 @@ const pWage=s=>Math.round(2800*CITY[s.city].lohn*(s.wageF||1));
 const lineWage=(s,l)=>Math.round(PR[l.p].wk*pWage(s)*SHIFTW[l.sh]);
 const pFix=s=>s.miete+4000+s.lines.reduce((a,l)=>a+lineWage(s,l)+1500,0);
 const pEn=s=>energy(s)*(evOn(s,'oil')?1.1:1);
-const pDem=s=>(evOn(s,'recession')?.85:1)*Math.min(1.1,Math.max(.9,ecoOf(s,'handel')));
+const pDem=s=>(evOn(s,'recession')?.85:1)*Math.min(1.1,Math.max(.9,ecoOf(s,'handel')))*demF('produktion');
 const pCl=id=>S.clients.find(c=>c.id===id);
 let selRM='getreide',pSelP=null;
-function pRaw(s,g){return RM[g].ek*(g==='kunststoff'&&evOn(s,'oil')?1.3:1)*(g==='stahl'&&evOn(s,'energy')?1.15:1)*(g==='elektronik'&&evOn(s,'chip')?1.6:1)*Math.min(1.12,Math.max(.92,ecoOf(s,'industrie')))}
+function pRaw(s,g){return(['kunststoff','stahl','elektronik'].includes(g)?wf('raw'):1)*RM[g].ek*(g==='kunststoff'&&evOn(s,'oil')?1.3:1)*(g==='stahl'&&evOn(s,'energy')?1.15:1)*(g==='elektronik'&&evOn(s,'chip')?1.6:1)*Math.min(1.12,Math.max(.92,ecoOf(s,'industrie')))}
 function pQuote(s,g,reg){
   const f=RSUP[g].find(x=>x[0]===reg)[1],legs=legsFor(reg,s.city,evOn(s,'suez'));let tc=0,days=0;
   for(const l of legs){const d=plen(l.pts);tc+=d*RATE[l.m]*RM[g].w;days+=d/SPEED[l.m]+HANDLE[l.m]}
@@ -2745,7 +2754,7 @@ let iSelT='oel',iSelF=null;
 const iStageOut=st=>[0,1,1.8,2.6][st];
 const iStaffF=st=>[0,1,1.5,2][st];
 function iPrice(s,g){
-  let f=s.ip[g]||1;
+  let f=(s.ip[g]||1)*demF('industrie')*(['oel','erz','selten','stahl','kunst','treib'].includes(g)?wf('raw'):1);
   if(evOn(s,'oil'))f*={oel:1.4,treib:1.35,kunst:1.2}[g]||1;
   if(evOn(s,'energy'))f*={stahl:1.15,kunst:1.08}[g]||1;
   if(evOn(s,'recession'))f*=.85;
@@ -3046,7 +3055,7 @@ function fDay(){
   for(const pt of s.pat){const T=FT[pt.tech],free=T.sl-pt.lic.length-s.lOff.filter(o=>o.pat===pt.id).length;
     if(free<=0)continue;const age=(s.day-pt.since)/30;if(age>72)continue;
     const zw=pick(FF[T.f].zw);
-    if(Math.random()<.008*(.5+s.ruf/100)*ecoOf(s,zw)*(evOn(s,'digital')&&T.f==='elektro'?1.5:1))fLicOffer(s,pt,zw)}
+    if(Math.random()<.008*(.5+s.ruf/100)*ecoOf(s,zw)*wf('lic')*demF('forschung')*(evOn(s,'digital')&&T.f==='elektro'?1.5:1))fLicOffer(s,pt,zw)}
   s.lOff=s.lOff.filter(o=>{if(o.exp<d){news(`${o.co} hat das Lizenzangebot zurückgezogen.`);return false}return true});
   for(const pr of [...s.prog])if(pr.until<d){s.prog=s.prog.filter(x=>x!==pr);news(`Das Förderprogramm ${FF[pr.f].n} ist abgelaufen.`)}
   if(Math.random()<.004*s.team.length){const r=pick(s.team);if(!(r.sick>s.day)){r.sick=s.day+3+Math.floor(Math.random()*6);news(`${r.name} ist ein paar Tage krank.`)}}
@@ -3256,7 +3265,7 @@ function bPartOffer(s){const zw=pick(['handel','produktion','industrie','logisti
   s.pOff.push({id:s.nextId++,n:pick(CL_PRE)+' '+pick(BSUF[zw]),zw,city:cl[0],c:[cl[1][0]+(Math.random()-.5)*.5,cl[1][1]+(Math.random()-.5)*.5],price:pr,div:.03+Math.random()*.06,share:pick([10,15,20,25]),exp:Math.floor(s.day)+12})}
 function bMonthPre(){const s=S;let inc=0,loss=0,defs=[];
   for(const l of [...s.loans]){
-    const pd=BR[l.r].pd*(2-ecoOf(s,l.zw==='privat'?'handel':l.zw))*(evOn(s,'krise')?2.2:evOn(s,'recession')?1.5:1)*(s.lz>5?1.3:1);
+    const pd=BR[l.r].pd*wf('pd')*(2-ecoOf(s,l.zw==='privat'?'handel':l.zw))*(evOn(s,'krise')?2.2:evOn(s,'recession')?1.5:1)*(s.lz>5?1.3:1);
     if(Math.random()<pd){const rec=l.bal*l.coll*(evOn(s,'krise')?.7:1);loss+=l.bal-rec;s.money+=rec;defs.push(l);s.loans=s.loans.filter(x=>x!==l);
       if(!l.kz)vkMark(s,l.n,l.bal-rec,'',`${l.n} steht jetzt auf deiner Sperrliste. Stellt die Firma wieder einen Kreditantrag, muss sie zuerst den Ausfall von ${eur.format(l.bal-rec)} begleichen, und die nächsten ${VKN} Kredite zahlen die Zinsen fürs erste Jahr im Voraus.`);continue}
     const i=l.bal*l.rate/100/12,pr=l.bal/l.left;inc+=i;cuRev(s,l.n,i);if(l.preM>0){l.preM--;s.money+=pr}else s.money+=i+pr;l.bal-=pr;l.left--;
@@ -3416,7 +3425,7 @@ function hSeas(s,g,ck){const m=calOf(s.day).m,c=CITY[ck]||CITY[s.city];return SE
 function hRef(s,g,sid){const rs=s.riv.filter(r=>r.alive&&(sid==='online'||r.shop===sid));if(!rs.length)return G[g].vk;return G[g].vk*rs.reduce((a,r)=>a+r.p[g],0)/rs.length*(sid==='online'?.95:1)}
 function hDemand(s,g,sid=0,pr){const sh=hShop(sid,s);if(!sh||(G[g].st||1)>(s.stage||1))return 0;const price=pr||sh.price[g];
   const base=sid==='online'?G[g].dem*1.3*s.online.fame*demMult(s,g)/CITY[s.city].dem:G[g].dem*demMult(s,g,sh.city);
-  return base*hSeas(s,g,sh.city)*(.85+.3*(s.ruf??50)/100)*Math.pow(hRef(s,g,sid)/price,sid==='online'?3.2:2.2)*hMgrBoost(s,sid)}
+  return base*hSeas(s,g,sh.city)*(.85+.3*(s.ruf??50)/100)*Math.pow(hRef(s,g,sid)/price,sid==='online'?3.2:2.2)*hMgrBoost(s,sid)*demF('handel')*(sid==='online'?wf('online'):1)*(g==='phone'?wf('phone'):1)}
 function hFix(s){const sh=s.shops||[],sec=s.sec?900*(1+sh.length):0;return zlFee(s)+hMgrSum(s)+(s.zek?3000:0)+s.miete+personal(s)+500*energy(s)+sh.reduce((a,f)=>a+f.miete+Math.round(7000*CITY[f.city].lohn*(s.itDone?.9:1))+300*energy(s),0)+(s.online?2500:0)+sec}
 function hBatTake(s,sid,q){let left=q,dmin=Infinity;for(const b of s.bat){if(b.sid!==sid||left<=0)continue;const t=Math.min(b.q,left);b.q-=t;left-=t;dmin=Math.min(dmin,b.d)}s.bat=s.bat.filter(b=>b.q>0);return dmin===Infinity?Math.floor(s.day):dmin}
 function hSell(){const s=S,d=Math.floor(s.day);
@@ -3686,6 +3695,187 @@ function kzVClick(b){if(!R)return false;
   if(b.dataset.kzcp){R.cp=!R.cp;lastSig='';render();save(true);return true}
   if(b.dataset.kzfac){R.fac=!R.fac;lastSig='';render();save(true);return true}
   return false}
+// ===== Weltlage: Weltereignisse, KI-Konzerne, Politik, Zeitung, Statistik, Erfolge, Szenarien =====
+const WEV={
+ rezession:{n:'Weltwirtschaftskrise',d:[6,10],warn:'Ökonomen warnen vor einer Rezession – Aufträge und Konsum könnten einbrechen.',start:'Die Weltwirtschaft rutscht in die Rezession. Kunden und Firmen halten ihr Geld zusammen.',end:'Die Rezession ist überstanden, die Wirtschaft erholt sich.',dem:{handel:.82,dienst:.8,logistik:.82,produktion:.85,industrie:.85,forschung:.85,bank:.9},pd:1.8,tip:'Kasse auffüllen, Fixkosten senken, nicht zu viel auf Lager kaufen.'},
+ boom:{n:'Boomjahre',d:[8,12],warn:'Die Stimmung in der Wirtschaft hellt sich auf – Analysten erwarten einen kräftigen Aufschwung.',start:'Aufschwung! Firmen investieren, Kunden kaufen mehr.',end:'Der Boom flaut ab.',dem:{handel:1.15,dienst:1.2,logistik:1.15,produktion:1.15,industrie:1.12,forschung:1.15,bank:1.1},tip:'Kapazitäten ausbauen, Leute einstellen, Lager füllen.'},
+ handelskrieg:{n:'Handelskrieg',d:[6,9],warn:'Zwischen den großen Wirtschaftsblöcken drohen neue Strafzölle.',start:'Handelskrieg: Hohe Zusatzzölle auf Waren aus anderen Wirtschaftsblöcken.',end:'Die Strafzölle werden wieder abgeschafft.',zoll:.15,dem:{logistik:.9,industrie:.92},tip:'Lieferanten im eigenen Wirtschaftsraum suchen, Vorräte vor dem Start anlegen.'},
+ pandemie:{n:'Pandemie',d:[4,7],warn:'Ein neues Virus breitet sich aus – Gesundheitsbehörden sind alarmiert.',start:'Pandemie! Läden bleiben leer, Lieferketten stocken – Onlinehandel und IT boomen.',end:'Die Pandemie ist vorbei, das Leben normalisiert sich.',dem:{handel:.7,dienst:.9,produktion:.85},online:1.6,it:1.5,tip:'Onlineshop stärken, IT-Leute einstellen, Lagerbestand sichern.'},
+ rohstoff:{n:'Rohstoffknappheit',d:[4,8],warn:'Minen und Förderländer melden Probleme – Rohstoffe könnten knapp werden.',start:'Rohstoffknappheit: Öl, Metalle und Kunststoff werden deutlich teurer.',end:'Die Rohstoffmärkte haben sich beruhigt.',raw:1.45,fuel:1.25,tip:'Rohstoffe vorher einkaufen – wer selbst fördert, verdient prächtig.'},
+ tech:{n:'Technologiesprung',d:[6,12],warn:'Gerüchte über einen Durchbruch bei künstlicher Intelligenz machen die Runde.',start:'Technologiesprung: Neue KI-Anwendungen verändern die Wirtschaft.',end:'Der Technologie-Hype normalisiert sich.',it:1.45,lic:1.6,phone:1.3,dem:{forschung:1.3,dienst:1.1},tip:'IT-Leute einstellen, Patente lizenzieren, Smartphones ins Sortiment.'},
+ energie:{n:'Energiekrise',d:[5,8],warn:'Gaslieferungen sind unsicher – Energieversorger warnen vor steigenden Preisen.',start:'Energiekrise: Strom und Gas kosten ein Vielfaches.',end:'Die Energiepreise sinken wieder.',energy:2,fuel:1.15,dem:{produktion:.92,industrie:1.05},tip:'Energieintensive Anlagen drosseln, Preise anpassen.'}};
+const WRoot=()=>R||S;
+function wState(){const r=WRoot();if(!r)return{act:[],warn:[]};return r.world||(r.world={act:[],warn:[],log:[]})}
+function wf(k){let v=1;for(const a of wState().act){const e=WEV[a.id];if(e&&e[k]!=null)v*=e[k]}return v}
+function wDem(z){let v=1;for(const a of wState().act){const e=WEV[a.id];if(e&&e.dem&&e.dem[z])v*=e.dem[z]}return v}
+function wZoll(){let v=0;for(const a of wState().act){const e=WEV[a.id];if(e&&e.zoll)v+=e.zoll}return v}
+const wOn=id=>wState().act.some(a=>a.id===id);
+function aiPress(z){const r=WRoot();if(!r||!r.ai)return 1;let n=0;for(const a of r.ai)if(!a.owned&&!a.gone)n+=(a.zw[z]||0);return Math.max(.88,1-.012*Math.max(0,n-2))}
+const demF=z=>wDem(z)*aiPress(z);
+function wMonth(){const W=wState(),r=WRoot(),out=[];
+  for(const a of [...W.act]){a.left--;if(a.left<=0){W.act=W.act.filter(x=>x!==a);out.push(WEV[a.id].end);(W.log=W.log||[]).unshift({m:calOf(r.day).mi,t:WEV[a.id].n+' vorbei'});if(a.prof===true)r.crisisOk=(r.crisisOk||0)+(a.id==='rezession'?1:0);if(a.id==='pandemie')r.pandOk=true}}
+  for(const w of [...W.warn]){w.in--;if(w.in>0)continue;W.warn=W.warn.filter(x=>x!==w);if(w.real){const e=WEV[w.id],n=e.d[0]+Math.floor(Math.random()*(e.d[1]-e.d[0]+1));W.act.push({id:w.id,left:n,n,prof:true});out.push(e.start);(W.log=W.log||[]).unshift({m:calOf(r.day).mi,t:e.n+' beginnt'})}else out.push(`Entwarnung: ${WEV[w.id].n} bleibt aus.`)}
+  for(const a of W.act){const h=(r.hist||[]).slice(-1)[0];if(h&&h.g<0)a.prof=false}
+  if(W.act.length+W.warn.length<3&&Math.random()<.16){const ids=Object.keys(WEV).filter(id=>!W.act.some(a=>a.id===id)&&!W.warn.some(a=>a.id===id)&&!(id==='boom'&&W.act.some(a=>a.id==='rezession'))&&!(id==='rezession'&&W.act.some(a=>a.id==='boom')));
+    if(ids.length){const id=pick(ids),w={id,in:1+Math.floor(Math.random()*2),real:Math.random()<.75};W.warn.push(w);out.push('Warnung: '+WEV[id].warn)}}
+  for(const t of out)news(t);return out}
+// --- KI-Konzerne ---
+const AIN=[{n:'Hansa Holding',ceo:'Friederike Brandt',home:'hamburg',hostile:true},{n:'Pacific Crown Group',ceo:'Kenji Morita',home:'tokio',hostile:false},{n:'Atlas Global Industries',ceo:'Carla Mendes',home:'saopaulo',hostile:false}];
+const ZWL=['handel','dienst','logistik','produktion','industrie','forschung','bank'];
+function aiInit(r){if(r.ai)return;r.ai=AIN.map((a,i)=>{const zw={};const ks=[...ZWL].sort(()=>Math.random()-.5).slice(0,2+Math.floor(Math.random()*2));for(const k of ks)zw[k]=1+Math.floor(Math.random()*3);
+  const sz=Object.values(zw).reduce((x,y)=>x+y,0);return{id:i+1,...a,zw,ums:sz*1.4e6,cash:sz*9e5,val:sz*1.4e6*14,stake:0,hold:0,plan:pick(ZWL),owned:false,gone:false,since:Math.floor(r.day)}})}
+function aiMonth(){const r=WRoot();aiInit(r);const out=[],mine=kzFirms();
+  for(const a of r.ai){if(a.gone)continue;const sz=Object.values(a.zw).reduce((x,y)=>x+y,0),dem=Object.keys(a.zw).reduce((x,z)=>x+wDem(z)*a.zw[z],0)/Math.max(1,sz);
+    a.ums=Math.max(5e5,sz*1.4e6*dem*(.9+Math.random()*.2)*(1+((r.day-a.since)/365)*.04));a.cash+=a.ums*(.04+(dem-1)*.3);a.val=Math.max(1e6,a.ums*12*(.9+Math.random()*.2)+a.cash*.5);
+    if(a.owned){const div=a.ums*.06*a.stake;r.money+=div;r.mon.ums+=div;continue}
+    if(a.stake>0){const div=a.val*a.stake*.003;r.money+=div;r.mon.ums+=div}
+    if(a.cash>2.2e6&&Math.random()<.22){const z=a.plan;a.zw[z]=(a.zw[z]||0)+1;a.cash-=1.6e6;out.push(`${a.n} übernimmt eine Firma im Bereich ${ZNAME[z]}. ${mine.some(f=>kzZw(f)===z)?'Das verschärft den Wettbewerb für dich.':''}`);(a.log=a.log||[]).unshift({m:calOf(r.day).mi,t:'kauft '+ZNAME[z]});a.plan=pick(ZWL)}
+    if(a.hostile&&r.ipo&&!(a.calm>r.day)){const free=Math.max(0,1-r.ipo.own-ai_holdOthers(r,a));if(free>0&&a.cash>kzTotal()*.03){const b=Math.min(free,.02+Math.random()*.03);a.hold+=b;a.cash-=kzTotal()*b;
+      if(a.hold>=.2&&!a.warned){a.warned=true;out.push(`Achtung: ${a.n} hält schon ${Math.round(a.hold*100)} % deiner Aktien. Eine Übernahme droht!`)}
+      if(a.hold>r.ipo.own*.9&&!(r.ask||[]).some(x=>x.t==='aibid'))(r.ask=r.ask||[]).push({t:'aibid',aid:a.id})}}}
+  if(r.subs&&r.subs.length&&Math.random()<.04){const a=pick(r.ai.filter(x=>!x.gone&&!x.owned)),fs=kzFirms().filter(f=>f!==r&&!f.over);if(a&&fs.length){const f=pick(fs);(r.ask=r.ask||[]).push({t:'aibuy',aid:a.id,kid:f.kid,price:Math.round(kzValue(f)*1.3/10000)*10000})}}
+  for(const t of out)news(t);return out}
+const ai_holdOthers=(r,a)=>r.ai.filter(x=>x!==a).reduce((s,x)=>s+(x.hold||0),0);
+function aiBuyStake(id,sell){const r=WRoot(),a=r.ai.find(x=>x.id===id);if(!a||a.gone)return'Gibt es nicht mehr.';const pk=.05,price=Math.round(a.val*pk*(sell?.95:1.08));
+  if(sell){if(a.stake<pk-1e-9)return'Du hast keine Anteile mehr.';a.stake=Math.max(0,a.stake-pk);r.money+=price;news(`5 % von ${a.n} verkauft für ${eur.format(price)}.`);return null}
+  if(r.money<price)return`Dafür fehlen ${eur.format(price-r.money)} bei ${r.firm}.`;r.money-=price;a.stake=Math.min(1,a.stake+pk);
+  if(a.stake>=.25&&a.hostile){a.hostile=false;news(`Mit ${Math.round(a.stake*100)} % hast du eine Sperrminorität an ${a.n}: Sie kann dich nicht mehr übernehmen.`)}
+  if(a.stake>=.51&&!a.owned){a.owned=true;a.hold=0;r.aiWon=true;news(`Übernahme! ${a.n} gehört jetzt mehrheitlich dir. Ihr Druck auf deine Märkte fällt weg, und du bekommst einen Teil ihres Gewinns.`)}
+  else news(`5 % von ${a.n} gekauft für ${eur.format(price)} – du hältst jetzt ${Math.round(a.stake*100)} %.`);return null}
+function aiAsk(a,btns){const r=WRoot();
+  if(a.t==='aibid'){const ai=r.ai.find(x=>x.id===a.aid);if(!ai||!r.ipo)return null;const v=kzTotal(),bb=Math.round(ai.hold*v*1.25),kn=Math.round(v*.05),payout=Math.round(r.ipo.own*v*1.3);
+    return{html:`<h2>Übernahmeangebot von ${esc(ai.n)}</h2><p class="sub">${esc(ai.ceo)} hält schon ${Math.round(ai.hold*100)} % deiner Aktien und will den Konzern übernehmen. Für deine ${Math.round(r.ipo.own*100)} % bietet ${esc(ai.n)} ${eur.format(payout)} (30 % Aufschlag).</p>`+
+      btns([['bb','Aktien zurückkaufen',`${eur.format(bb)} · ${esc(ai.n)} ist raus`,r.money>=bb],['kn','Weißer Ritter suchen',`${eur.format(kn)} Gebühr · ein befreundeter Investor kauft die Aktien · 12 Monate Ruhe`],['sell','Verkaufen',`Spiel endet mit ${eur.format(payout)} für dich`]]),
+      act:{bb:()=>{if(r.money<bb){note('Dafür reicht das Geld nicht.');r.ask.push({t:'aibid',aid:ai.id});return}r.money-=bb;ai.cash+=bb;ai.hold=0;ai.warned=false;r.defended=true;news(`Übernahme abgewehrt: Du hast die Aktien von ${ai.n} zurückgekauft.`)},
+        kn:()=>{r.money-=kn;ai.hold=0;ai.warned=false;ai.calm=r.day+365;r.ipo.own=Math.max(.3,r.ipo.own-.05);r.defended=true;news(`Ein weißer Ritter kauft die Aktien von ${ai.n}. Ein Jahr lang hast du Ruhe.`)},
+        sell:()=>{r.over=true;r.soldTo={n:ai.n,amt:payout};$('#overtxt').innerHTML=`Du hast deinen Konzern an ${esc(ai.n)} verkauft und erhältst <b>${eur.format(payout)}</b>. Glückwunsch zu diesem Lebenswerk!`;$('#over').querySelector('h2').textContent='Konzern verkauft';$('#over').style.display='grid';lbPost('wert',Math.round(v),0,r.firm)}}}}
+  if(a.t==='aibuy'){const ai=r.ai.find(x=>x.id===a.aid),fs=kzFirms(),i=fs.findIndex(f=>f.kid===a.kid),f=fs[i];if(!ai||!f||f===r||ai.gone)return null;
+    return{html:`<h2>${esc(ai.n)} will ${esc(f.firm)} kaufen</h2><p class="sub">${esc(ai.ceo)} bietet ${eur.format(a.price)} für deine Tochter ${esc(f.firm)} (${ZNAME[kzZw(f)]}). Geschätzter Wert: ${eur.format(kzValue(f))}.</p>`+btns([['no','Ablehnen','die Firma bleibt bei dir',true],['yes','Verkaufen',`${eur.format(a.price)} gehen an ${esc(r.firm)}`]]),
+      act:{no:()=>news(`Du hast das Angebot von ${ai.n} für ${f.firm} abgelehnt.`),yes:()=>{const idx=kzFirms().findIndex(x=>x.kid===a.kid);if(idx<1)return;const err=kzSell(idx);if(err){note(err);return}r.money+=Math.max(0,a.price-kzValue(f));const z=kzZw(f);ai.zw[z]=(ai.zw[z]||0)+1;ai.cash-=a.price;news(`${f.firm} gehört jetzt ${ai.n}.`)}}}}
+  return null}
+// --- Politik und Standorte ---
+function polState(){const r=WRoot();return r.pol||(r.pol={tax:{},tUntil:{},lobby:{},offers:[],deals:[]})}
+function presence(){const set=new Set();for(const f of kzFirms()){set.add(f.city);for(const b of f.branches||[])set.add(b.city);for(const h of f.shops||[])set.add(h.city);if(f.zl)set.add(f.zl.city)}return set}
+function polTax(ck){const P=polState(),base=(CITY[ck]||CITY.wien).tax,d=Math.floor(WRoot().day),deal=(P.deals||[]).filter(x=>x.city===ck&&x.until>d).reduce((a,x)=>a+x.cut,0);return Math.max(0,base+(P.tax[ck]||0)-.01*(P.lobby[ck]||0)-deal)}
+function polMonth(){const P=polState(),r=WRoot(),d=Math.floor(r.day),pres=presence(),out=[];
+  for(const ck in P.tUntil)if(P.tUntil[ck]<=d){delete P.tUntil[ck];if(P.tax[ck]){out.push(`${CITY[ck].n}: Die befristete Steueränderung ist ausgelaufen.`);delete P.tax[ck]}}
+  if(Math.random()<.1){const ck=pick(CK),dv=(Math.random()<.5?-1:1)*(.02+Math.floor(Math.random()*3)*.01);if(!P.tax[ck]){P.tax[ck]=dv;P.tUntil[ck]=d+365;out.push(`${CITY[ck].n} ${dv>0?'erhöht':'senkt'} die Unternehmenssteuer für ein Jahr um ${Math.round(Math.abs(dv)*100)} Prozentpunkte.${pres.has(ck)?' Das betrifft dich.':''}`)}}
+  P.offers=(P.offers||[]).filter(o=>o.until>d);
+  for(const o of [...P.offers])if(pres.has(o.city)){P.offers=P.offers.filter(x=>x!==o);r.money+=o.amt;r.mon.ums+=0;P.deals.push({city:o.city,cut:o.cut,until:d+730});r.subsidy=(r.subsidy||0)+1;out.push(`Förderung kassiert: ${CITY[o.city].n} zahlt dir ${eur.format(o.amt)} und senkt deine Steuern dort zwei Jahre lang um ${Math.round(o.cut*100)} Punkte.`)}
+  if(P.offers.length<2&&Math.random()<.08){const cand=CK.filter(k=>!pres.has(k)&&!P.offers.some(o=>o.city===k));if(cand.length){const ck=pick(cand),amt=Math.round((150000+Math.random()*250000)/10000)*10000;P.offers.push({city:ck,amt,cut:.03,until:d+180});out.push(`${CITY[ck].n} lockt Investoren: ${eur.format(amt)} Zuschuss und 3 Punkte weniger Steuer, wer innerhalb von 6 Monaten dort einen Standort eröffnet.`)}}
+  for(const ck in P.lobby){const l=P.lobby[ck];if(l&&Math.random()<.006*l){for(const f of kzFirms())f.ruf=Math.max(0,(f.ruf||50)-8);P.lobby[ck]=Math.max(0,l-1);out.push(`Skandal in ${CITY[ck].n}: Deine Lobbyarbeit wird öffentlich kritisiert. Der Ruf deiner Firmen sinkt.`)}}
+  for(const t of out)news(t);return out}
+function polLobby(ck){const P=polState(),r=WRoot(),l=P.lobby[ck]||0;if(l>=3)return'Mehr Einfluss geht nicht.';const c=60000*(l+1);if(r.money<c)return`Dafür braucht ${r.firm} ${eur.format(c)}.`;r.money-=c;P.lobby[ck]=l+1;news(`Lobbyarbeit in ${CITY[ck].n} ausgebaut (Stufe ${l+1}): 1 Punkt weniger Steuer, aber ein kleines Skandalrisiko.`);return null}
+// --- Zeitung ---
+function paperMake(wOut,aOut,pOut){const r=WRoot(),m=calOf(r.day).mi-1,heads=[...wOut,...aOut,...pOut].filter(t=>!/^Entwarnung/.test(t)||Math.random()<.5);
+  const my=kzFirms().reduce((a,f)=>a+(((f.hist||[]).slice(-1)[0]||{}).ums||0),0),rank=[{n:r.firm+' (du)',u:my,me:true},...(r.ai||[]).filter(a=>!a.gone).map(a=>({n:a.n,u:a.ums,own:a.owned}))].sort((a,b)=>b.u-a.u);
+  const W=wState(),rum=[...W.warn.map(w=>`Insider rechnen mit: ${WEV[w.id].n}. ${WEV[w.id].tip}`),...(r.ai||[]).filter(a=>!a.gone&&!a.owned).map(a=>Math.random()<.6?`${a.n} soll sich für eine Firma im Bereich ${ZNAME[a.plan]} interessieren.`:null).filter(Boolean)].slice(0,4);
+  const top=(S.rep&&S.rep.top||[]).slice(0,2);
+  (r.paper=r.paper||[]).unshift({m,heads:heads.slice(0,5),top,rank,rum});if(r.paper.length>12)r.paper.length=12}
+// --- Statistik ---
+function empOf(f){return(f.team||[]).length+(f.trucks||[]).length+(f.lines||[]).length*12+(f.fac?f.fac.length*20:0)+((f.shops||[]).length+1)*(f.zweig==='handel'?6:0)+(f.zweig==='bank'?(f.br||1)*8:0)+3}
+function statMonth(){const r=WRoot(),fs=kzFirms(),ums=fs.reduce((a,f)=>a+(((f.hist||[]).slice(-1)[0]||{}).ums||0),0),g=fs.reduce((a,f)=>a+(((f.hist||[]).slice(-1)[0]||{}).g||0),0),ai=(r.ai||[]).filter(a=>!a.gone&&!a.owned).reduce((a,x)=>a+x.ums,0);
+  (r.stat=r.stat||[]).push({m:calOf(r.day).mi-1,ums,g,cash:fs.reduce((a,f)=>a+f.money,0),emp:fs.reduce((a,f)=>a+empOf(f),0),val:kzTotal(),share:ums/Math.max(1,ums+ai)});if(r.stat.length>240)r.stat.shift()}
+function chart(title,data,fmt,color){if(data.length<2)return`<div class="card"><b>${title}</b><p class="m">Ab dem zweiten Monat gibt es hier eine Kurve.</p></div>`;const W=520,H=160,P=34,mn=Math.min(0,...data.map(d=>d.v)),mx=Math.max(...data.map(d=>d.v),1),sx=i=>P+i*(W-P-8)/(data.length-1),sy=v=>H-20-(v-mn)/(mx-mn||1)*(H-34);
+  const pts=data.map((d,i)=>`${sx(i).toFixed(1)},${sy(d.v).toFixed(1)}`).join(' '),last=data[data.length-1];
+  return`<div class="card"><div class="gh"><b>${title}</b><span class="tag">${fmt(last.v)}</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${title}">
+    <line x1="${P}" x2="${W-8}" y1="${sy(0)}" y2="${sy(0)}" stroke="currentColor" opacity=".18"/><text x="2" y="14" font-size="11" fill="currentColor" opacity=".6">${fmt(mx)}</text><text x="2" y="${H-22}" font-size="11" fill="currentColor" opacity=".6">${fmt(mn)}</text>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${sx(data.length-1)}" cy="${sy(last.v)}" r="4" fill="${color}"/>
+    <text x="${P}" y="${H-4}" font-size="11" fill="currentColor" opacity=".6">${MON[data[0].m%12].slice(0,3)} ${2027+Math.floor(data[0].m/12)}</text><text x="${W-8}" y="${H-4}" font-size="11" fill="currentColor" opacity=".6" text-anchor="end">${MON[last.m%12].slice(0,3)} ${2027+Math.floor(last.m/12)}</text></svg></div>`}
+const kEur=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('de-AT',{maximumFractionDigits:1})+' Mio. €':Math.abs(v)>=1e3?Math.round(v/1e3).toLocaleString('de-AT')+' Tsd. €':Math.round(v)+' €';
+function statRender(p){const st=WRoot().stat||[],d=k=>st.map(x=>({m:x.m,v:x[k]}));
+  p.innerHTML=`<p class="m" style="max-width:780px">Dein ${kzFirms().length>1?'Konzern':'Unternehmen'} über die Zeit – ein Punkt pro Monat.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px">
+  ${chart('Umsatz pro Monat',d('ums'),kEur,'#e8613c')}${chart('Gewinn pro Monat',d('g'),kEur,'#2a9d5c')}${chart('Geld auf allen Konten',d('cash'),kEur,'#3a7bd5')}${chart('Unternehmenswert',d('val'),kEur,'#8e5bd6')}${chart('Beschäftigte',d('emp'),v=>Math.round(v)+'',  '#d4a017')}${chart('Marktanteil gegen die KI-Konzerne',d('share'),v=>Math.round(v*100)+' %','#e8613c')}</div>`}
+// --- Erfolge ---
+const aTot=k=>kzFirms().reduce((a,f)=>a+k(f),0),aHas=z=>kzFirms().filter(f=>kzZw(f)===z&&!f.over),lastU=()=>aTot(f=>(((f.hist||[]).slice(-1)[0]||{}).ums||0));
+const ACH=[
+ ['geld1','Erste Million','1 Mio. € auf allen Konten',()=>aTot(f=>f.money)>=1e6],['geld10','Zehnfacher Millionär','10 Mio. € auf allen Konten',()=>aTot(f=>f.money)>=1e7],['geld100','Milliardärs-Anwärter','100 Mio. € auf allen Konten',()=>aTot(f=>f.money)>=1e8],
+ ['ums1','Millionenumsatz','1 Mio. € Umsatz in einem Monat',()=>lastU()>=1e6],['ums5','Großunternehmen','5 Mio. € Umsatz in einem Monat',()=>lastU()>=5e6],['ums20','Weltkonzern','20 Mio. € Umsatz in einem Monat',()=>lastU()>=2e7],
+ ['wert50','Schwergewicht','Unternehmenswert über 50 Mio. €',()=>kzTotal()>=5e7],['wert500','Börsenliebling','Unternehmenswert über 500 Mio. €',()=>kzTotal()>=5e8],
+ ['kz1','Konzerngründer','Erste Tochterfirma gegründet',()=>kzFirms().length>=2],['kz4','Mischkonzern','Fünf Firmen im Konzern',()=>kzFirms().length>=5],['alle7','Alles aus einer Hand','Alle 7 Zweige im Konzern',()=>ZWL.every(z=>aHas(z).length)],['ipo','Parkett','An die Börse gegangen',()=>!!WRoot().ipo],
+ ['emp100','Großer Arbeitgeber','100 Beschäftigte',()=>aTot(empOf)>=100],['emp1000','Tausend Jobs','1.000 Beschäftigte',()=>aTot(empOf)>=1000],
+ ['d5','Internationale Beratung','Dienstleistungen auf Stufe 5',()=>aHas('dienst').some(f=>(f.level||1)>=5)],['d6br','Weltweit vertreten','6 Niederlassungen',()=>aHas('dienst').some(f=>(f.branches||[]).length>=6)],['dsvc','Hotline steht','Ein IT-Servicecenter',()=>aHas('dienst').some(f=>(f.branches||[]).some(b=>b.svc))],['dpoach','Headhunter','Jemanden von der Konkurrenz abgeworben',()=>aHas('dienst').some(f=>(f.news||[]).some(n=>/^Abgeworben:/.test(n.t)))],
+ ['h5','Ladenkette','5 Läden',()=>aHas('handel').some(f=>(f.shops||[]).length>=4)],['honline','Digitaler Händler','Onlineshop eröffnet',()=>aHas('handel').some(f=>!!f.online)],['hzl','Logistikprofi','Zentrallager in Betrieb',()=>aHas('handel').some(f=>!!f.zl)],['hmgr','Gute Leute','3 Geschäftsführungen',()=>aHas('handel').some(f=>Object.keys(f.mgr||{}).length>=3)],
+ ['l20','Flottenchef','20 Fahrzeuge',()=>aHas('logistik').some(f=>(f.trucks||[]).length>=20)],['l500','Tausend Kilometer Erfahrung','500 Frachten ausgeliefert',()=>aHas('logistik').some(f=>(f.done||0)>=500)],
+ ['p5','Fabrikant','5 Fertigungsstraßen',()=>aHas('produktion').some(f=>(f.lines||[]).length>=5)],['i4','Rohstoffbaron','4 Förderstätten',()=>aHas('industrie').some(f=>{try{const k=S;S=f;const n=iFac(f).filter(x=>x.kind==='site').length;S=k;return n>=4}catch(e){return false}})],
+ ['f5','Erfinder','5 Patente',()=>aHas('forschung').some(f=>(f.pat||[]).length>=5)],['f20lic','Lizenzkönig','20 Lizenzen vergeben',()=>aHas('forschung').some(f=>(f.licN||0)>=20)],['b100','Hausbank','100 Kredite vergeben',()=>aHas('bank').some(f=>(f.loansN||(f.loans||[]).length)>=100)],
+ ['cu100','Kundenmagnet','100 Kunden in einer Firma',()=>kzFirms().some(f=>Object.keys(f.cu||{}).length>=100)],['cutop10','Lieblingslieferant','10 Top-Kunden in einer Firma',()=>kzFirms().some(f=>Object.values(f.cu||{}).filter(c=>c.n>=4&&!c.bad&&c.sat>=75&&!c.blk).length>=10)],
+ ['krise','Krisenfest','Eine Weltwirtschaftskrise ohne Verlustmonat überstanden',()=>(WRoot().crisisOk||0)>=1],['pandemie','Durchgehalten','Eine Pandemie überstanden',()=>!!WRoot().pandOk],
+ ['ai25','Sperrminorität','25 % an einem KI-Konzern',()=>(WRoot().ai||[]).some(a=>a.stake>=.25)],['aiown','Feindliche Übernahme','Einen KI-Konzern übernommen',()=>!!WRoot().aiWon],['abwehr','Nicht mit mir','Eine Übernahme abgewehrt',()=>!!WRoot().defended],
+ ['lobby','Strippenzieher','Lobbyarbeit auf Stufe 3',()=>Object.values(polState().lobby).some(l=>l>=3)],['foerder','Fördermittel-Profi','Eine Standortförderung kassiert',()=>(WRoot().subsidy||0)>=1],
+ ['kzz','Zielstrebig','Drei Konzernziele erreicht',()=>Object.keys(WRoot().goals||{}).length>=3],['jahr5','Ausdauer','5 Jahre gespielt',()=>WRoot().day>=365*5],['jahr10','Lebenswerk','10 Jahre gespielt',()=>WRoot().day>=3650],
+ ['sz1','Herausforderung angenommen','Ein Szenario geschafft',()=>Object.keys(achLoad().sz||{}).length>=1],['sz3','Drei Sterne','Ein Szenario mit 3 Sternen',()=>Object.values(achLoad().sz||{}).some(v=>v>=3)],['szall','Szenario-Meister','Alle Szenarien geschafft',()=>SZ.every(z=>(achLoad().sz||{})[z.id])]];
+function achLoad(){try{return JSON.parse(localStorage.getItem('tw-ach')||'{}')}catch(e){return{}}}
+function achSave(a){try{localStorage.setItem('tw-ach',JSON.stringify(a))}catch(e){}if(ONLINE)api('profile',{m:'PUT',b:{ach:a}}).catch(()=>{})}
+async function achSync(){if(!ONLINE)return;try{const{s,j}=await api('profile');if(s===200&&j.ach){const a=achLoad();for(const k in j.ach){if(k==='sz'){a.sz=a.sz||{};for(const z in j.ach.sz)a.sz[z]=Math.max(a.sz[z]||0,j.ach.sz[z])}else if(!a[k])a[k]=j.ach[k]}try{localStorage.setItem('tw-ach',JSON.stringify(a))}catch(e){}}}catch(e){}}
+function achToast(t,d){const el=$('#toast');if(!el)return;el.innerHTML=`<h3>🏆 Erfolg freigeschaltet</h3><div style="font-weight:700">${esc(t)}</div><div class="m" style="font-size:13px">${esc(d)}</div>`;el.style.display='block';toastT=performance.now()}
+function achCheck(){if(BG)return;const a=achLoad();let n=0;for(const[id,t,d,ok]of ACH){if(a[id])continue;let v=false;try{v=ok()}catch(e){}if(v){a[id]=Date.now();n++;news(`🏆 Erfolg freigeschaltet: „${t}“ – ${d}.`);achToast(t,d)}}if(n)achSave(a)}
+// --- Bestenliste ---
+const LBK=[['wert','Wertvollster Konzern',v=>eur.format(v)],['million','Schnellste Million',v=>Math.round(v)+' Tage']];
+function lbPost(kind,value,extra,label){if(!ONLINE)return;api('score',{m:'POST',b:{kind,value,extra:extra||0,label:String(label||'').slice(0,40)}}).catch(()=>{})}
+let lbKind='wert',lbData=null,lbErr='';
+async function lbLoad(){lbData=null;lbErr='';if(!ONLINE){lbErr='Die Bestenliste gibt es nur, wenn du mit deinem Zugang online spielst.';lastSig='';render();return}try{const{s,j}=await api('leaderboard?kind='+encodeURIComponent(lbKind));if(s!==200)throw j.error;lbData=j}catch(e){lbErr=typeof e==='string'?e:'Die Bestenliste ist gerade nicht erreichbar.'}lastSig='';if(tab==='erfolge')render()}
+// --- Szenarien ---
+const SZ=[
+ {id:'spedition',n:'Die Pleite-Spedition',z:'logistik',city:'hamburg',mo:24,t:'Du übernimmst eine fast insolvente Spedition: kaum Geld, 400.000 € Schulden, schlechter Ruf.',goal:'Drei Monate in Folge Gewinn und Bankschulden unter 100.000 €.',init:s=>{s.money=30000;s.loan=400000;s.ruf=25},ok:s=>(s.loan||0)<=100000&&(s.hist||[]).slice(-3).length===3&&(s.hist||[]).slice(-3).every(h=>h.g>0)},
+ {id:'kiosk',n:'Vom Kiosk zur Kette',z:'handel',city:'wien',mo:36,t:'Ein kleiner Laden in Wien mit 15.000 € Startkapital.',goal:'Fünf Läden und 500.000 € Monatsumsatz.',init:s=>{s.money=15000},ok:s=>(s.shops||[]).length>=4&&(((s.hist||[]).slice(-1)[0]||{}).ums||0)>=5e5},
+ {id:'asien',n:'Marktführer in Asien',z:'dienst',city:'shanghai',mo:36,t:'Eine junge Agentur in Shanghai gegen starke Konkurrenz.',goal:'Stufe 4 und drei Niederlassungen in Asien.',init:s=>{s.money=40000},ok:s=>(s.level||1)>=4&&(s.branches||[]).filter(b=>CITY[b.city]&&CITY[b.city].c[0]>60).length>=3},
+ {id:'patente',n:'Patentjäger',z:'forschung',city:'muenchen',mo:30,t:'Ein kleines Labor in München mit großen Ideen.',goal:'Fünf eigene Patente.',init:s=>{},ok:s=>(s.pat||[]).length>=5},
+ {id:'bankkrise',n:'Bankier in der Krise',z:'bank',city:'zuerich',mo:24,t:'Du gründest eine Bank mitten in einer Finanzkrise.',goal:'40 laufende Kredite und eine Eigenkapitalquote von mindestens 12 %.',init:s=>{s.ev.push({id:'krise',left:4});const W=s.world||(s.world={act:[],warn:[],log:[]});W.act.push({id:'rezession',left:6,n:6,prof:true})},ok:s=>(s.loans||[]).length>=40&&bQuote(s)>=.12},
+ {id:'rohstoff',n:'Der Rohstoffbaron',z:'industrie',city:'johannesburg',mo:36,t:'Ein Bergbau-Neuling in Johannesburg.',goal:'Vier Förderstätten und eine Verarbeitungsanlage.',init:s=>{},ok:s=>{const f=iFac(s);return f.filter(x=>x.kind==='site').length>=4&&f.some(x=>x.kind!=='site')}}];
+function szMonth(){const r=WRoot();if(!r.sz||r.sz.done)return;const z=SZ.find(x=>x.id===r.sz.id);if(!z)return;const mo=calOf(r.day).mi-r.sz.m0;let ok=false;try{const k=S;S=r;ok=z.ok(r);S=k}catch(e){}
+  if(ok){const st=mo<=z.mo*.5?3:mo<=z.mo*.75?2:1;r.sz.done={st,mo};const a=achLoad();a.sz=a.sz||{};a.sz[z.id]=Math.max(a.sz[z.id]||0,st);achSave(a);lbPost('sz:'+z.id,st,mo,r.firm);(r.ask=r.ask||[]).push({t:'szend',win:true,st,mo});return}
+  if(mo>=z.mo){r.sz.done={st:0,mo};(r.ask=r.ask||[]).push({t:'szend',win:false,mo})}}
+function szAsk(a,btns){const r=WRoot(),z=SZ.find(x=>x.id===(r.sz||{}).id);if(!z)return null;
+  return{html:`<h2>${a.win?'Szenario geschafft!':'Szenario verfehlt'}</h2><p style="font-size:34px;margin:4px 0">${a.win?'★'.repeat(a.st)+'☆'.repeat(3-a.st):'☆☆☆'}</p><p class="sub">${esc(z.n)}: ${a.win?`Ziel erreicht nach ${a.mo} von ${z.mo} Monaten.`:`Die ${z.mo} Monate sind um – das Ziel „${esc(z.goal)}“ wurde nicht erreicht.`} Du kannst frei weiterspielen.</p>`+btns([['ok','Weiterspielen','',true]]),act:{ok:()=>{}}}}
+function szBanner(){const r=WRoot();if(!r.sz)return'';const z=SZ.find(x=>x.id===r.sz.id);if(!z)return'';const mo=calOf(r.day).mi-r.sz.m0,left=z.mo-mo;
+  return`<div class="card hl" style="margin-bottom:14px"><div class="gh"><b>Szenario: ${esc(z.n)}</b><span class="tag">${r.sz.done?(r.sz.done.st?'★'.repeat(r.sz.done.st)+'☆'.repeat(3-r.sz.done.st):'verfehlt'):`noch ${Math.max(0,left)} Monate`}</span></div><p class="m" style="margin:6px 0 0">Ziel: ${esc(z.goal)} · 3 Sterne bis Monat ${Math.floor(z.mo*.5)}, 2 Sterne bis Monat ${Math.floor(z.mo*.75)}.</p></div>`}
+// --- Monatlicher Weltlauf (einmal pro Monat für den ganzen Konzern) ---
+function worldTick(){const r=WRoot();if(!r)return;const keep=S;S=r;try{aiInit(r);const w=wMonth(),a=aiMonth(),p=polMonth();statMonth();paperMake(w,a,p);szMonth();
+  if(ONLINE&&calOf(r.day).m===0)lbPost('wert',Math.round(kzTotal()),0,r.firm)}catch(e){console.error('Weltlauf',e)}finally{S=keep}achCheck()}
+function worldDaily(){const r=WRoot();if(!r||r.mil)return;if(aTot(f=>f.money)>=1e6){r.mil=Math.floor(r.day)+1;lbPost('million',r.mil,0,r.firm)}}
+// --- Reiter ---
+function weltRender(p){const r=WRoot(),W=wState(),P=polState(),d=Math.floor(r.day),pres=[...presence()];aiInit(r);
+  const ev=W.act.map(a=>{const e=WEV[a.id];return`<div class="card hl"><div class="gh"><b>${e.n}</b><span class="tag" style="background:var(--bad);color:#fff">noch ${a.left} ${a.left===1?'Monat':'Monate'}</span></div><p class="m" style="margin:6px 0 0">${e.start} <b>Tipp:</b> ${e.tip}</p></div>`}).join('')+W.warn.map(w=>{const e=WEV[w.id];return`<div class="card"><div class="gh"><b>Warnung: ${e.n}</b><span class="tag">in etwa ${w.in} ${w.in===1?'Monat':'Monaten'}?</span></div><p class="m" style="margin:6px 0 0">${e.warn} <b>Vorbereiten:</b> ${e.tip}</p></div>`}).join('');
+  const ais=(r.ai||[]).filter(a=>!a.gone).map(a=>{const pk=Math.round(a.val*.05*1.08);return`<div class="card${a.owned?' hl':''}"><div class="gh"><b>${esc(a.n)}</b><span class="tag">${a.owned?'gehört dir':esc(CITY[a.home]?CITY[a.home].n:'')}</span></div>
+    <div class="kv aikv" style="margin-top:6px"><span>${a.ceo.split(' ')[0].match(/a$|e$|ike$/)?'Chefin':'Chef'}</span><span>${esc(a.ceo)}</span><span>Zweige</span><span>${Object.entries(a.zw).map(([z,n])=>`${ZNAME[z]} (${n})`).join(', ')}</span><span>Umsatz pro Monat</span><span>${kEur(a.ums)}</span><span>Wert</span><span>${kEur(a.val)}</span><span>Dein Anteil</span><span>${Math.round(a.stake*100)} %</span>${r.ipo&&a.hold?`<span>Hält von dir</span><span class="neg">${Math.round(a.hold*100)} % deiner Aktien</span>`:''}<span>Haltung</span><span>${a.owned?'deine Tochter':a.hostile?'<b class="neg">aggressiv – will übernehmen</b>':'abwartend'}</span></div>
+    ${a.owned?'':`<div class="btnrow"><button data-aist="${a.id}" ${r.money<pk?'disabled':''}>5 % kaufen (${kEur(pk)})</button>${a.stake>0?`<button data-aisl="${a.id}">5 % verkaufen</button>`:''}</div><p class="m" style="font-size:12px;margin:4px 0 0">Ab 25 % Sperrminorität, ab 51 % gehört sie dir. Anteile bringen Dividende.</p>`}</div>`}).join('');
+  const offers=(P.offers||[]).map(o=>`<div class="frow"><div><b>${CITY[o.city].n}</b><span>${eur.format(o.amt)} Zuschuss + 3 Punkte weniger Steuer für 2 Jahre · Standort eröffnen bis ${dstr(o.until)}</span></div></div>`).join('');
+  const cities=pres.map(ck=>{const l=P.lobby[ck]||0,t=polTax(ck),dl=(P.deals||[]).find(x=>x.city===ck&&x.until>d);return`<div class="frow"><div><b>${CITY[ck].n}</b><span>Steuer ${Math.round(t*100)} %${P.tax[ck]?` (${P.tax[ck]>0?'+':''}${Math.round(P.tax[ck]*100)} befristet)`:''}${dl?' · Förderung bis '+dstr(dl.until):''} · Lobby Stufe ${l}</span></div>${l<3?`<button data-lobby="${ck}" ${r.money<60000*(l+1)?'disabled':''}>Lobbyarbeit (${kEur(60000*(l+1))})</button>`:'<span class="m">maximal</span>'}</div>`}).join('');
+  p.innerHTML=`${szBanner()}<h2>Weltgeschehen</h2>${ev||'<p class="m">Gerade ruhige Zeiten – keine großen Ereignisse und keine Warnungen.</p>'}
+  <h2 style="margin-top:18px">KI-Konzerne</h2><p class="m" style="max-width:800px">Drei Großkonzerne wachsen wie du, kaufen Firmen und machen dir in ihren Zweigen Druck auf die Nachfrage. Nach deinem Börsengang können sie Aktien von dir kaufen und dich übernehmen wollen.</p><div class="sgrid">${ais}</div>
+  <h2 style="margin-top:18px">Politik und Standorte</h2><div class="split"><div class="card"><b>Deine Standorte</b>${cities||'<p class="m">–</p>'}<p class="m" style="font-size:12px;margin:6px 0 0">Lobbyarbeit senkt die Steuer um 1 Punkt je Stufe, kann aber Skandale auslösen.</p></div>
+  <div class="card"><b>Förderangebote</b>${offers||'<p class="m" style="margin:6px 0 0">Gerade lockt keine Stadt. Neue Angebote erscheinen in der Zeitung.</p>'}<p class="m" style="font-size:12px;margin:6px 0 0">Eröffnest du rechtzeitig einen Standort dort (Niederlassung, Filiale, Zentrallager oder Firmensitz einer Tochter), gibt es das Geld automatisch.</p></div></div>
+  ${r.ipo?`<div class="card" style="margin-top:14px"><b>Deine Aktien</b><div class="kv" style="margin-top:6px"><span>Dein Anteil</span><span>${Math.round(r.ipo.own*100)} %</span><span>Bei KI-Konzernen</span><span class="${(r.ai||[]).some(a=>a.hold>.15)?'neg':''}">${Math.round((r.ai||[]).reduce((s,a)=>s+(a.hold||0),0)*100)} %</span></div></div>`:''}`}
+function paperRender(p){const r=WRoot(),ps=r.paper||[];if(paperI>=ps.length)paperI=0;const P=ps[paperI];
+  if(!P){p.innerHTML='<p class="m">Die erste Ausgabe erscheint am Monatsende.</p>';return}
+  p.innerHTML=`<div class="paper"><div class="pmast"><span>Wirtschaftswoche True World</span><span>${MON[P.m%12]} ${2027+Math.floor(P.m/12)}</span></div>
+    <div class="btnrow" style="margin:0 0 8px">${ps.map((x,i)=>`<button class="chip${i===paperI?' on':''}" data-paper="${i}">${MON[x.m%12].slice(0,3)} ${String(2027+Math.floor(x.m/12)).slice(2)}</button>`).join('')}</div>
+    <h1 class="phead">${esc(P.heads[0]||'Ruhiger Monat an den Märkten')}</h1>
+    <div class="pcols"><div>${P.heads.slice(1).map(h=>`<p class="pnews">${esc(h)}</p>`).join('')}${P.top.map(h=>`<p class="pnews"><b>Aus deinem Unternehmen:</b> ${esc(h)}</p>`).join('')}</div>
+    <div><h3>Branchen-Rangliste</h3><ol class="prank">${P.rank.map(x=>`<li class="${x.me?'me':''}">${esc(x.n)}${x.own?' (gehört dir)':''}<span>${kEur(x.u)}</span></li>`).join('')}</ol>
+    <h3>Gerüchteküche</h3>${P.rum.length?P.rum.map(x=>`<p class="pnews"><i>${esc(x)}</i></p>`).join(''):'<p class="pnews"><i>Es ist verdächtig ruhig …</i></p>'}</div></div></div>`}
+let paperI=0,lbLoading=false;
+function achRender(p){const a=achLoad(),n=ACH.filter(x=>a[x[0]]).length,sz=a.sz||{};
+  p.innerHTML=`<div class="gh"><h2 style="margin:0">Erfolge</h2><span class="tag">${n} von ${ACH.length}</span></div><p class="m">Erfolge gelten für deinen Zugang – über alle Spielstände hinweg.</p>
+  <div class="achgrid">${ACH.map(([id,t,d])=>`<div class="ach${a[id]?' on':''}"><span class="ai">${a[id]?'🏆':'🔒'}</span><div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>
+  <h2 style="margin-top:18px">Szenarien</h2><div class="sgrid">${SZ.map(z=>`<div class="card"><div class="gh"><b>${esc(z.n)}</b><span class="tag">${sz[z.id]?'★'.repeat(sz[z.id])+'☆'.repeat(3-sz[z.id]):'noch offen'}</span></div><p class="m" style="margin:6px 0 0;font-size:13px">${esc(z.t)} Ziel: ${esc(z.goal)} (${z.mo} Monate, ${ZNAME[z.z]})</p></div>`).join('')}</div><p class="m">Szenarien startest du über „Neues Spiel“.</p>
+  <h2 style="margin-top:18px">Bestenliste</h2><div class="seg" style="flex-wrap:wrap;margin-bottom:8px">${[...LBK,...SZ.map(z=>['sz:'+z.id,z.n])].map(([k,l])=>`<button data-lbk="${k}" class="${lbKind===k?'on':''}">${l}</button>`).join('')}</div>
+  ${lbErr?`<p class="m">${esc(lbErr)}</p>`:!lbData?'<p class="m">Lädt …</p>':lbData.rows.length?`<div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Firma</th><th scope="col" class="r">Ergebnis</th></tr></thead><tbody>${lbData.rows.map((x,i)=>`<tr class="${x.me?'hlrow':''}"><td>${i+1}</td><th scope="row">${esc(x.display)}</th><td>${esc(x.label||'')}</td><td class="r">${lbKind==='wert'?eur.format(x.value):lbKind==='million'?Math.round(x.value)+' Tage':'★'.repeat(x.value)+' · '+x.extra+' Monate'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="m">Noch niemand eingetragen – sei die oder der Erste!</p>'}`}
+function weltClick(b){
+  if(b.dataset.aist){const e=aiBuyStake(+b.dataset.aist);if(e)note(e);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.aisl){const e=aiBuyStake(+b.dataset.aisl,true);if(e)note(e);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.lobby){const e=polLobby(b.dataset.lobby);if(e)note(e);lastSig='';render();hud();save(true);return true}
+  if(b.dataset.paper!==undefined){paperI=+b.dataset.paper;lastSig='';render();return true}
+  if(b.dataset.lbk){lbKind=b.dataset.lbk;lbLoad();lastSig='';render();return true}
+  return false}
+$('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-aist],[data-aisl],[data-lobby],[data-paper],[data-lbk]');if(b)weltClick(b)});
+{const sel=$('#fSz');if(sel){sel.insertAdjacentHTML('beforeend',SZ.map(z=>`<option value="${z.id}">Szenario: ${esc(z.n)}</option>`).join(''));
+  sel.addEventListener('change',()=>{const z=SZ.find(x=>x.id===sel.value),info=$('#szinfo');if(!z){info.textContent='';document.querySelectorAll('input[name=city],input[name=zweig]').forEach(i=>i.disabled=false);return}
+    info.textContent=`${z.t} Ziel: ${z.goal} Zeit: ${z.mo} Monate. Sitz und Zweig sind vorgegeben.`;
+    const c=document.querySelector(`input[name=city][value=${z.city}]`),w=document.querySelector(`input[name=zweig][value=${z.z}]`);if(c){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}if(w)w.checked=true;
+    document.querySelectorAll('input[name=city],input[name=zweig]').forEach(i=>i.disabled=!i.checked)})}}
+setTimeout(()=>{if(typeof ONLINE!=='undefined'&&ONLINE)achSync()},4000);
 function hAsk(a,btns){const s=S;
   if(a.t==='hgross')return{html:`<h2>Großauftrag: ${esc(a.co)}</h2><p class="sub">${esc(a.co)} möchte <b>${nf.format(a.n)} × ${G[a.g].n}</b> zum Stückpreis von ${eur.format(a.p)} (dein Ladenpreis: ${eur.format(s.price[a.g])}). Liefertermin in ${a.days} Tagen aus deinem Hauptladen. Du hast gerade ${nf.format(s.stock[a.g])} auf Lager. Lieferst du zu wenig, kostet das 20 % Vertragsstrafe auf die fehlende Menge.</p>${vkNote(s,a.co,a.n*a.p)}`+
     btns([['ok','Annehmen',`${eur.format(a.n*a.p)} Umsatz · Kundenzufriedenheit +2 bei pünktlicher Lieferung`,true],['no','Ablehnen','']]),
@@ -3929,7 +4119,7 @@ function kzIpoAct(a){const I=R&&R.ipo;if(!I)return;const cap=kzTotal()*I.sent;
     news(`Kapitalerhöhung: 10 % neue Aktien bringen ${eur.format(cash)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}
   if(a==='rk'){const c=Math.round(cap*.05*1.05/1000)*1000;if(I.own>=.95)return'Du besitzt schon fast alle Aktien.';if(R.money<c)return`Für den Rückkauf braucht ${R.firm} ${eur.format(c)}.`;R.money-=c;I.own=Math.round((I.own+.05)*100)/100;I.sent=Math.min(1.8,I.sent*1.03);news(`Aktienrückkauf: 5 % für ${eur.format(c)}. Dir gehören jetzt ${Math.round(I.own*100)} %.`);return null}}
 function kzDaily(d){if(!R)return;const I=R.ipo,c=calOf(d);
-  kzBankDay();
+  kzBankDay();worldDaily();if(c.day===1){const act=S;worldTick();if(act!==R&&R.ask){const mv=R.ask.filter(a=>['aibid','aibuy','szend'].includes(a.t));if(mv.length){R.ask=R.ask.filter(a=>!mv.includes(a));(act.ask=act.ask||[]).push(...mv)}}}
   if(c.day===1){kzMonthVerbund();R.synL=R.synM||{};R.synM={};if(kzHas('bank')||kzFirms().some(f=>kzZw(f)==='bank'&&!f.over))for(const f of kzFirms())if(kzZw(f)!=='bank'&&f.loan>0)kzSave('bank',f.loan*.025/12);
     {const keep=S;for(const f of kzFirms()){if(!kzIT(f))continue;try{S=f;kzSave('it',fixCost0(f)*.03*(f.kzBer>f.day?.95:1))}catch(e){}finally{S=keep}}}}
   if(I){I.sent=Math.max(.5,Math.min(1.8,I.sent+(1-I.sent)*.008+(Math.random()-.5)*.018));if(d%2===0){I.ph.push(Math.round(kzPrice()*100)/100);if(I.ph.length>180)I.ph.shift()}
@@ -4011,7 +4201,8 @@ $('#setupform').addEventListener('submit',e=>{e.preventDefault();
   if(!player){$('#setuperr').textContent='Bitte einen Spielernamen eingeben.';$('#fPlayer').focus();return}
   if(!firm){$('#setuperr').textContent='Bitte einen Firmennamen eingeben.';$('#fFirm').focus();return}
   const city=document.querySelector('input[name=city]:checked').value,zweig=document.querySelector('input[name=zweig]:checked').value;
-  S=R=fresh({player,firm,city,zweig});R.subs=[];R.kid=1;$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
+  const szv=$('#fSz')?$('#fSz').value:'',szz=SZ.find(z=>z.id===szv);
+  S=R=fresh({player,firm,city:szz?szz.city:city,zweig:szz?szz.z:zweig});R.subs=[];R.kid=1;if(szz){try{szz.init(S)}catch(e){console.error(e)}R.sz={id:szz.id,m0:calOf(S.day).mi};news(`Szenario „${szz.n}“: ${szz.goal} Zeit: ${szz.mo} Monate.`)}$('#setup').style.display='none';$('#newsbar').textContent=S.news[0].t;
   $('#vehicles').replaceChildren();speed=1;syncSpeed();setView(homeView());buildNav();setTab(homeTab());hud();drawRoutes();drawMarks();BASE=null;save(true,true)});
 
 let last=performance.now(),uiT=0;

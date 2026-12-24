@@ -38,6 +38,10 @@ Lager-Automatik für jeden Laden, zentraler Einkauf ab 3 Läden und Filialvergle
 Konzern-Verbund: Zentrallager (Handel + Logistik, Kühlhaus), echte Lieferketten Industrie → Produktion → Handel,
 Transporte und Lager als Umsatz der eigenen Logistik, Cash-Pooling und Factoring der Konzernbank, Personalvermittlung,
 Verrechnungspreise, Wertschöpfungskette und Konzernziele mit Prämien.
+Langzeitspiel: Weltlage mit Weltereignissen samt Vorwarnung (Rezession, Boom, Handelskrieg, Pandemie, Rohstoff- und
+Energiekrise, Technologiesprung), drei KI-Konzerne als Gegenspieler (Beteiligungen, Sperrminorität, feindliche Übernahme
+nach dem Börsengang), Politik und Standorte (Steuern je Stadt, Lobbyarbeit, Förderangebote), monatliche Zeitung,
+Statistikseite mit Kurven, 44 Erfolge je Zugang, sechs Szenarien mit Sternen und eine Bestenliste am Server.
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
@@ -60,7 +64,8 @@ Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 ## Zugänge und Spielstände
 
 Aufgebaut wie bei „Die Erben 1980“: ein kleiner Node-Server (`site/_server/server.js`, keine Abhängigkeiten,
-SQLite im Volume `trueworld-data` unter `/data`). Eine Bestenliste gibt es noch nicht.
+SQLite im Volume `trueworld-data` unter `/data`). Dazu Erfolge je Zugang und eine Bestenliste
+(wertvollster Konzern, schnellste Million, je Szenario).
 
 - Jeder Zugang hat einen **Autosave** (das laufende Spiel) und bis zu **5 eigene Spielstände** mit Namen
   (Menü → Spielstände oder Tab Bilanz). Damit spielt man auf jedem Gerät weiter.
