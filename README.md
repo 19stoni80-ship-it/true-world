@@ -42,6 +42,10 @@ Langzeitspiel: Weltlage mit Weltereignissen samt Vorwarnung (Rezession, Boom, Ha
 Energiekrise, Technologiesprung), drei KI-Konzerne als Gegenspieler (Beteiligungen, Sperrminorität, feindliche Übernahme
 nach dem Börsengang), Politik und Standorte (Steuern je Stadt, Lobbyarbeit, Förderangebote), monatliche Zeitung,
 Statistikseite mit Kurven, 44 Erfolge je Zugang, sechs Szenarien mit Sternen und eine Bestenliste am Server.
+Staatsaufträge in allen Zweigen: Ausschreibungen mit Angebot und Wertung (Preis, Ansehen und Referenzen, Lobby) gegen
+KI-Konzerne und regionale Firmen, Lieferverträge (Handel, Produktion, Industrie), Personal-Aufträge (Dienstleistungen, F&E),
+Staatsfrachten (Logistik), Staatsanleihen (Bank), Bietergemeinschaften über mehrere Firmen, Zahlung nach 60–90 Tagen,
+Vertragsstrafen und Sperren.
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
