@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>True World</title>
-<meta name="description" content="True World ist eine Wirtschaftssimulation im Browser: Gründe ein Unternehmen in der Weltwirtschaft von heute, kaufe in 20 Wirtschaftsregionen ein und verfolge deine Schiffe live auf der Weltkarte.">
+<meta name="description" content="True World ist eine Wirtschaftssimulation im Browser: Gründe eine Firma in einem von sieben Zweigen, baue einen Konzern auf, bewirb dich um Staatsaufträge und setze dich gegen drei KI-Konzerne durch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 a{color:inherit}
 .wrap{max-width:1200px;margin:0 auto;padding:0 max(20px,4vw)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;font-size:18px;text-decoration:none;transition:transform .15s,box-shadow .15s}
@@ -37,12 +37,12 @@ nav .links{display:flex;gap:20px;margin-left:auto;font-weight:600;font-size:15px
 nav .links a{text-decoration:none;opacity:.85}
 nav .links a:hover{opacity:1}
 nav .btn{min-height:42px;padding:0 18px;font-size:16px}
-@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+@media(max-width:1040px){nav .links{display:none}nav .btn{margin-left:auto}}
 </style>
 <nav>
   <div class="wrap">
     <a class="logo" href="#"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#2b6c7d" stroke="#fff" stroke-width="2"/><path d="M5 12c4 1 6-2 9-1s3 4 6 3 4-3 6-2M6 20c3-1 5 1 8 0s5-3 9-1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="9" r="2.6" fill="#ff5a36"/></svg>True World</a>
-    <div class="links"><a href="#spielidee">Spielidee</a><a href="#welt">Die Welt</a><a href="#ereignisse">Ereignisse</a><a href="#zweige">Sieben Zweige</a></div>
+    <div class="links"><a href="#spielidee">Spielidee</a><a href="#zweige">Sieben Zweige</a><a href="#konzern">Konzern</a><a href="#weltlage">Weltlage</a><a href="#staat">Staatsaufträge</a><a href="#ziele">Ziele</a></div>
     <a class="btn" href="spiel.html">Spielen</a>
   </div>
 </nav>
@@ -55,7 +55,7 @@ nav .btn{min-height:42px;padding:0 18px;font-size:16px}
 .hero p{color:rgba(255,255,255,.82)}
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 30px}
 .hero .shot{border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -10px 60px rgba(0,0,0,.35);align-self:end;border:6px solid #fff;border-bottom:0;background:#fff}
-.hero .facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 40px;border-top:1px solid rgba(255,255,255,.18);padding:22px 0 26px;margin-top:20px}
+.hero .facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 34px;border-top:1px solid rgba(255,255,255,.18);padding:22px 0 26px;margin-top:20px}
 .hero .facts b{display:block;font-size:30px;font-weight:900;line-height:1;color:#fff}
 .hero .facts span{font-size:14px;color:rgba(255,255,255,.75)}
 @media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .shot{border-radius:14px;border-bottom:6px solid #fff}}
@@ -64,16 +64,17 @@ nav .btn{min-height:42px;padding:0 18px;font-size:16px}
   <div class="wrap">
     <div>
       <h1>True World</h1>
-      <p class="lead">Die Weltwirtschaft von heute.<br>Dein Unternehmen mittendrin.</p>
-      <p>Gründe einen Betrieb in einer Welt nach echtem Vorbild. Kaufe dort ein, wo es günstig ist, verkaufe dort, wo es gebraucht wird, und behalte Zölle, Frachtkosten und Krisen im Blick. Jede Lieferung siehst du live auf der Weltkarte.</p>
+      <p class="lead">Die Weltwirtschaft von heute.<br>Vom ersten Betrieb zum Weltkonzern.</p>
+      <p>Gründe eine Firma in einem von sieben Zweigen, vom Laden bis zur Bank. Wachse zum Konzern, dessen Firmen sich gegenseitig beliefern, bewirb dich um Staatsaufträge und behaupte dich gegen drei KI-Konzerne, die dich übernehmen wollen. Krisen kündigen sich an, doch jede Entscheidung triffst du selbst.</p>
       <div class="cta"><a class="btn" href="spiel.html">Jetzt spielen</a><a class="btn ghost" href="#spielidee">Mehr erfahren</a></div>
     </div>
     <img class="shot" src="img/welt.jpg" alt="Weltkarte im Spiel mit Schiffen auf dem Weg von Asien und Amerika nach Wien" width="1361" height="580">
     <div class="facts">
-      <div><b>20</b><span>Wirtschaftsregionen</span></div>
-      <div><b>15</b><span>Güter in echten Lieferketten</span></div>
-      <div><b>7</b><span>Zweige zur Wahl</span></div>
-      <div><b>15 min</b><span>pro Spielmonat, mit Pause und Zeitraffer</span></div>
+      <div><b>7</b><span>Zweige, zu einem Konzern verbunden</span></div>
+      <div><b>20</b><span>Städte weltweit als Firmensitz</span></div>
+      <div><b>3</b><span>KI-Konzerne als Gegenspieler</span></div>
+      <div><b>6</b><span>Szenarien mit Sternen</span></div>
+      <div><b>48</b><span>Erfolge und eine Bestenliste</span></div>
     </div>
   </div>
 </header>
@@ -94,15 +95,16 @@ section{padding:clamp(56px,8vw,110px) 0}
 <section id="spielidee">
   <div class="wrap split">
     <div>
-      <h2>Ein Laden in Wien, New York oder Shanghai. Lieferanten auf der ganzen Welt.</h2>
-      <p>Du startest als Händler mit 60.000 € Kapital. Nach Einrichtung und Kaution bleibt nicht viel übrig, und die Miete ist jeden Monat fällig. Rechne gut.</p>
+      <h2>Ein Betrieb in Wien, New York oder Shanghai. Kunden und Lieferanten auf der ganzen Welt.</h2>
+      <p>Du wählst deinen Zweig und deinen Firmensitz. Im Handel startest du mit 60.000 € Kapital: Nach Einrichtung und Kaution bleibt nicht viel übrig, und die Miete ist jeden Monat fällig. Rechne gut.</p>
       <ol class="steps">
         <li><i>1</i><div><b>Einkaufen</b><span>Kleidung aus Südasien, Smartphones aus Ostasien, Möbel aus Skandinavien: Jeder Lieferant hat seinen Preis, seinen Zoll und seine Lieferzeit.</span></div></li>
         <li><i>2</i><div><b>Preise festlegen</b><span>Teurer heißt mehr Marge, aber weniger Kunden. Finde den Preis, bei dem der Laden am meisten abwirft.</span></div></li>
         <li><i>3</i><div><b>Monat abschließen</b><span>Am Monatsende kommen Umsatz, Wareneinsatz, Fixkosten, Zinsen und Steuern auf den Tisch. Bleibt Gewinn, wächst dein Betrieb.</span></div></li>
+        <li><i>4</i><div><b>Wachsen</b><span>Neue Standorte, mehr Personal, eine höhere Unternehmensstufe und irgendwann die erste Tochterfirma in einem anderen Zweig.</span></div></li>
       </ol>
     </div>
-    <div class="frame"><img src="img/spiel.jpg" alt="Spielansicht mit Weltkarte, Monatsabschluss und den Waren im Laden" width="1600" height="956" loading="lazy"></div>
+    <div class="frame"><img src="img/spiel.jpg" alt="Spielansicht des Ladens in Wien mit Europakarte, Monatsprognose und dem ersten Ziel" width="1600" height="1012" loading="lazy"></div>
   </div>
 </section>
 
@@ -141,7 +143,7 @@ section{padding:clamp(56px,8vw,110px) 0}
 <section id="ereignisse">
   <div class="wrap">
     <h2>Die Welt schläft nicht.</h2>
-    <p>Wie im echten Leben kommt es selten so, wie geplant. Jeden Monat kann etwas passieren, das deine Rechnung über den Haufen wirft.</p>
+    <p>Wie im echten Leben kommt es selten so, wie geplant. Kurze Ereignisse treffen deinen Betrieb von heute auf morgen. Große Weltereignisse wie eine Weltwirtschaftskrise, Boomjahre, ein Handelskrieg, eine Pandemie, Rohstoffknappheit, eine Energiekrise oder ein Technologiesprung dauern Monate. Sie kündigen sich an, manchmal als Fehlalarm, und wer früh reagiert, verdient daran.</p>
     <div class="events">
       <div class="ev"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1c4d5a"/><path d="M8 24h18l5-5H11z" fill="#fff"/><rect x="13" y="15" width="8" height="4" fill="#ff5a36"/><path d="M28 10l6 6M34 10l-6 6" stroke="#ff5a36" stroke-width="2.4" stroke-linecap="round"/></svg><b>Suezkanal blockiert</b><span>Schiffe aus Asien brauchen zwei Wochen länger, die Fracht wird teurer.</span></div>
       <div class="ev"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1c4d5a"/><path d="M20 8c4 6 7 10 7 14a7 7 0 01-14 0c0-4 3-8 7-14z" fill="#fff"/><path d="M27 31l6-8M33 23v6M33 23h-6" stroke="#ff5a36" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><b>Ölpreis steigt</b><span>Jeder Transport kostet plötzlich 40 % mehr.</span></div>
@@ -167,7 +169,7 @@ section{padding:clamp(56px,8vw,110px) 0}
 <section id="zweige">
   <div class="wrap">
     <h2>Sieben Zweige. Sieben Arten zu spielen.</h2>
-    <p>Zu Beginn wählst du deinen Zweig. Jeder spielt sich anders, und alle hängen voneinander ab: Ohne Rohstoffe keine Produktion, ohne Logistik kein Handel, ohne Bank kein Wachstum.</p>
+    <p>Zu Beginn wählst du deinen Zweig. Jeder spielt sich anders, und alle hängen voneinander ab: Ohne Rohstoffe keine Produktion, ohne Logistik kein Handel, ohne Bank kein Wachstum. Später gründest oder kaufst du Firmen in den anderen Zweigen dazu.</p>
     <div class="branches">
       <div class="br on"><em>Jetzt spielbar</em><b>Handel</b><span>Einkaufen, Preise festlegen, Konkurrenz im Preiskampf schlagen, Weihnachtsgeschäft planen, Filialen und Onlineshop eröffnen. Start mit 60.000 €.</span></div>
       <div class="br on"><em>Jetzt spielbar</em><b>Dienstleistungen</b><span>Agentur für Marketing, IT und Beratung: Aufträge annehmen, Team einteilen, Stammkunden gewinnen. Start mit 36.000 €.</span></div>
@@ -176,6 +178,98 @@ section{padding:clamp(56px,8vw,110px) 0}
       <div class="br on"><em>Jetzt spielbar</em><b>Industrie</b><span>Rohstoffkonzern: Minen, Ölquellen und Farmen weltweit, Fördermengen steuern, auf schwankenden Weltmärkten verkaufen, Lieferverträge, Stahlwerk und Raffinerie. Start mit 1,2 Mio. €.</span></div>
       <div class="br on"><em>Jetzt spielbar</em><b>Forschung & Entwicklung</b><span>Eigenes Labor: Forscher einstellen, Projekte im Forschungsbaum starten, gegen die Konkurrenz um Patente rennen und Lizenzen an Firmen verkaufen. Start mit 600.000 € und Fördergeld.</span></div>
       <div class="br on"><em>Jetzt spielbar</em><b>Finanzen/Bank</b><span>Eigene Bank: Kreditanträge prüfen, Zinsen festlegen, Sparer gewinnen, Filialen weltweit eröffnen, Anleihen, Aktien und Beteiligungen. Start mit 2,4 Mio. € Eigenkapital.</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:30px}
+.c3{background:#fff;border-radius:14px;padding:20px;border:1px solid var(--line)}
+.c3 b{display:block;font-size:18px;line-height:1.25;margin-bottom:6px}
+.c3 span{color:var(--mute);font-size:15px;display:block}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:22px 0 6px;font-weight:800}
+.chain span{background:var(--sea);color:#fff;border-radius:20px;padding:6px 14px;font-size:15px}
+.chain i{font-style:normal;color:var(--acc);font-size:20px}
+#weltlage{background:var(--deep);color:#fff}
+#weltlage p{color:rgba(255,255,255,.82)}
+#weltlage .frame{border:0;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+#weltlage .c3{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
+#weltlage .c3 span{color:rgba(255,255,255,.75)}
+.paperpic{margin-top:40px}
+.paperpic figcaption{font-size:14px;color:rgba(255,255,255,.7);margin-top:8px}
+.paperpic figure{margin:0}
+#ziele{background:#fff;border-block:1px solid var(--line)}
+.sz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:26px}
+.sz div{border-radius:14px;padding:18px 20px;border:1px solid var(--line);background:var(--sand)}
+.sz b{display:block;font-size:18px}
+.sz small{display:block;font-weight:700;color:var(--acc);font-size:13px;margin-bottom:6px;letter-spacing:.02em}
+.sz span{color:var(--mute);font-size:15px;display:block}
+.stars{color:#e0a43a;letter-spacing:2px}
+</style>
+<section id="konzern">
+  <div class="wrap">
+    <h2>Vom Betrieb zum Konzern.</h2>
+    <p>Gründe Tochterfirmen in anderen Zweigen oder kaufe fremde Firmen. Deine Firmen beliefern sich gegenseitig, aber nur, wenn du es anordnest: Nichts geschieht automatisch, jede Lieferung, jeder Kredit und jeder Verkauf ist deine Entscheidung.</p>
+    <div class="chain" aria-label="Lieferkette im Konzern"><span>Industrie</span><i>→</i><span>Produktion</span><i>→</i><span>Logistik</span><i>→</i><span>Handel</span></div>
+    <div class="cards3">
+      <div class="c3"><b>Eigene Lieferketten</b><span>Rohstoffe aus der eigenen Mine ins eigene Werk, Kleidung aus der eigenen Fabrik in die eigenen Läden, transportiert von der eigenen Spedition.</span></div>
+      <div class="c3"><b>Zentrallager</b><span>Mit einer Logistikfirma im Konzern belieferst du alle Filialen aus einem Lager, auf Wunsch mit Kühlhaus.</span></div>
+      <div class="c3"><b>Konzernbank</b><span>Cash-Pooling, Factoring und Kredite zwischen deinen Firmen, dazu Verrechnungspreise und Konzernziele mit Prämien.</span></div>
+      <div class="c3"><b>Börsengang</b><span>Bring deinen Konzern an die Börse und hol dir frisches Kapital. Aber Vorsicht: Wer Aktien verkauft, kann übernommen werden.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="weltlage">
+  <div class="wrap">
+    <div class="split rev">
+      <div>
+        <h2>Drei Gegenspieler, die dich übernehmen wollen.</h2>
+        <p>Hansa Holding, Pacific Crown Group und Atlas Global Industries wachsen wie du, kaufen Firmen und drücken in ihren Zweigen auf die Nachfrage. Du kannst Anteile an ihnen kaufen: Ab 25 % hast du eine Sperrminorität, ab 51 % gehört der Konzern dir.</p>
+        <p>Nach deinem Börsengang drehen sie den Spieß um und kaufen deine Aktien. Dann entscheidest du: Aktien zurückkaufen, einen weißen Ritter holen oder verkaufen.</p>
+      </div>
+      <div class="frame"><img src="img/weltlage.jpg" alt="Weltlage im Spiel mit einem laufenden Handelskrieg und den drei KI-Konzernen" width="1600" height="1012" loading="lazy"></div>
+    </div>
+    <div class="cards3">
+      <div class="c3"><b>Politik und Standorte</b><span>Jede Stadt hat ihren eigenen Steuersatz, und der ändert sich. Lobbyarbeit senkt ihn, kann aber einen Skandal auslösen. Städte locken mit Fördergeld, wenn du dort einen Standort eröffnest.</span></div>
+      <div class="c3"><b>Zeitung jeden Monat</b><span>Schlagzeilen aus der Weltwirtschaft, deine Rangliste gegen die KI-Konzerne und Gerüchte darüber, was die Konkurrenz plant.</span></div>
+      <div class="c3"><b>Statistik</b><span>Umsatz, Gewinn, Geld, Unternehmenswert, Beschäftigte und Marktanteil deines Konzerns als Kurven über die Jahre.</span></div>
+    </div>
+    <div class="paperpic"><figure><div class="frame"><img src="img/zeitung.jpg" alt="Monatsausgabe der Zeitung mit Schlagzeile, Branchen-Rangliste und Gerüchteküche" width="1400" height="666" loading="lazy"></div><figcaption>Die Zeitung erscheint jeden Monat. Die letzten zwölf Ausgaben kannst du nachlesen.</figcaption></figure></div>
+  </div>
+</section>
+
+<section id="staat">
+  <div class="wrap split">
+    <div>
+      <h2>Der Staat als Kunde.</h2>
+      <p>Städte schreiben Aufträge aus. Du gibst ein Angebot ab, gegen regionale Firmen und bei großen Vorhaben auch gegen die KI-Konzerne. Den Zuschlag entscheiden Preis, Ansehen, erfüllte Staatsaufträge und deine Lobbyarbeit.</p>
+      <ol class="steps">
+        <li><i>1</i><div><b>In jedem Zweig</b><span>Lieferverträge für Handel, Produktion und Industrie, IT-Projekte und Forschungsaufträge, Staatsfrachten für die Logistik und Staatsanleihen für die Bank.</span></div></li>
+        <li><i>2</i><div><b>Bietergemeinschaft</b><span>Großvorhaben wie ein neues Behördenzentrum brauchen Firmen in mehreren Zweigen. Wer breit aufgestellt ist, gewinnt.</span></div></li>
+        <li><i>3</i><div><b>Sicher, aber streng</b><span>Der Staat zahlt zuverlässig, aber erst nach 60 bis 90 Tagen. Wer nicht liefert, zahlt Vertragsstrafe und wird gesperrt.</span></div></li>
+      </ol>
+    </div>
+    <div class="frame"><img src="img/staat.jpg" alt="Offene Ausschreibungen mit Bedingungen, Mitbietern und Angebotsfeld" width="1600" height="1012" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="ziele">
+  <div class="wrap">
+    <h2>Ziele, die lange tragen.</h2>
+    <p>Spiel frei, so lange du willst, oder wähle beim Gründen ein Szenario mit festem Ziel und Zeitlimit. Wer schnell ist, bekommt drei Sterne <span class="stars" aria-hidden="true">★★★</span>.</p>
+    <div class="sz">
+      <div><small>Logistik · Hamburg · 24 Monate</small><b>Die Pleite-Spedition</b><span>Kaum Geld, 400.000 € Schulden, schlechter Ruf. Schaffe drei Monate Gewinn in Folge und drücke die Schulden unter 100.000 €.</span></div>
+      <div><small>Handel · Wien · 36 Monate</small><b>Vom Kiosk zur Kette</b><span>Ein kleiner Laden mit 15.000 €. Ziel: fünf Läden und 500.000 € Monatsumsatz.</span></div>
+      <div><small>Dienstleistungen · Shanghai · 36 Monate</small><b>Marktführer in Asien</b><span>Eine junge Agentur gegen starke Konkurrenz. Ziel: Stufe 4 und drei Niederlassungen in Asien.</span></div>
+      <div><small>Forschung & Entwicklung · München · 30 Monate</small><b>Patentjäger</b><span>Ein kleines Labor mit großen Ideen. Ziel: fünf eigene Patente.</span></div>
+      <div><small>Finanzen/Bank · Zürich · 24 Monate</small><b>Bankier in der Krise</b><span>Gründe eine Bank mitten in der Finanzkrise. Ziel: 40 Kredite und mindestens 12 % Eigenkapital.</span></div>
+      <div><small>Industrie · Johannesburg · 36 Monate</small><b>Der Rohstoffbaron</b><span>Ein Bergbau-Neuling. Ziel: vier Förderstätten und eine Verarbeitungsanlage.</span></div>
+    </div>
+    <div class="cards3">
+      <div class="c3"><b>48 Erfolge</b><span>Von der ersten Million bis zur Sperrminorität an einem KI-Konzern. Sie gelten für deinen Zugang, über alle Spielstände hinweg.</span></div>
+      <div class="c3"><b>Bestenliste</b><span>Wertvollster Konzern, schnellste Million und eine eigene Liste für jedes Szenario.</span></div>
+      <div class="c3"><b>Dein Tempo</b><span>Pause, doppelte und vierfache Geschwindigkeit. Ein Spielmonat dauert in normalem Tempo etwa 15 Minuten.</span></div>
     </div>
   </div>
 </section>
@@ -198,6 +292,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <small>Mit deinem Zugang liegt der Spielstand am Server: Du spielst auf jedem Gerät weiter. Einen Zugang bekommst du vom Administrator.</small>
   </div>
 </section>
-<footer><div class="wrap"><span>True World · Wirtschaftssimulation</span><span>Prototyp · Zweig Handel</span></div></footer>
+<footer><div class="wrap"><span>True World · Wirtschaftssimulation</span><span>Sieben Zweige · ein Konzern · eine Welt</span></div></footer>
 </body>
 </html>
