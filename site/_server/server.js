@@ -1,6 +1,7 @@
 // True World – Spielserver
 // Konten, ein Spielstand pro Zugang (weiterspielen auf jedem Gerät), Verwaltung für den Super-Admin.
 // Aufgebaut wie der Server von „Die Erben 1980“. Dazu Erfolge (je Zugang) und eine Bestenliste.
+// Gemeinsame Anmeldung über spiele.tonisteiner.com (sso.js) und Spielzeit fürs Benutzerkonto (konto.js).
 // Keine externen Abhängigkeiten: node:http, node:crypto, node:sqlite (Node >= 22.5).
 'use strict';
 const http = require('node:http');
@@ -110,6 +111,14 @@ const fails = new Map();
 const tooMany = ip => { const f = fails.get(ip); return f && f.n >= 10 && now() - f.t < 10 * 60e3; };
 const noteFail = ip => { const f = fails.get(ip); if (!f || now() - f.t > 10 * 60e3) fails.set(ip, { n: 1, t: now() }); else f.n++; };
 
+// ---------- Gemeinsame Anmeldung (spiele.tonisteiner.com) ----------
+const sso = require('./sso.js')(db, { game: 'trueworld', sidName: 'twsid', cookies, sessionCookie, isHttps, hashPw, sessionDays: SESSION_DAYS });
+// ---------- Spielzeit und Konto-Übersicht (Benutzerkonto auf spiele.tonisteiner.com) ----------
+const konto = require('./konto.js')(db, {
+  loescheSpielstaende: uid => { for (const t of ['saves', 'slots', 'scores', 'profile']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid); },
+  game: 'trueworld', currentUser, send, readBody,
+  slotInfo: uid => { const r = db.prepare('SELECT COUNT(*) belegt, MAX(updated) zuletzt FROM slots WHERE user_id=?').get(uid); const a = db.prepare('SELECT updated FROM saves WHERE user_id=?').get(uid); return { belegt: r.belegt || 0, max: MAX_SLOTS, autosave: !!a, zuletzt: Math.max(r.zuletzt || 0, a ? a.updated : 0) || null }; } });
+
 // ---------- API ----------
 async function api(req, res, url) {
   const m = req.method, p = url.pathname;
@@ -119,27 +128,38 @@ async function api(req, res, url) {
     if (o && new URL(o).host !== req.headers.host) return send(res, 403, { error: 'Fremde Herkunft' });
     if (!(req.headers['content-type'] || '').includes('application/json')) return send(res, 415, { error: 'JSON erwartet' });
   }
+  if (await konto.handle(req, res, url)) return;
   if (p === '/api/login' && m === 'POST') {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if (tooMany(ip)) return send(res, 429, { error: 'Zu viele Versuche – bitte 10 Minuten warten.' });
     const b = await readBody(req);
     const u = db.prepare('SELECT * FROM users WHERE username=?').get(String(b.username || '').trim().toLowerCase());
-    if (!u || !checkPw(String(b.password || ''), u.pass)) { noteFail(ip); return send(res, 401, { error: 'Benutzername oder Passwort falsch.' }); }
+    if (!u || !checkPw(String(b.password || ''), u.pass)) {
+      // nicht hier bekannt oder anderes Passwort: mit dem Konto von spiele.tonisteiner.com anmelden
+      const c = await sso.login(req, res, String(b.username || '').trim().toLowerCase(), String(b.password || ''), ip);
+      if (c.user) return send(res, 200, { user: pub(c.user) });
+      if (!c.wrong) return send(res, 403, { error: c.error });
+      noteFail(ip); return send(res, 401, { error: 'Benutzername oder Passwort falsch.' });
+    }
     if (u.disabled) return send(res, 403, { error: 'Dieser Zugang ist gesperrt.' });
     const token = crypto.randomBytes(32).toString('base64url');
     db.prepare('INSERT INTO sessions(token,user_id,created,expires) VALUES(?,?,?,?)').run(token, u.id, now(), now() + SESSION_DAYS * 864e5);
     db.prepare('UPDATE users SET last_login=? WHERE id=?').run(now(), u.id);
     db.prepare('DELETE FROM sessions WHERE expires<?').run(now());
     fails.delete(ip);
+    sso.localLogin(req, token);
     return send(res, 200, { user: pub(u) }, { 'Set-Cookie': sessionCookie(req, token, SESSION_DAYS * 86400) });
   }
   if (p === '/api/logout' && m === 'POST') {
     const t = cookies(req).twsid; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t);
-    return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
+    const central = await sso.logout(req); // auch die gemeinsame Anmeldung beenden
+    return send(res, 200, { ok: true }, { 'Set-Cookie': [sessionCookie(req, '', 0), central] });
   }
   const u = currentUser(req);
   if (!u) return send(res, 401, { error: 'Bitte anmelden.' });
 
+  // Jugendschutz aus dem Familien-Abo: Bestenliste für dieses Konto ausgeschaltet
+  if ((p === '/api/leaderboard' || p === '/api/score') && u.mp_off) return send(res, 403, { error: 'Die Bestenliste ist für dieses Konto im Familien-Abo ausgeschaltet.' });
   if (p === '/api/me' && m === 'GET') return send(res, 200, { user: pub(u) });
   if (p === '/api/password' && m === 'POST') {
     const b = await readBody(req);
@@ -290,6 +310,7 @@ function serveStatic(req, res, url) {
   if (!f.startsWith(path.normalize(SITE_DIR + path.sep)) || rel.split('/').some(s => s.startsWith('_') || s.startsWith('.'))) { res.writeHead(404); return res.end('Nicht gefunden'); }
   fs.readFile(f, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('Nicht gefunden'); }
+    if (rel === '/spiel.html') buf = konto.inject(buf); // Spielzeit und Jugendschutz
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream',
       'Cache-Control': path.extname(f) === '.html' ? 'no-cache' : 'public, max-age=3600',
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' });
@@ -300,6 +321,7 @@ function serveStatic(req, res, url) {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (url.pathname !== '/api/logout') await sso.prepare(req, res);
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     serveStatic(req, res, url);

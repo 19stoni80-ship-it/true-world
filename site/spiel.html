@@ -4525,7 +4525,7 @@ function showLogin(msg){
   <label class="l" for="lu">Benutzername</label><input type="text" id="lu" autocomplete="username" autocapitalize="none" spellcheck="false">
   <label class="l" for="lp">Passwort</label><input type="password" id="lp" autocomplete="current-password">
   <div class="act"><span class="err" id="lerr"></span><button type="submit" class="go">Anmelden</button></div>
-  <p class="hint">Noch keinen Zugang? Den bekommst du vom Administrator.</p></form>`);
+  <p class="hint">Du hast ein Konto bei <a href="https://spiele.tonisteiner.com/">Tonisteiner Spiele</a>? Dann meldest du dich hier einfach damit an.</p></form>`);
   $('#loginf').addEventListener('submit',async e=>{e.preventDefault();const err=$('#lerr');err.textContent='';
     try{const{s,j}=await api('login',{m:'POST',b:{username:$('#lu').value.trim(),password:$('#lp').value}});
       if(s!==200){err.textContent=j.error||'Anmeldung fehlgeschlagen.';return}
