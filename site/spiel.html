@@ -135,6 +135,8 @@ header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em;line-hei
 .rmet{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:6px 10px;align-items:center;font-size:13px;color:var(--mute)}.rmet .num{color:var(--ink);font-weight:700;text-align:right}
 .rb{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.rb b{display:block;height:100%}
 .ract{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.ract button{min-height:36px;flex:1}
+.cubar{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.cubar input[type=search]{min-height:40px;min-width:220px;flex:0 1 280px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel);color:var(--ink);font-size:15px}.cubar select{min-height:36px}
+.tl-h.cu,.trow.cu{grid-template-columns:minmax(0,2fr) minmax(0,.6fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);padding:7px 14px}.trow.cu{min-height:40px}.trow.cu .num{text-align:left}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.subtabs button{min-height:40px;border-radius:999px;padding:0 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px}.subtabs button.on{background:#123540;color:#fff;border-color:#123540}
 .tlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .tl-h,.trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.8fr);gap:12px;align-items:center;padding:9px 14px}
@@ -1261,7 +1263,7 @@ function cuRefer(s,n){const z=s.zweig,base=(s.clients||[]).find(x=>x.n===n);
   if(z==='handel'){const g=pick(hGoods(s)),co=pick(CL_PRE)+' '+pick(['Hotels','Gastro','Versand','Bürobedarf']),q=Math.max(10,Math.round(G[g].dem*(.6+Math.random()*.9)));s.ask.push({t:'hgross',g,n:q,p:Math.round(s.price[g]*(.85+Math.random()*.1)),days:14+Math.floor(Math.random()*15),co});return co}
   return null}
 function cuMonth(s){if(!s.cu)return;for(const[n,c]of Object.entries(s.cu)){if(!cuGood(c)||Math.random()>.12)continue;const nn=cuRefer(s,n);if(nn){const r=cuGet(s,nn);r.ref=n;cuLog(s,nn,`Empfehlung von ${n}`);cuLog(s,n,`hat dich an ${nn} empfohlen`);news(`Empfehlung: ${n} ist so zufrieden mit dir, dass jetzt auch ${nn} anfragt.`)}}}
-let cuId=null,cuF='alle',cuSort='u';
+let cuId=null,cuF='alle',cuSort='u',cuLim=15,cuQ='';
 function cuOpen(n){cuId=n;cuShow()}
 function cuShow(){const s=S,n=cuId,c=cuGet(s,n);if(!c){hideDlg();cuId=null;return}const cl=(s.clients||[]).find(x=>x.n===n),x=vkOf(s,n),open=(s.recv||[]).filter(r=>r.cl===n).reduce((a,r)=>a+r.amt,0),pv=cuPay(c);
   showDlg(`<div class="pa"><div class="gh" style="align-items:center"><h2 style="margin:0">${esc(n)}</h2>${c.blk?'<span class="tag" style="background:var(--bad);color:#fff">gesperrt</span>':cuGood(c)?'<span class="tag" style="background:var(--acc);color:#fff">Top-Kunde</span>':cl&&cl.stamm?'<span class="tag">Stammkunde</span>':''}</div>
@@ -1275,17 +1277,22 @@ function cuShow(){const s=S,n=cuId,c=cuGet(s,n);if(!c){hideDlg();cuId=null;retur
     <h3 class="pa-h">Verlauf</h3>${c.log.length?c.log.slice(0,10).map(l=>`<div class="kv"><span>${dstr(l.d)}</span><span>${esc(l.t)}</span></div>`).join(''):'<p class="m">Noch keine Einträge.</p>'}
     <div class="btnrow" style="margin-top:12px"><button data-cua="blk" ${c.blk?'':'style="color:var(--bad)"'}>${c.blk?'Sperre aufheben':'Kunden sperren'}</button><button class="go" data-cua="close">Schließen</button></div>
     <p class="m" style="font-size:12px;margin:6px 0 0">Von gesperrten Kunden nimmst du keine Aufträge mehr an, ihre Anfragen verschwinden.</p></div>`)}
-const cuMatch=(s,n,c,k)=>k==='alle'||(k==='gut'&&cuGood(c))||(k==='vk'&&!!vkOf(s,n))||(k==='blk'&&c.blk);
+const cuMatch=(s,n,c,k)=>k==='alle'||(k==='gut'&&cuGood(c))||(k==='vk'&&!!vkOf(s,n))||(k==='blk'&&c.blk)||(k==='prob'&&!c.blk&&(cuPay(c)<40||c.sat<40||!!vkOf(s,n)));
 function cuRender(p){const s=S,ns=cuNames(s).map(n=>[n,cuGet(s,n)]),cnt=k=>ns.filter(([n,c])=>cuMatch(s,n,c,k)).length;
-  const list=ns.filter(([n,c])=>cuMatch(s,n,c,cuF)).sort((a,b)=>cuSort==='n'?b[1].n-a[1].n:cuSort==='pay'?cuPay(a[1])-cuPay(b[1]):cuSort==='sat'?a[1].sat-b[1].sat:b[1].u-a[1].u);
-  const tot=ns.reduce((a,[,c])=>a+c.u,0),top=ns.filter(([,c])=>cuGood(c)).length;
-  p.innerHTML=`<p class="m" style="max-width:780px">Alle Firmen, mit denen ${esc(s.firm)} Geschäfte macht. Klicke einen Kunden für seine Akte. Top-Kunden empfehlen dich weiter, wer nicht zahlt, zahlt im Voraus, und schlechte Kunden kannst du sperren.</p>
-  <div class="kpis" style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px"><div class="card" style="flex:1;min-width:150px"><small class="m">Kunden</small><div style="font-size:22px;font-weight:800">${ns.length}</div></div><div class="card" style="flex:1;min-width:150px"><small class="m">Umsatz mit Kunden</small><div style="font-size:22px;font-weight:800">${eur.format(tot)}</div></div><div class="card" style="flex:1;min-width:150px"><small class="m">Top-Kunden</small><div style="font-size:22px;font-weight:800">${top}</div></div></div>
-  <div class="fbar"><span class="m">Zeigen</span>${[['alle','Alle'],['gut','Top-Kunden'],['vk','Vorauskasse'],['blk','Gesperrt']].map(([k,l])=>`<button class="chip${cuF===k?' on':''}" data-cuf="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
-  <div class="fbar"><span class="m">Sortieren</span>${[['u','Umsatz'],['n','Aufträge'],['pay','Zahlungsmoral'],['sat','Zufriedenheit']].map(([k,l])=>`<button class="chip${cuSort===k?' on':''}" data-cus="${k}">${l}</button>`).join('')}</div>
-  ${list.length?`<div class="ftabw"><table class="ftab"><thead><tr><th scope="col">Kunde</th><th scope="col" class="r">Aufträge</th><th scope="col" class="r">Umsatz</th><th scope="col">Zahlungsmoral</th><th scope="col">Zufriedenheit</th><th scope="col">Status</th></tr></thead><tbody>${list.map(([n,c])=>{const pv=cuPay(c),x=vkOf(s,n);
-    return`<tr data-cuo="${esc(n)}" style="cursor:pointer"><th scope="row"><button class="linkbtn" data-cuo="${esc(n)}">${esc(n)}</button></th><td class="r">${c.n}</td><td class="r">${eur.format(c.u)}</td><td class="${pv<40?'neg':pv>=90?'pos':''}">${cuPayTxt(pv)}</td><td class="${c.sat<40?'neg':c.sat>=80?'pos':''}">${cuSatTxt(c.sat)}</td><td>${c.blk?'<span class="tag" style="background:var(--bad);color:#fff">gesperrt</span>':x?'<span class="tag" style="background:var(--bad);color:#fff">Vorauskasse</span>':cuGood(c)?'<span class="tag" style="background:var(--acc);color:#fff">Top-Kunde</span>':c.ref&&c.n<2?'<span class="tag">Empfehlung</span>':''}</td></tr>`}).join('')}</tbody></table></div>`
-  :`<p class="m">${cuF==='alle'?'Noch keine Kunden. Sobald du den ersten Auftrag erledigt hast, erscheint der Kunde hier.':'Keine Kunden in dieser Auswahl.'}</p>`}`}
+  const list=ns.filter(([n,c])=>cuMatch(s,n,c,cuF)).sort((a,b)=>cuSort==='n'?b[1].n-a[1].n:cuSort==='pay'?cuPay(a[1])-cuPay(b[1]):cuSort==='sat'?a[1].sat-b[1].sat:cuSort==='name'?a[0].localeCompare(b[0]):b[1].u-a[1].u);
+  const tot=ns.reduce((a,[,c])=>a+c.u,0),top=ns.filter(([,c])=>cuGood(c)).length,mx=Math.max(1,...list.map(([,c])=>c.u)),dc=v=>v<40?'var(--bad)':v<70?'#e0a030':'var(--good)';
+  const rows=list.map(([n,c],i)=>{const pv=cuPay(c),x=vkOf(s,n),tag=c.blk?'<span class="tag" style="background:var(--bad);color:#fff">gesperrt</span>':x?'<span class="tag" style="background:var(--bad);color:#fff">Vorauskasse</span>':cuGood(c)?'<span class="tag" style="background:var(--acc);color:#fff">Top</span>':c.ref&&c.n<2?'<span class="tag">Empfehlung</span>':'';
+    return`<button class="trow cu" data-cuo="${esc(n)}" data-cun="${esc(n.toLowerCase())}" data-cui="${i}"><span class="tn">${esc(n)} ${tag}</span><span class="num">${c.n}</span><span class="cuu"><i class="lbar" style="width:60px"><b style="width:${Math.round(c.u/mx*100)}%"></b></i>${eur.format(c.u)}</span><span><i class="dot" style="background:${dc(pv)}"></i>${cuPayTxt(pv)}</span><span><i class="dot" style="background:${dc(c.sat)}"></i>${cuSatTxt(c.sat)}</span></button>`}).join('');
+  p.innerHTML=`<div class="zkpi"><div><small>Kunden</small><b>${ns.length}</b></div><div><small>Umsatz mit Kunden</small><b>${eur.format(tot)}</b></div><div><small>Top-Kunden</small><b>${top}</b></div><div><small>Brauchen Aufmerksamkeit</small><b class="${cnt('prob')?'neg':''}">${cnt('prob')}</b></div></div>
+  <div class="cubar"><input type="search" id="cuq" placeholder="Kunden suchen …" value="${esc(cuQ)}" aria-label="Kunden suchen">
+    <div class="fbar" style="margin:0">${[['alle','Alle'],['prob','Aufmerksamkeit'],['gut','Top-Kunden'],['vk','Vorauskasse'],['blk','Gesperrt']].map(([k,l])=>`<button class="chip${cuF===k?' on':''}" data-cuf="${k}">${l} (${cnt(k)})</button>`).join('')}</div>
+    <label class="m" style="font-size:13px;margin-left:auto">Sortieren <select id="cusort">${[['u','Umsatz'],['n','Aufträge'],['pay','Zahlungsmoral'],['sat','Zufriedenheit'],['name','Name']].map(([k,l])=>`<option value="${k}" ${cuSort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${list.length?`<div class="tlist"><div class="tl-h cu"><span>Kunde</span><span>Aufträge</span><span>Umsatz</span><span>Zahlungsmoral</span><span>Zufriedenheit</span></div>${rows}</div><p style="margin:10px 0 0;display:flex;gap:12px;align-items:center"><button id="cumore" data-cumore="1">Weitere zeigen</button><span class="m" id="cuinfo" style="font-size:13px"></span></p><p class="m" style="font-size:13px">Klicke einen Kunden für seine Akte: Aufträge, Zahlungen, Vorauskasse und Sperren.</p>`
+  :`<p class="m">${cuF==='alle'?'Noch keine Kunden. Sobald du den ersten Auftrag erledigt hast, erscheint der Kunde hier.':'Keine Kunden in dieser Auswahl.'}</p>`}`;
+  cuApply()}
+function cuApply(){const rows=[...document.querySelectorAll('#pane .trow.cu')],q=cuQ.trim().toLowerCase();let shown=0,match=0;
+  for(const r of rows){const ok=!q||r.dataset.cun.includes(q);if(ok)match++;const vis=ok&&(q?true:+r.dataset.cui<cuLim);r.style.display=vis?'':'none';if(vis)shown++}
+  const m=document.getElementById('cumore'),inf=document.getElementById('cuinfo');if(m)m.style.display=!q&&shown<match?'':'none';if(inf)inf.textContent=q?`${match} Treffer`:`${shown} von ${match} Kunden`}
 
 // ===== Nachrichten mit Sprung =====
 const NL={dienst:[[/Pitch|Ausschreibung|Anfrage|Auftrag|Aufträge/,'auftraege','Aufträge'],[/Bewerbung|gekündigt|Weiterbildung|Urlaub|Team/,'team','Team'],[/Konkurrenz|geschnappt|Agentur|abwerben|Abgeworben/,'konkurrenz','Konkurrenz']],
@@ -1445,10 +1452,13 @@ $('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-kzbuy],[
   if(b.dataset.kzshiprm){const ig=b.dataset.kzshiprm,PF=kzProdF(),q=+($('#kzr-'+ig)||{}).value||0;if(!PF)return;const err=kzShipRM(S,PF,ig,q);if(err)note(err);lastSig='';render();hud();save(true);return}
   if(b.dataset.kzbuy){const PF=kzProdF(),q=+($('#q-own')||{}).value||0;if(!PF)return;const err=kzShip(PF,S,selGood,q,hDest);if(err)note(err);lastSig='';render();hud();save(true);return}
   if(b.dataset.kzship){const g=b.dataset.kzship,HF=kzHandelF(),q=+($('#kzq-'+g)||{}).value||0,dv=($('#kzd-'+g)||{}).value;if(!HF)return;const dest=dv==='zl'?'zl':+dv;const err=kzShip(S,HF,g,q,dest);if(err)note(err);lastSig='';render();hud();save(true)}});
+$('#pane').addEventListener('click',e=>{const mo=e.target.closest('[data-cumore]');if(mo){cuLim+=15;cuApply();return}});
+$('#pane').addEventListener('input',e=>{if(e.target.id==='cuq'){cuQ=e.target.value;cuApply()}});
+$('#pane').addEventListener('change',e=>{if(e.target.id==='cusort'){cuSort=e.target.value;lastSig='';render()}});
 $('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-nl],[data-cuo],[data-cuf],[data-cus],[data-amt],[data-rpeek],[data-fpo],[data-mrep]');if(!b)return;
   if(b.dataset.nl){nGo(b.dataset.nl);return}
   if(b.dataset.cuo){cuOpen(b.dataset.cuo);return}
-  if(b.dataset.cuf){cuF=b.dataset.cuf;lastSig='';render();return}
+  if(b.dataset.cuf){cuF=b.dataset.cuf;cuLim=15;lastSig='';render();return}
   if(b.dataset.cus){cuSort=b.dataset.cus;lastSig='';render();return}
   if(b.dataset.hauto!==undefined){const k=b.dataset.hauto,c=amGet(S,'fill');S.hAuto=S.hAuto||{};const a=S.hAuto[k]||(S.hAuto[k]={on:true,days:c.days||30});a.on=!a.on;lastSig='';render();save(true);return}
   if(b.dataset.amt){const c=amGet(S,b.dataset.amt);c.on=!c.on;const r=(AMR[S.zweig]||[]).find(x=>x.k===b.dataset.amt);news(`Automatik ${c.on?'eingeschaltet':'ausgeschaltet'}: ${r?r.n:''}.`);if(c.on)amDay(S);lastSig='';render();hud();save(true);return}
