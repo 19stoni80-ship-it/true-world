@@ -115,6 +115,17 @@ header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em;line-hei
 @media(max-width:1000px){.zcols{grid-template-columns:minmax(0,1fr)}.zkpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ztask{grid-template-columns:auto minmax(0,1fr)}.ztask .zb{grid-column:1/-1;justify-content:flex-start}.zkpi b{font-size:18px}}
 .ngh{padding-top:18px!important}
+.plist{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.plist{container-type:inline-size}
+.prow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr) auto;grid-template-areas:"main prog due team btn";gap:6px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.pmain{grid-area:main}.pprog{grid-area:prog}.pdue{grid-area:due}.pteam{grid-area:team}.pbtn{grid-area:btn}
+@container (max-width:760px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"main main btn" "prog due team"}.pbtn{justify-self:end}}
+.prow.risk{box-shadow:inset 4px 0 0 var(--bad)}.prow.hl{background:rgba(255,90,54,.08)}
+.prow small{display:block;font-size:12px;color:var(--mute);line-height:1.35}.prow small.neg{color:var(--bad)}.pmain b{font-size:15px}.pmain .tag{font-size:11px}.pteam span{font-size:13px}
+.prow button{min-height:36px;white-space:nowrap}
+.pedit{padding:2px 14px 12px;border-bottom:1px solid var(--line);background:rgba(18,53,64,.05)}
+.plist>:last-child{border-bottom:0}
+
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.subtabs button{min-height:40px;border-radius:999px;padding:0 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px}.subtabs button.on{background:#123540;color:#fff;border-color:#123540}
 .tlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .tl-h,.trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.8fr);gap:12px;align-items:center;padding:9px 14px}
@@ -1699,31 +1710,33 @@ function dAwayTxt(e,d){return e.sickUntil>d&&!e.sub?'krank':e.trainUntil>d?'Weit
 function dEtaT(p,ids){const d=Math.floor(S.day);let per=0;for(const id of ids){const e=S.team.find(x=>x.id===id);if(!e||awayOf(e,d))continue;const ld=S.projects.filter(q=>q!==p&&q.team.includes(e.id)).length+1;per+=HPD*dP(e,p.art)/ld}return per?Math.ceil((effOf(p)-p.done)/per):null}
 function dStat(e){const d=Math.floor(S.day),n=dLoad(e),sh=shareOf(e);if(awayOf(e,d))return{c:'#8a8f8e',t:dAwayTxt(e,d),n};if(n===0&&sh>=.999)return{c:'#e0a43a',t:gvShare(e)>0?'Staatsauftrag':'Wartung 100 %',n:2};if(n===0&&sh>0)return{c:'#2f9e5f',t:`frei · ${Math.round(sh*100)} % Wartung`,n:sh*2};return n===0?{c:'#2f9e5f',t:'frei',n}:n===1?{c:'#e0a43a',t:'1 Auftrag',n}:{c:'var(--bad)',t:n+' Aufträge',n}}
 function dTeamBar(){if(!S.team.length)return'';const d=Math.floor(S.day);
+  if(!dTBOpen){const fr=S.team.filter(e=>!awayOf(e,d)&&dIdle(e)).length;return`<div class="card" style="margin-bottom:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>Dein Team</b><span class="tag">${fr} frei · ${S.team.length} insgesamt</span><span class="m" style="flex:1;font-size:13px">Einblenden, um Leute anzuklicken und ihre Aufträge hervorzuheben.</span><button data-dtbo="1">Team einblenden</button></div>`}
   const ts=S.team.filter(dLocOk).sort((a,b)=>(awayOf(a,d)-awayOf(b,d))||(dLoad(a)-dLoad(b))||a.name.localeCompare(b.name));const free=ts.filter(e=>!awayOf(e,d)&&dIdle(e)).length;
-  return`<div class="card" style="margin-bottom:18px"><div class="gh"><b>Dein Team</b><span class="tag">${free} frei · ${S.team.length} insgesamt</span></div>
+  return`<div class="card" style="margin-bottom:18px"><div class="gh"><b>Dein Team</b><span style="display:flex;gap:8px;align-items:center"><span class="tag">${free} frei · ${S.team.length} insgesamt</span><button class="linkbtn" data-dtbo="1" style="min-height:30px">Ausblenden</button></span></div>
   <div style="font-size:13px;color:var(--mute);margin:2px 0 8px">Klicke eine Person für Gehalt, Weiterbildung, Urlaub, Versetzung und mehr.</div>
   ${dLocBar()}${dStBar()}${dQBar()}<div class="tbar">${ts.length?'':`<p class="m" style="margin:0">${dStF==='frei'?'Gerade ist niemand frei.':'Niemand in dieser Auswahl.'}</p>`}${ts.map(e=>{const st=dStat(e);return`<button class="tpill${dHlE===e.id?' on':''}" data-dhle="${e.id}"><i style="background:${st.c}"></i><span class="tn">${esc(dNm(e))}</span><span class="tf">${ART[e.art].n}${e.skill===3?' · Senior':e.skill===1?' · Junior':''}${(S.branches||[]).length?' · '+esc(dLocN(S,e.loc||0)):''}</span><span class="ts" style="color:${st.c}">${st.t}</span><span class="tl"><em style="width:${Math.min(100,st.n*50)}%;background:${st.c}"></em></span></button>`}).join('')}</div></div>`}
 function dTeamEdit(p){const art=p.kind==='personal'?'personal':p.art,d=Math.floor(S.day),all=dAll.has(p.id),base=p.kind==='personal'?null:dEtaT(p,p.team);
   const rel=e=>p.team.includes(e.id)||dKn(e,art)||(dIdle(e)&&!awayOf(e,d));
-  const list=S.team.filter(e=>all||rel(e)).sort((a,b)=>(p.team.includes(b.id)-p.team.includes(a.id))||((b.art===art)-(a.art===art))||(dLoad(a)-dLoad(b))),hidden=S.team.length-S.team.filter(rel).length;
+  const srt=(a,b)=>(p.team.includes(b.id)-p.team.includes(a.id))||((dIdle(b)&&!awayOf(b,d))-(dIdle(a)&&!awayOf(a,d)))||((b.art===art)-(a.art===art))||(dLoad(a)-dLoad(b)),list=all?[...S.team].sort(srt):S.team.filter(rel).sort(srt).slice(0,Math.max(8,p.team.length+4)),hidden=S.team.length-list.length;
   return`<div style="margin-top:8px;font-size:13px;color:var(--mute)">Team anpassen</div><div class="btnrow" style="margin-top:4px">${list.map(e=>{const on=p.team.includes(e.id),oth=S.projects.filter(q=>q!==p&&q.team.includes(e.id)).length,aw=awayOf(e,d);
     const fit=e.art===art?'':dKn(e,art)?'gelernt':'fachfremd',col=aw?'#8a8f8e':oth===0?'#2f9e5f':oth===1?'#e0a43a':'var(--bad)';
     let eff='';if(p.kind!=='personal'){const ids=on?p.team.filter(x=>x!==e.id):[...p.team,e.id],nw=dEtaT(p,ids);if(base!==null&&nw!==null&&nw!==base)eff=on?`+${nw-base} Tage ohne`:`−${base-nw} Tage`;else if(!on&&base===null&&nw!==null)eff=`fertig in ${nw} Tagen`}
     const sub=[fit,aw?dAwayTxt(e,d):oth?(oth===1?'1 weiterer Auftrag':oth+' weitere Aufträge'):on?'nur hier':'frei',eff].filter(Boolean).join(' · ');
     return`<button data-dpt="${p.id}:${e.id}" class="chip${on?' on':''}" style="display:inline-flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${on?'#fff':col};flex:none"></i><span><b>${esc(dNm(e))}</b> <span style="font-weight:500;opacity:.85">${sub}</span></span></button>`}).join('')}
   ${hidden>0||all?`<button class="linkbtn" data-dall="${p.id}" style="min-height:32px">${all?'Weniger zeigen':`Alle zeigen (+${hidden})`}</button>`:''}</div>`}
-function dProjCards(){
+let dPEdit=null,dTBOpen=false;
+function dProjCards(lim){
   if(!S.projects.length)return'<p class="m">Gerade läuft kein Auftrag. Neue Anfragen findest du unter Aufträge.</p>';
-  return`<div class="sgrid">${S.projects.map(p=>{if(p.kind==='personal'){const cl=dCl(p.cl);return`<div class="card${hlCl===cl.id||(dHlE&&p.team.includes(dHlE))?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">Personalvermittlung</span></div>
-    <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pos} ${p.pos===1?'Stelle':'Stellen'} · ${eur.format(p.fee)} je Vermittlung</div>
-    <div class="bar"><i style="width:${(p.filled/p.pos*100).toFixed(1)}%"></i></div>
-    <div class="kv" style="margin-top:6px"><span>Besetzt</span><span>${p.filled} von ${p.pos}</span><span>Frist</span><span class="${p.due<Math.floor(S.day)?'neg':''}">${dstr(p.due)}</span><span>Team</span><span>${p.team.map(id=>{const e=S.team.find(x=>x.id===id);return e?esc(dNm(e)):'–'}).join(', ')}</span></div>${dTeamEdit(p)}</div>`}
-    const cl=dCl(p.cl),f=Math.min(1,p.done/effOf(p)),eta=dEta(p),left=p.due-Math.floor(S.day),risk=eta!=null&&eta>left;
-    return`<div class="card${hlCl===cl.id||(dHlE&&p.team.includes(dHlE))?' hl':''}"><div class="gh"><b>${esc(cl.n)}</b><span class="tag">${p.pitch?'Pitch':ART[p.art].n}</span></div>
-    <div style="font-size:13px;color:var(--mute)">${esc(cl.city)} · ${p.pitch?'Vorbereitung 16 Stunden':p.hours+' Stunden · '+eur.format(p.honorar)+(p.q&&p.q!=='s'?' · '+DQ[p.q].n:'')}</div>
-    <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
-    <div class="kv" style="margin-top:6px"><span>Frist</span><span class="${left<0?'neg':''}">${dstr(p.due)}</span><span>Fertig in</span><span class="${risk?'neg':''}">${eta==null?'kein Team':eta+' Tagen'}</span>
-    <span>Team</span><span>${p.team.map(id=>{const e=S.team.find(x=>x.id===id);return e?esc(dNm(e)):'–'}).join(', ')||'–'}</span></div>${risk?'<div class="m2 neg" style="font-size:13px;margin-top:4px">Die Frist wird knapp: Nimm weitere Leute dazu.</div>':''}${dTeamEdit(p)}</div>`}).join('')}</div>`;
+  const d=Math.floor(S.day),nm=p=>{const ns=p.team.map(id=>{const e=S.team.find(x=>x.id===id);return e?dNm(e):null}).filter(Boolean);return ns.length?esc(ns.slice(0,3).join(', '))+(ns.length>3?` +${ns.length-3}`:''):'<span class="neg">niemand</span>'};
+  const L=S.projects.map(p=>{const pers=p.kind==='personal',eta=pers?null:dEta(p),left=p.due-d,risk=pers?(p.due-d<7&&p.filled<p.pos):(eta==null||eta>left);return{p,pers,eta,left,risk}}).sort((x,y)=>(y.risk-x.risk)||(x.p.due-y.p.due));
+  const show=lim?L.slice(0,lim):L;
+  const rows=show.map(({p,pers,eta,left,risk})=>{const cl=dCl(p.cl),f=pers?p.filled/p.pos:Math.min(1,p.done/effOf(p)),hl=hlCl===cl.id||(dHlE&&p.team.includes(dHlE)),ed=dPEdit===p.id;
+    return`<div class="prow${risk?' risk':''}${hl?' hl':''}"><div class="pmain"><b>${esc(cl.n)}</b> <span class="tag">${pers?'Personalvermittlung':p.pitch?'Pitch':ART[p.art].n}</span><small>${esc(cl.city)} · ${pers?`${p.pos} ${p.pos===1?'Stelle':'Stellen'} · ${eur.format(p.fee)} je Vermittlung`:p.pitch?'Vorbereitung 16 Stunden':p.hours+' Stunden · '+eur.format(p.honorar)}</small></div>
+      <div class="pprog"><div class="bar" style="margin:0 0 3px"><i style="width:${(f*100).toFixed(1)}%"></i></div><small>${pers?`${p.filled} von ${p.pos} besetzt`:Math.round(f*100)+' % erledigt'}</small></div>
+      <div class="pdue"><small>Frist</small><span class="${left<0||risk?'neg':''}">${dstr(p.due)}</span><small class="${risk?'neg':''}">${pers?'':eta==null?'kein Team':risk?`fertig in ${eta} Tagen – zu spät`:`fertig in ${eta} Tagen`}</small></div>
+      <div class="pteam"><small>Team</small><span>${nm(p)}</span></div>
+      <div class="pbtn"><button data-dped="${p.id}" class="${ed?'go':''}">${ed?'Fertig':'Team ändern'}</button></div></div>${ed?`<div class="pedit">${dTeamEdit(p)}</div>`:''}`}).join('');
+  return`<div class="plist">${rows}</div>${lim&&L.length>lim?`<p style="margin:8px 0 0"><button class="linkbtn" data-go="auftraege">Alle ${L.length} laufenden Aufträge ansehen</button></p>`:''}${L.some(x=>x.risk)?'<p class="m" style="font-size:13px;margin:6px 0 0">Rot markierte Aufträge schaffen die Frist so nicht: Nimm über „Team ändern“ weitere Leute dazu.</p>':''}`;
 }
 function renderDienst(p){
   const city=esc(CITY[S.city].n),stamm=S.clients.filter(c=>c.stamm).length,open=S.recv.reduce((a,r)=>a+r.amt,0);
@@ -1744,7 +1757,7 @@ function renderDienst(p){
       <div class="gcard"><b>Auslastung</b><div class="st num">${util} <small>%</small></div><div class="bar"><i style="width:${util}%"></i></div><div class="m2">${S.team.length} Leute im Team, ${S.projects.length} laufende Aufträge.</div></div>
       <div class="gcard"><b>Neue Anfragen</b><div class="st num">${S.offers.length}</div><div class="m2">Anfragen laufen nach 6 Tagen ab.</div><button class="go" data-go="auftraege" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700;margin-top:auto">Anfragen ansehen</button></div>
     </div>
-    <div class="h2row"><h2>Laufende Aufträge</h2><button class="linkbtn" data-go="auftraege">Alle Aufträge</button></div>${dProjCards()}`;
+    <div class="h2row"><h2>Laufende Aufträge</h2><button class="linkbtn" data-go="auftraege">Alle Aufträge</button></div>${dProjCards(6)}`;
   }else if(tab==='auftraege'){
     const btnA='style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700"';
     const picks=(art,o)=>pkHtml(art,o);
@@ -1808,6 +1821,8 @@ function dClick(b){
   if(b.dataset.pksk!==undefined){pkSk=+b.dataset.pksk;lastSig='';render();return true}
   if(b.dataset.pkbest){const v=b.dataset.pkbest;const o=v[0]==='T'?{pitch:(S.tenders||[]).find(t=>t.id===+v.slice(1))}:S.offers.find(x=>x.id===+v);if(o&&(o.pitch||o.id))pkBest(o);lastSig='';render();return true}
   if(b.dataset.ctog){if(b.dataset.ctog==='all'){cAll=!cAll;cExp.clear()}else{const id=+b.dataset.ctog;cExp.has(id)?cExp.delete(id):cExp.add(id)}lastSig='';render();return true}
+  if(b.dataset.dped){const id=+b.dataset.dped;dPEdit=dPEdit===id?null:id;lastSig='';render();return true}
+  if(b.dataset.dtbo){dTBOpen=!dTBOpen;lastSig='';render();return true}
   if(b.dataset.dtv){dTV=b.dataset.dtv;lastSig='';render();$('#pane').scrollTop=0;return true}
   if(b.dataset.dstf){dStF=b.dataset.dstf;lastSig='';render();return true}
   if(b.dataset.dqf){dQF=b.dataset.dqf;lastSig='';render();return true}
