@@ -46,6 +46,9 @@ Staatsaufträge in allen Zweigen: Ausschreibungen mit Angebot und Wertung (Preis
 KI-Konzerne und regionale Firmen, Lieferverträge (Handel, Produktion, Industrie), Personal-Aufträge (Dienstleistungen, F&E),
 Staatsfrachten (Logistik), Staatsanleihen (Bank), Bietergemeinschaften über mehrere Firmen, Zahlung nach 60–90 Tagen,
 Vertragsstrafen und Sperren.
+Übersicht: Menü in Gruppen (Überblick, Betrieb, Konzern, Welt, Ich), neue Bereiche erscheinen erst, wenn sie gebraucht werden.
+„Heute zu tun“ sammelt alle offenen Entscheidungen aller Firmen mit direkten Knöpfen; Firmenleiste mit Ampel; Warenfluss
+zwischen eigenen Firmen mit vom Spieler angelegten, pausierbaren Daueraufträgen; kompakte Team-Seite mit Reitern.
 
 Live (nach der Einrichtung): **https://trueworld.tonisteiner.com**
 
