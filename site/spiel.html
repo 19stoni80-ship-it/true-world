@@ -126,6 +126,15 @@ header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:-.02em;line-hei
 .pedit{padding:2px 14px 12px;border-bottom:1px solid var(--line);background:rgba(18,53,64,.05)}
 .plist>:last-child{border-bottom:0}
 
+.mbar{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:10px 0 8px;background:var(--line)}.mbar i{display:block;height:100%;border-right:2px solid var(--panel)}.mbar i:last-child{border-right:0}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}.mleg span{display:inline-flex;align-items:center;gap:6px}.mleg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.rcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rch{display:flex;justify-content:space-between;gap:10px}.rch b{font-size:16px}.rch small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.rsh{text-align:right}.rsh b{font-size:22px;font-weight:800}
+.rtags{display:flex;gap:6px;flex-wrap:wrap}.rtags .tag{border:1px solid var(--line)}
+.rmet{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:6px 10px;align-items:center;font-size:13px;color:var(--mute)}.rmet .num{color:var(--ink);font-weight:700;text-align:right}
+.rb{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.rb b{display:block;height:100%}
+.ract{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.ract button{min-height:36px;flex:1}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.subtabs button{min-height:40px;border-radius:999px;padding:0 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px}.subtabs button.on{background:#123540;color:#fff;border-color:#123540}
 .tlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .tl-h,.trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.8fr);gap:12px;align-items:center;padding:9px 14px}
@@ -1584,14 +1593,24 @@ function dRivBuy(id){const s=S,r=dRivAlive(s).find(x=>x.id===id);if(!r)return'Di
   while(dLocFree(s,loc)<0){if(loc===0&&!s.big){s.big=true;continue}const br=s.branches.find(b=>b.id===loc);if(br&&!br.big){br.big=true;continue}break}
   const cs=CL_CITIES.filter(x=>hav(x[1],r.c)<700);for(let i=0;i<5;i++){const q=cs.length?pick(cs):[r.city,r.c,CITY[s.city].reg],[pre,[suf,ind]]=[pick(CL_PRE),pick(CL_SUF)];s.clients.push({id:s.nextId++,n:pre+' '+suf,ind,city:q[0],reg:q[2],c:[q[1][0]+(Math.random()-.5)*.6,q[1][1]+(Math.random()-.5)*.6],ok:2,stamm:i<2})}
   r.dead=true;s.ruf=Math.min(100,s.ruf+3);news(`Übernahme: ${r.n} gehört jetzt dir (${eur.format(pr)}). Dazu kommen ${n} Leute und 5 Kunden, 2 davon Stammkunden.`);return null}
-function dRivRender(p){const s=S;dRivMig(s);const sh=dShare(s),rs=dRivAlive(s).sort((a,b)=>dStr(b)-dStr(a)),locs=[0,...(s.branches||[]).map(b=>b.id)];
-  const lvl3=lvl(s)>=3,rateTxt=f=>f<.9?'günstig':f<1.05?'marktüblich':'teuer';
-  p.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="gh"><b>Dein Marktanteil</b><span class="tag">${Math.round(sh.me*100)} %</span></div>
-    <div class="bar" style="margin:8px 0"><i style="width:${Math.round(sh.me*100)}%"></i></div>
-    <p class="m" style="margin:0">Der Anteil hängt von Teamgröße und Ruf ab. Konkurrenten schnappen sich Anfragen, die du liegen lässt – vor allem, wenn du teurer bist. Senkst du die Preise stark, ziehen manche nach. Wer zu billig arbeitet oder keine Aufträge bekommt, geht irgendwann pleite. ${lvl3?'Ab der Stufe Beratungshaus kannst du Konkurrenten übernehmen.':'Ab der Stufe Beratungshaus kannst du Konkurrenten auch kaufen.'}</p></div>
-  ${locs.map(l=>{const list=rs.filter(r=>(r.loc||0)===l);if(!list.length)return'';return`<h2>${l?'Bei der Niederlassung '+esc(dLocN(s,l)):'Rund um '+esc(CITY[s.city].n)}</h2><div class="ftabw" style="margin-bottom:18px"><table class="ftab"><thead><tr><th scope="col">Agentur</th><th scope="col">Sitz</th><th scope="col">Schwerpunkt</th><th scope="col" class="r">Leute</th><th scope="col" class="r">Ruf</th><th scope="col">Preise</th><th scope="col" class="r">Marktanteil</th><th scope="col"></th></tr></thead><tbody>
-    ${list.map(r=>`<tr><th scope="row">${esc(r.n)}${Math.floor(s.day)-r.since<60?' <span class="tag">neu</span>':''}</th><td>${esc(r.city)}</td><td>${ART[r.spec].n}</td><td class="r">${r.size}</td><td class="r">${Math.round(r.ruf)}</td><td>${rateTxt(r.rate)} (${Math.round(r.rate*100)} %)</td><td class="r">${Math.round(sh.of(r)*100)} %</td><td><button data-rpeek="${r.id}" style="min-height:32px;padding:0 10px;margin:2px">Leute abwerben …</button>${lvl3?`<button data-rbuy="${r.id}" ${s.money<dRivPrice(r)?'disabled':''} style="min-height:32px;padding:0 10px">Kaufen · ${eur.format(dRivPrice(r))}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}).join('')}
-  <p class="m">Zum Vergleich deine Sätze: ${aks(s).map(a=>`${ART[a].n} ${Math.round(dMyF(s,a)*100)} %`).join(' · ')} des üblichen Marktpreises (100 %).</p>`}
+let dRivLoc='alle';
+function dRivRender(p){const s=S;dRivMig(s);const sh=dShare(s),locs=[0,...(s.branches||[]).map(b=>b.id)],all=dRivAlive(s).sort((a,b)=>sh.of(b)-sh.of(a));
+  const lvl3=lvl(s)>=3,rateTxt=f=>f<.9?'günstig':f<1.05?'marktüblich':'teuer',rateCol=f=>f<.9?'var(--bad)':f<1.05?'var(--mute)':'var(--good)';
+  if(dRivLoc!=='alle'&&!locs.includes(dRivLoc))dRivLoc='alle';
+  const rs=dRivLoc==='alle'?all:all.filter(r=>(r.loc||0)===dRivLoc),top=all[0],maxSize=Math.max(1,...all.map(r=>r.size)),myF=aks(s).reduce((a,k)=>a+dMyF(s,k),0)/Math.max(1,aks(s).length);
+  const PAL=['#3d8fe0','#8a7fe6','#22a57a','#d75a8a','#c99a2e','#b07a45','#5fb8c4','#9aa7ad'];
+  const seg=all.slice(0,7),rest=Math.max(0,1-sh.me-seg.reduce((a,r)=>a+sh.of(r),0));
+  const bar=`<div class="mbar" role="img" aria-label="Marktaufteilung: du ${Math.round(sh.me*100)} Prozent${seg.map(r=>', '+r.n+' '+Math.round(sh.of(r)*100)+' Prozent').join('')}"><i style="width:${sh.me*100}%;background:var(--acc)"></i>${seg.map((r,k)=>`<i style="width:${sh.of(r)*100}%;background:${PAL[k]}" title="${esc(r.n)} · ${Math.round(sh.of(r)*100)} %"></i>`).join('')}${rest>.005?`<i style="width:${rest*100}%;background:var(--line)" title="Übrige"></i>`:''}</div>
+    <div class="mleg"><span><i style="background:var(--acc)"></i><b>Du</b> ${Math.round(sh.me*100)} %</span>${seg.map((r,k)=>`<span><i style="background:${PAL[k]}"></i>${esc(r.n)} ${Math.round(sh.of(r)*100)} %</span>`).join('')}${rest>.005?`<span><i style="background:var(--line)"></i>Übrige ${Math.round(rest*100)} %</span>`:''}</div>`;
+  const chips=`<div class="fbar" style="margin:18px 0 12px"><span class="m">Region</span><button class="chip${dRivLoc==='alle'?' on':''}" data-rloc="alle">Alle (${all.length})</button>${locs.map(l=>{const n=all.filter(r=>(r.loc||0)===l).length;return n?`<button class="chip${dRivLoc===l?' on':''}" data-rloc="${l}">${l?esc(dLocN(s,l)):'Rund um '+esc(CITY[s.city].n)} (${n})</button>`:''}).join('')}</div>`;
+  const card=r=>{const k=seg.indexOf(r),col=k>=0?PAL[k]:'#9aa7ad',nu=Math.floor(s.day)-r.since<60;return`<div class="rcard" style="border-top:4px solid ${col}"><div class="rch"><div><b>${esc(r.n)}</b>${nu?' <span class="tag">neu</span>':''}<small>${esc(r.city)} · ${(r.loc||0)?esc(dLocN(s,r.loc)):'Rund um '+esc(CITY[s.city].n)}</small></div><div class="rsh"><b>${Math.round(sh.of(r)*100)} %</b><small>Marktanteil</small></div></div>
+    <div class="rtags"><span class="tag">${ART[r.spec].n}</span><span class="tag" style="color:${rateCol(r.rate)};border-color:${rateCol(r.rate)}">${rateTxt(r.rate)} · ${Math.round(r.rate*100)} %</span></div>
+    <div class="rmet"><span>Leute</span><i class="rb"><b style="width:${r.size/maxSize*100}%;background:${col}"></b></i><span class="num">${r.size}</span><span>Ruf</span><i class="rb"><b style="width:${Math.round(r.ruf)}%;background:${col}"></b></i><span class="num">${Math.round(r.ruf)}</span></div>
+    <div class="ract"><button data-rpeek="${r.id}">Leute abwerben …</button>${lvl3?`<button data-rbuy="${r.id}" ${s.money<dRivPrice(r)?'disabled':''}>Kaufen · ${eur.format(dRivPrice(r))}</button>`:''}</div></div>`};
+  p.innerHTML=`<div class="zkpi"><div><small>Dein Marktanteil</small><b>${Math.round(sh.me*100)} %</b></div><div><small>Stärkster Konkurrent</small><b style="font-size:17px">${top?esc(top.n)+' · '+Math.round(sh.of(top)*100)+' %':'–'}</b></div><div><small>Konkurrenten</small><b>${all.length}</b></div><div><small>Deine Preise im Schnitt</small><b>${Math.round(myF*100)} %</b></div></div>
+    <div class="card"><div class="gh"><b>So ist der Markt aufgeteilt</b></div>${bar}<p class="m" style="margin:10px 0 0;font-size:13px">Der Anteil hängt von Teamgröße und Ruf ab. Konkurrenten schnappen sich Anfragen, die du liegen lässt, vor allem, wenn du teurer bist. Rot markierte „günstige“ Agenturen drücken die Preise. ${lvl3?'Ab der Stufe Beratungshaus kannst du Konkurrenten übernehmen.':'Ab der Stufe Beratungshaus kannst du Konkurrenten auch kaufen.'}</p></div>
+    ${chips}<div class="rgrid">${rs.map(card).join('')||'<p class="m">In dieser Region gibt es keine Konkurrenz.</p>'}</div>
+    <p class="m" style="margin-top:14px">Zum Vergleich deine Sätze: ${aks(s).map(a=>`${ART[a].n} ${Math.round(dMyF(s,a)*100)} %`).join(' · ')} des üblichen Marktpreises (100 %).</p>`}
 const TRENDS=[
  {reg:'nahost',art:'beratung',n:'Bauboom am Golf',t:'Bauboom am Golf: Firmen in Naher Osten & Türkei suchen dringend Beratung.'},
  {reg:'usa',art:'it',n:'KI-Welle in den USA',t:'KI-Welle in den USA: US-Firmen fragen massiv IT-Service an.'},
@@ -1821,6 +1840,7 @@ function dClick(b){
   if(b.dataset.pksk!==undefined){pkSk=+b.dataset.pksk;lastSig='';render();return true}
   if(b.dataset.pkbest){const v=b.dataset.pkbest;const o=v[0]==='T'?{pitch:(S.tenders||[]).find(t=>t.id===+v.slice(1))}:S.offers.find(x=>x.id===+v);if(o&&(o.pitch||o.id))pkBest(o);lastSig='';render();return true}
   if(b.dataset.ctog){if(b.dataset.ctog==='all'){cAll=!cAll;cExp.clear()}else{const id=+b.dataset.ctog;cExp.has(id)?cExp.delete(id):cExp.add(id)}lastSig='';render();return true}
+  if(b.dataset.rloc){const v=b.dataset.rloc;dRivLoc=v==='alle'?'alle':+v;lastSig='';render();return true}
   if(b.dataset.dped){const id=+b.dataset.dped;dPEdit=dPEdit===id?null:id;lastSig='';render();return true}
   if(b.dataset.dtbo){dTBOpen=!dTBOpen;lastSig='';render();return true}
   if(b.dataset.dtv){dTV=b.dataset.dtv;lastSig='';render();$('#pane').scrollTop=0;return true}
